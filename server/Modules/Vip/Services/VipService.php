@@ -107,7 +107,10 @@ class VipService
         if (! $vip || ! self::privilegeHas($user, VipKinds::NAME_COLOR)) return null;
 
         // the name colour is the row the panel saved it in: 'chat_color' (the usual pick) or 'name' (the same thing, older rows)
-        return VipWare::where('level', $vip['level'])->whereIn('item', ['chat_color', 'name'])->whereNotNull('value')->where('value', '!=', '')->value('value')
+        // a row of either name, but Chat Color wins when a level has both (it is the item the panel shows as the name colour)
+        return VipWare::where('level', $vip['level'])->whereIn('item', ['chat_color', 'name'])
+            ->whereNotNull('value')->where('value', '!=', '')
+            ->orderByRaw("CASE WHEN item = 'chat_color' THEN 0 ELSE 1 END")->orderBy('id')->value('value')
             ?? VipLevel::where('level', $vip['level'])->value('color');
     }
 
