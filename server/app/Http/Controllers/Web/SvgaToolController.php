@@ -27,7 +27,13 @@ class SvgaToolController
         $raw = @file_get_contents($file->getRealPath());
         $image = $raw === false ? false : @imagecreatefromstring($raw);
 
-        // GD cannot open an animated webp (or some exotic ones): ffmpeg reads the first frame instead
+        // GD cannot open an animated webp: its first frame is cut out of the RIFF container and opened as a plain webp
+        if ($image === false && $raw !== false) {
+            $still = $this->webpFirstFrame($raw);
+            $image = $still === null ? false : @imagecreatefromstring($still);
+        }
+
+        // anything else GD cannot open: ffmpeg reads the first frame
         if ($image === false && $raw !== false) {
             $image = $this->firstFrame($file->getRealPath());
         }
@@ -63,6 +69,62 @@ class SvgaToolController
             'Content-Type' => 'application/octet-stream',
             'Content-Disposition' => 'attachment; filename="' . $name . '"',
         ]);
+    }
+
+    /**
+     * An animated webp is RIFF/WEBP with a VP8X header, an ANIM chunk and ANMF chunks, one per frame. Each ANMF holds a 16 byte
+     * frame header and then the frame's own VP8 / VP8L bitstream (maybe after an ALPH chunk). The first one becomes a still webp:
+     * 'RIFF' size 'WEBP' + that bitstream. Returns null for a file that is not an animated webp or cannot be cut.
+     */
+    private function webpFirstFrame(string $data): ?string
+    {
+        if (strlen($data) < 30 || substr($data, 0, 4) !== 'RIFF' || substr($data, 8, 4) !== 'WEBP') {
+            return null;
+        }
+
+        $pos = 12;
+        $length = strlen($data);
+        $canvasW = 0;
+        $canvasH = 0;
+
+        while ($pos + 8 <= $length) {
+            $tag = substr($data, $pos, 4);
+            $size = unpack('V', substr($data, $pos + 4, 4))[1];
+            $body = $pos + 8;
+
+            if ($tag === 'VP8X' && $size >= 10) {
+                $canvasW = (ord($data[$body + 4]) | (ord($data[$body + 5]) << 8) | (ord($data[$body + 6]) << 16)) + 1;
+                $canvasH = (ord($data[$body + 7]) | (ord($data[$body + 8]) << 8) | (ord($data[$body + 9]) << 16)) + 1;
+            }
+
+            if ($tag === 'ANMF' && $size > 16) {
+                $inner = substr($data, $body + 16, $size - 16);
+
+                return $this->riffWebp($inner, $canvasW, $canvasH);
+            }
+
+            $pos = $body + $size + ($size & 1);
+        }
+
+        return null;
+    }
+
+    /** 'RIFF' + 'WEBP' around the chunks of one frame (ALPH / VP8 / VP8L), with a VP8X header when the frame has alpha. */
+    private function riffWebp(string $chunks, int $width, int $height): string
+    {
+        $hasAlpha = str_contains(substr($chunks, 0, 4), 'ALPH') || substr($chunks, 0, 4) === 'VP8L';
+        $head = '';
+
+        if ($hasAlpha && $width > 0 && $height > 0) {
+            $flags = chr(0x10) . "\0\0\0";
+            $w = substr(pack('V', $width - 1), 0, 3);
+            $h = substr(pack('V', $height - 1), 0, 3);
+            $head = 'VP8X' . pack('V', 10) . $flags . $w . $h;
+        }
+
+        $payload = 'WEBP' . $head . $chunks;
+
+        return 'RIFF' . pack('V', strlen($payload)) . $payload;
     }
 
     /** The first frame of any picture or animation ffmpeg can open, as a GD image; false when it cannot be read. */
