@@ -27,8 +27,13 @@ class SvgaToolController
         $raw = @file_get_contents($file->getRealPath());
         $image = $raw === false ? false : @imagecreatefromstring($raw);
 
+        // GD cannot open an animated webp (or some exotic ones): ffmpeg reads the first frame instead
+        if ($image === false && $raw !== false) {
+            $image = $this->firstFrame($file->getRealPath());
+        }
+
         if ($image === false) {
-            return $this->page('File itu tidak terbaca sebagai gambar. Pakai png, jpg, gif, atau webp.')->setStatusCode(422);
+            return $this->page('File itu tidak bisa dibuka sebagai gambar. Coba simpan ulang sebagai png atau jpg, lalu unggah lagi.')->setStatusCode(422);
         }
 
         $width = imagesx($image);
@@ -58,6 +63,23 @@ class SvgaToolController
             'Content-Type' => 'application/octet-stream',
             'Content-Disposition' => 'attachment; filename="' . $name . '"',
         ]);
+    }
+
+    /** The first frame of any picture or animation ffmpeg can open, as a GD image; false when it cannot be read. */
+    private function firstFrame(string $path)
+    {
+        $ffmpeg = trim((string) @shell_exec('command -v ffmpeg 2>/dev/null'));
+        if ($ffmpeg === '') {
+            return false;
+        }
+
+        $out = tempnam(sys_get_temp_dir(), 'svf') . '.png';
+        @shell_exec(escapeshellcmd($ffmpeg) . ' -y -v error -i ' . escapeshellarg($path) . ' -frames:v 1 ' . escapeshellarg($out) . ' 2>&1');
+
+        $png = is_file($out) ? @file_get_contents($out) : false;
+        @unlink($out);
+
+        return $png === false || $png === '' ? false : @imagecreatefromstring($png);
     }
 
     /** The .svga bytes: a zip with movie.bin (version, the picture, one sprite with one frame). */
@@ -176,7 +198,10 @@ form.addEventListener('submit',function(ev){
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
     } else {
-      st.textContent='Gagal: server menjawab '+xhr.status+'. Coba lagi atau pakai file yang lebih kecil.';
+      var msg='Gagal: server menjawab '+xhr.status+'.';
+      if(xhr.status===422){ msg='File itu tidak bisa dibuka sebagai gambar. Coba simpan ulang sebagai png atau jpg.'; }
+      if(xhr.status===413){ msg='File terlalu besar. Maksimal 10 MB.'; }
+      st.textContent=msg;
     }
   };
   xhr.onerror=function(){ btn.disabled=false; st.textContent='Koneksi terputus saat mengunggah. Coba lagi.'; };
