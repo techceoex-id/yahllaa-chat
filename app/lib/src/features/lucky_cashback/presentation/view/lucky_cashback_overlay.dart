@@ -43,25 +43,29 @@ class LuckyCashbackOverlay extends StatelessWidget {
                   : LuckyWinOrb(key: ValueKey('ball_${outcome.roundId}'), outcome: outcome, onDone: controller.ballDone),
             ),
           ),
+          // Up to three rows, the first sender on top and the next ones under them (UTD's way): each is its own sender's strip,
+          // refreshed by their rounds, leaving when they stop.
           Positioned(
             left: 8,
             right: 8,
             bottom: media.size.height * 0.36,
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: ValueListenableBuilder<LuckyCashbackOutcome?>(
-                valueListenable: controller.strip,
-                builder: (_, outcome, __) => AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 200),
-                  child: outcome == null
-                      ? const SizedBox.shrink()
-                      : FittedBox(
-                          key: ValueKey('strip_${outcome.sender.id}_${outcome.comboId}'),
-                          fit: BoxFit.scaleDown,
-                          alignment: AlignmentDirectional.centerStart,
-                          child: LuckyComboStrip(outcome: outcome),
-                        ),
-                ),
+            child: ValueListenableBuilder<List<LuckyCashbackOutcome>>(
+              valueListenable: controller.strips,
+              builder: (_, rows, __) => Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final outcome in rows)
+                    Padding(
+                      key: ValueKey('strip_row_${outcome.sender.id}'),
+                      padding: const EdgeInsets.only(top: 6),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: LuckyComboStrip(outcome: outcome),
+                      ),
+                    ),
+                ],
               ),
             ),
           ),

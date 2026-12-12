@@ -2,8 +2,8 @@ import 'dart:collection';
 
 /// The line the big pictures (the ball of a multiplier win) wait in: one is on screen at a time, each for its full animation.
 ///
-/// A sender on a hot streak, or a full room, can win faster than a picture plays. The line keeps at most [capacity] waiting; past
-/// that the SMALLEST waiting win gives its place to a bigger one, so the win worth seeing is never the one dropped.
+/// A sender on a hot streak, or a full room, can win faster than a picture plays. The line keeps at most [capacity] waiting, in the
+/// order the wins came: the first sender's ball plays, then the next sender's. Past [capacity] the oldest waiting one is dropped.
 class LuckyCashbackQueue<T> {
   LuckyCashbackQueue({required this.weight, this.capacity = 6});
 
@@ -25,11 +25,9 @@ class LuckyCashbackQueue<T> {
       _current = item;
       return true;
     }
-    if (_waiting.length >= capacity) {
-      final smallest = _waiting.reduce((a, b) => weight(a) <= weight(b) ? a : b);
-      if (weight(item) <= weight(smallest)) return false;
-      _waiting.remove(smallest);
-    }
+    // First come, first shown: whoever won first plays first, and the next sender's ball waits its turn. When the line is full
+    // the OLDEST waiting win gives its place (the screen would be showing a win from long ago), never the one just arrived.
+    if (_waiting.length >= capacity) _waiting.removeFirst();
     _waiting.addLast(item);
     return false;
   }

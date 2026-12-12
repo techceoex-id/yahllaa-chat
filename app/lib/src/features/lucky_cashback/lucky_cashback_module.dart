@@ -72,6 +72,20 @@ class LuckyCashbackModule implements FeatureModule, LanguageAware {
     stripRenderers.register(luckyCashbackLayerSlot);
     realtimeEventHandlers.register(luckyCashbackRoundEvent);
 
+    // The room hands everybody in it the round of somebody else's send as a wire frame named `lucky_cashback_round`; the frame IS the
+    // round payload. Only the server may publish it (a member could otherwise draw a win that never happened), and a round this phone
+    // already drew (the sender's own) is ignored by the controller.
+    Places.register(
+      'room.wire',
+      PlaceEntry(id: 'lucky_cashback_round', feature: 'lucky_cashback', data: {
+        'source': 'server',
+        'handle': (Map<String, Object?> message) {
+          final data = message['data'];
+          controller.showFrame(data is Map && data['round'] is Map ? data['round'] : data);
+        },
+      }),
+    );
+
     // what a place asks of the add-on without naming its classes: draw a round it received, the "won in total" chat line of a
     // finished combo, and the notifier that says when one finished
     Places.register(

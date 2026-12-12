@@ -123,7 +123,14 @@ class LuckyCashbackController {
   final ValueNotifier<LuckyCashbackOutcome?> banner = ValueNotifier<LuckyCashbackOutcome?>(null);
 
   /// The strip above the chat: who is on a combo, the gift, its count and what the last send won.
+  /// The newest round drawn (kept for what reads one round); [strips] holds every sender on screen.
   final ValueNotifier<LuckyCashbackOutcome?> strip = ValueNotifier<LuckyCashbackOutcome?>(null);
+
+  /// Up to [maxStrips] rows, one per sender, in the order they started: whoever sent first is the top row, the second sender's the
+  /// next, and so on. A sender's row is refreshed in place by each of their rounds and leaves [stripTime] after their last one.
+  static const int maxStrips = 3;
+  final ValueNotifier<List<LuckyCashbackOutcome>> strips = ValueNotifier<List<LuckyCashbackOutcome>>(const []);
+  final Map<String, Timer> _stripTimers = <String, Timer>{};
 
   /// The last finished combo that won something: a place draws its "won in total" chat line from it.
   final ValueNotifier<LuckyCashbackOutcome?> comboResult = ValueNotifier<LuckyCashbackOutcome?>(null);
@@ -215,12 +222,7 @@ class LuckyCashbackController {
 
     if (outcome.totalWin > 0) {
       strip.value = outcome;
-      _stripTimer?.cancel();
-      _stripTimer = Timer(stripTime, () {
-        final last = strip.value;
-        strip.value = null;
-        if (last != null && last.combo.win > 0) comboResult.value = last;
-      });
+      _putStrip(outcome);
     }
     if (outcome.hitMultiplier) {
       if (_balls.add(outcome)) ball.value = outcome;
@@ -230,6 +232,37 @@ class LuckyCashbackController {
         _bannerTimer = Timer(bannerTime, () => banner.value = null);
       }
     }
+  }
+
+  /// Puts [outcome] on its sender's row: a sender already on screen keeps their row (refreshed in place), a new sender takes the next
+  /// free row below the ones who started before. With every row taken, a newcomer waits for nothing: the row of whoever has been
+  /// quiet the longest is given up for them, so a new sender is always seen.
+  void _putStrip(LuckyCashbackOutcome outcome) {
+    final key = outcome.sender.id.toString();
+    final rows = List<LuckyCashbackOutcome>.from(strips.value);
+    final at = rows.indexWhere((o) => o.sender.id.toString() == key);
+    if (at >= 0) {
+      rows[at] = outcome;
+    } else {
+      if (rows.length >= maxStrips) {
+        final gone = rows.removeAt(0);
+        _stripTimers.remove(gone.sender.id.toString())?.cancel();
+      }
+      rows.add(outcome);
+    }
+    strips.value = rows;
+
+    _stripTimers[key]?.cancel();
+    _stripTimers[key] = Timer(stripTime, () {
+      _stripTimers.remove(key);
+      final left = List<LuckyCashbackOutcome>.from(strips.value);
+      final i = left.indexWhere((o) => o.sender.id.toString() == key);
+      if (i < 0) return;
+      final last = left.removeAt(i);
+      strips.value = left;
+      if (strip.value != null && strip.value!.sender.id.toString() == key) strip.value = left.isEmpty ? null : left.last;
+      if (last.combo.win > 0) comboResult.value = last;
+    });
   }
 
   /// The frame a place received (the server's payload as a map). Malformed frames draw nothing.
@@ -247,6 +280,11 @@ class LuckyCashbackController {
     _balls.clear();
     _bannerTimer?.cancel();
     _stripTimer?.cancel();
+    for (final t in _stripTimers.values) {
+      t.cancel();
+    }
+    _stripTimers.clear();
+    strips.value = const [];
     ball.value = null;
     banner.value = null;
     strip.value = null;

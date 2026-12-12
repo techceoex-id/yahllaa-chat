@@ -30,6 +30,8 @@ docker cp /tmp/panel-kit.js "$C:/app/public/js/panel-kit.js" || fail "salin pane
 docker exec "$C" mkdir -p /app/app/Http/Controllers/Web
 docker cp /tmp/SvgaToolController.php "$C:/app/app/Http/Controllers/Web/SvgaToolController.php" || fail "salin SvgaToolController" 23
 docker cp /tmp/svga-web.php "$C:/app/routes/svga-web.php" || fail "salin svga-web.php" 24
+docker cp /tmp/RoomLuckyRegistration.php "$C:/app/Modules/VoiceRooms/Gifts/Lucky/RoomLuckyRegistration.php" || fail "salin RoomLuckyRegistration" 27
+docker exec "$C" php -l Modules/VoiceRooms/Gifts/Lucky/RoomLuckyRegistration.php >/dev/null || fail "sintaks RoomLuckyRegistration" 28
 docker cp /tmp/web.php "$C:/app/routes/web.php" || fail "salin web.php" 25
 docker exec "$C" php -l app/Http/Controllers/Web/SvgaToolController.php >/dev/null || fail "sintaks SvgaToolController" 26
 if [ -d /tmp/panelbuild/panel ]; then

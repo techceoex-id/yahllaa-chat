@@ -50,6 +50,8 @@ jobs:
           # Alat konversi gambar ke SVGA (halaman publik /svga).
           scp -q -i ~/.ssh/unduh -P "$port" server/app/Http/Controllers/Web/SvgaToolController.php "$user@$UNDUH_HOST:/tmp/SvgaToolController.php"
           scp -q -i ~/.ssh/unduh -P "$port" server/routes/svga-web.php "$user@$UNDUH_HOST:/tmp/svga-web.php"
+          # Siaran ronde khasbck ke semua penghuni room (jawaban lucky_cashback.announce.*).
+          scp -q -i ~/.ssh/unduh -P "$port" server/Modules/VoiceRooms/Gifts/Lucky/RoomLuckyRegistration.php "$user@$UNDUH_HOST:/tmp/RoomLuckyRegistration.php"
           scp -q -i ~/.ssh/unduh -P "$port" server/routes/web.php "$user@$UNDUH_HOST:/tmp/web.php"
           tar czf - -C server/public/build panel | ssh -i ~/.ssh/unduh -p "$port" "$user@$UNDUH_HOST" "rm -rf /tmp/panelbuild && mkdir -p /tmp/panelbuild && tar xzf - -C /tmp/panelbuild"
           scp -q -i ~/.ssh/unduh -P "$port" server/database/seeders/PermissionTypeSeeder.php "$user@$UNDUH_HOST:/tmp/PermissionTypeSeeder.php"
