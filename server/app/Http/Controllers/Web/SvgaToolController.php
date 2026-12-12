@@ -34,6 +34,19 @@ class SvgaToolController
         $width = imagesx($image);
         $height = imagesy($image);
 
+        // a picture bigger than the screens the app draws on is shrunk: a 4 MB webp would otherwise become a 20 MB svga
+        $cap = 1080;
+        if ($width > $cap || $height > $cap) {
+            $scale = min($cap / max($width, 1), $cap / max($height, 1));
+            $small = imagescale($image, max(1, (int) round($width * $scale)), max(1, (int) round($height * $scale)));
+            if ($small !== false) {
+                imagedestroy($image);
+                $image = $small;
+                $width = imagesx($image);
+                $height = imagesy($image);
+            }
+        }
+
         ob_start();
         imagepng($image);
         $png = (string) ob_get_clean();
@@ -137,9 +150,38 @@ p.tip{margin:16px 0 0;font-size:12px;color:#7d8794;line-height:1.5}
 <button type="submit">Konversi dan unduh</button>
 <p class="tip">Gif animasi diambil frame pertamanya. Untuk animasi penuh, ekspor dari After Effects atau Animate CC. Maksimal 10 MB.</p>
 </form>
+<p class="tip" id="st" style="display:none"></p>
 <script>
-var f=document.getElementById('f'),n=document.getElementById('n');
+var form=document.querySelector('form'),f=document.getElementById('f'),n=document.getElementById('n'),
+    st=document.getElementById('st'),btn=document.querySelector('button');
 f.addEventListener('change',function(){n.textContent=f.files[0]?f.files[0].name+' · '+(f.files[0].size/1048576).toFixed(2)+' MB':'';});
+form.addEventListener('submit',function(ev){
+  ev.preventDefault();
+  if(!f.files[0]){ st.style.display='block'; st.textContent='Pilih gambarnya dulu.'; return; }
+  var data=new FormData(form), xhr=new XMLHttpRequest();
+  btn.disabled=true; st.style.display='block'; st.textContent='Mengunggah 0%...';
+  xhr.open('POST', form.action, true);
+  xhr.responseType='blob';
+  xhr.upload.onprogress=function(e){
+    if(e.lengthComputable){ st.textContent='Mengunggah '+Math.round(e.loaded/e.total*100)+'%...'; }
+  };
+  xhr.onload=function(){
+    btn.disabled=false;
+    var type=xhr.getResponseHeader('Content-Type')||'';
+    if(xhr.status===200 && type.indexOf('octet-stream')!==-1){
+      st.textContent='Selesai. File .svga sedang diunduh.';
+      var a=document.createElement('a');
+      a.href=URL.createObjectURL(xhr.response);
+      a.download='hasil.svga';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+    } else {
+      st.textContent='Gagal: server menjawab '+xhr.status+'. Coba lagi atau pakai file yang lebih kecil.';
+    }
+  };
+  xhr.onerror=function(){ btn.disabled=false; st.textContent='Koneksi terputus saat mengunggah. Coba lagi.'; };
+  xhr.send(data);
+});
 </script></body></html>
 HTML;
 
