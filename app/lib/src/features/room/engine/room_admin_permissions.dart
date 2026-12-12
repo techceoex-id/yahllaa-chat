@@ -94,8 +94,13 @@ class _PermissionsDialogState extends State<_PermissionsDialog> {
         context,
         (permissions: _all ? null : _selected.toList()),
       ),
-      child: SizedBox(
-        width: double.maxFinite,
+      // The list is ten rows tall: without a ceiling the dialog grows past the screen and pushes Save / Cancel out of sight
+      // (nothing to tap to confirm). The ceiling is a share of the screen, and the list scrolls inside it.
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.5,
+          minWidth: double.maxFinite,
+        ),
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
