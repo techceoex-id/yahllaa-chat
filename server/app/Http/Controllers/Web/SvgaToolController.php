@@ -157,10 +157,17 @@ class SvgaToolController
         return $png === false || $png === '' ? false : @imagecreatefromstring($png);
     }
 
-    /** The .svga bytes: a zip with movie.bin (version, the picture, one sprite with one frame). */
+    /**
+     * The .svga bytes, exactly as the format is: a zlib-compressed protobuf MovieEntity, not a zip.
+     * 1 version, 2 params (viewBoxWidth, viewBoxHeight, fps, frames), 3 images (key -> bytes), 4 sprites.
+     * Without the params a player has no canvas size and draws nothing.
+     */
     private function build(string $png, int $width, int $height): string
     {
-        $key = 'img_0.png';
+        $key = 'img_0';
+
+        $params = $this->float(1, (float) $width) . $this->float(2, (float) $height)
+            . $this->number(3, 15) . $this->number(4, 1);
 
         $layout = $this->float(1, 0.0) . $this->float(2, 0.0) . $this->float(3, (float) $width) . $this->float(4, (float) $height);
         $transform = $this->float(1, 1.0) . $this->float(2, 0.0) . $this->float(3, 0.0)
@@ -168,21 +175,18 @@ class SvgaToolController
         $frame = $this->float(1, 1.0) . $this->bytes(2, $layout) . $this->bytes(3, $transform);
         $sprite = $this->string(1, $key) . $this->bytes(2, $frame);
 
-        // MovieEntity: 1 version, 3 images (map: key -> bytes), 4 sprites
-        $movie = $this->string(1, '2.0.0')
+        $movie = $this->string(1, '2.1.0')
+            . $this->bytes(2, $params)
             . $this->bytes(3, $this->string(1, $key) . $this->bytes(2, $png))
             . $this->bytes(4, $sprite);
 
-        $path = tempnam(sys_get_temp_dir(), 'svga');
-        $zip = new \ZipArchive();
-        $zip->open($path, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
-        $zip->addFromString('movie.bin', $movie);
-        $zip->close();
+        return (string) gzcompress($movie, 9);
+    }
 
-        $out = (string) file_get_contents($path);
-        @unlink($path);
-
-        return $out;
+    /** A varint field (wire type 0). */
+    private function number(int $field, int $value): string
+    {
+        return $this->varint($field << 3) . $this->varint($value);
     }
 
     private function varint(int $value): string
