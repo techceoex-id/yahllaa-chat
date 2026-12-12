@@ -2,19 +2,14 @@
 set -u
 C=$(docker ps --format '{{.Names}}' | grep -E 'appgo.*app' | grep -v caddy | grep -v jobs | head -1)
 docker exec "$C" php artisan tinker --execute='
-// pindahkan warna yang tersimpan di baris Chat Color ke baris Name, supaya panel menampilkannya saat Name dibuka
-$moved=0;
-foreach (\DB::table("f_vip__wares")->where("item","chat_color")->get() as $cc) {
-  $name = \DB::table("f_vip__wares")->where("level",$cc->level)->where("item","name")->first();
-  if (!$name) continue;
-  if (trim((string)($name->value ?? "")) === "" && str_starts_with((string)$cc->value, "#")) {
-    \DB::table("f_vip__wares")->where("id",$name->id)->update(["value"=>$cc->value,"type"=>18,"updated_at"=>now()]);
-    $moved++;
-  }
+foreach ([1] as $uid) {
+  $vip=\Modules\Vip\Services\VipService::active($uid);
+  $w=\Modules\Vip\Models\VipWare::where("level",(int)$vip["level"])->where("item","title")->first();
+  $img = $w && $w->media_url ? getImagePath($w->media_url) : "";
+  $txt = trim((string)($w->value ?? ""));
+  if ($img === "" && $txt === "") $txt = "VIP".(int)$vip["level"];
+  echo "A_uid$uid level=".(int)$vip["level"]." title_text=".json_encode($txt)." image=".json_encode($img)."\n";
+  echo "B_warna=".json_encode(\Modules\Vip\Services\VipService::privilegeColor(\App\Models\User::find($uid)))."\n";
 }
-echo "A_dipindah=$moved\n";
-foreach (\DB::table("f_vip__wares")->whereIn("item",["name","title"])->orderBy("level")->get(["level","item","type","value"]) as $r) echo "B_".json_encode($r)."\n";
-\Modules\Vip\Services\VipService::forget(1);
-echo "C_warna_user1=".json_encode(\Modules\Vip\Services\VipService::privilegeColor(\App\Models\User::find(1)))."\n";
-' 2>&1 | grep -E "^[A-C]_"
+' 2>&1 | grep -E "^[AB]_"
 echo "DIAG_SELESAI"
