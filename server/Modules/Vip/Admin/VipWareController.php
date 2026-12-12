@@ -92,7 +92,7 @@ class VipWareController extends MainController
                 ->mapWithKeys(fn ($w) => [(int) $w->id => '[' . $kinds[(int) $w->type] . '] #' . $w->id . ' ' . ($w->title ?: $w->name ?: 'item')])->all();
         })->help('Pick the Store item (frame, bubble, entrance ...) this row gives. It is linked to this level and handed over with the VIP.');
         $form->file('media_url', 'File (SVGA, VAP, MP4, GIF, PNG or WebP)')->move('vip')->uniqueName();
-        $form->text('value', 'Value')->help('A text, or empty. For the name colour use the four colour boxes below instead.');
+        $form->text('value', 'Value')->help('A text, or empty. Item Title: leave it empty and the app shows VIP<level> automatically; fill it to show your own title. For the name colour use the four colour boxes below instead.');
         // the name colour: one colour is a plain colour, two to four make the name flow like a rainbow (they are saved into Value)
         // Optional on every other item: a frame, a title or a bubble has no colours, so the boxes are left empty and never block the save
         $form->color('color_1', 'Name colour 1')->rules(['nullable'])

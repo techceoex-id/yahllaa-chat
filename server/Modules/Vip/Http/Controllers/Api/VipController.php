@@ -109,10 +109,16 @@ class VipController extends Controller
             $vip = VipService::active($uid);
             if (! $vip) continue;
             $ware = \Modules\Vip\Models\VipWare::where('level', (int) $vip['level'])->where('item', 'title')->first();
-            if (! $ware || (! $ware->media_url && trim((string) $ware->value) === '')) continue;
+            $image = $ware && $ware->media_url ? getImagePath($ware->media_url) : '';
+            $text = trim((string) ($ware->value ?? ''));
+            // the title follows the VIP the user wears: an empty Title row still shows "VIP<level>", so wearing VIP 1 reads VIP1 and
+            // wearing VIP 7 reads VIP7 without the admin filling a row per level. A title written or uploaded in the panel wins.
+            if ($image === '' && $text === '') {
+                $text = 'VIP' . (int) $vip['level'];
+            }
             $out[(string) $uid] = [[
-                'image' => $ware->media_url ? getImagePath($ware->media_url) : '',
-                'text' => (string) ($ware->value ?? ''),
+                'image' => $image,
+                'text' => $text,
                 'level' => (int) $vip['level'],
             ]];
         }
