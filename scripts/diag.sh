@@ -2,14 +2,13 @@
 set -u
 C=$(docker ps --format '{{.Names}}' | grep -E 'appgo.*app' | grep -v caddy | grep -v jobs | head -1)
 docker exec "$C" php artisan tinker --execute='
-foreach ([1] as $uid) {
-  $vip=\Modules\Vip\Services\VipService::active($uid);
-  $w=\Modules\Vip\Models\VipWare::where("level",(int)$vip["level"])->where("item","title")->first();
-  $img = $w && $w->media_url ? getImagePath($w->media_url) : "";
-  $txt = trim((string)($w->value ?? ""));
-  if ($img === "" && $txt === "") $txt = "VIP".(int)$vip["level"];
-  echo "A_uid$uid level=".(int)$vip["level"]." title_text=".json_encode($txt)." image=".json_encode($img)."\n";
-  echo "B_warna=".json_encode(\Modules\Vip\Services\VipService::privilegeColor(\App\Models\User::find($uid)))."\n";
-}
-' 2>&1 | grep -E "^[AB]_"
+\Modules\Vip\Services\VipService::forget(1);
+$u=\App\Models\User::find(1);
+echo "A_snapshot=".json_encode(\App\Support\IdentityAttributes::snapshot(1))."\n";
+echo "B_forToken=".json_encode(\App\Support\IdentityAttributes::forToken(1))."\n";
+echo "C_pushPayload=".json_encode(\App\Support\IdentityAttributes::pushPayload(1))."\n";
+echo "D_sendEnabled=".json_encode(\App\Support\IdentityAttributes::sendEnabled())."\n";
+echo "E_sinks=".implode(",", array_keys(\App\Support\IdentityAttributes::sinks()))."\n";
+echo "F_extras=".json_encode($u->extras ?? null)."\n";
+' 2>&1 | grep -E "^[A-F]_" | cut -c1-400
 echo "DIAG_SELESAI"
