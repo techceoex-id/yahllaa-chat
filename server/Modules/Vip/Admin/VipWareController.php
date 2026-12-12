@@ -75,13 +75,13 @@ class VipWareController extends MainController
         $form->number('level', 'Level')->required()->min(1)->max(99);
         $form->select('section', 'Section')->options(['identity' => 'Identity', 'assets' => 'Assets'])->default('identity');
         $form->select('item', 'Item')->options([
-            'frame' => 'Identity: Frame', 'title' => 'Identity: Title', 'name' => 'Identity: Name', 'badge' => 'Identity: Badge',
+            'frame' => 'Identity: Frame', 'title' => 'Identity: Title', 'name' => 'Identity: Name (warna nama)', 'badge' => 'Identity: Badge',
             'entry_banner' => 'Identity: Entry Banner', 'profile_card' => 'Identity: Profile Card',
-            'chat_bubble' => 'Identity: Chat Bubble', 'chat_color' => 'Identity: Chat Color',
+            'chat_bubble' => 'Identity: Chat Bubble', 'chat_color' => 'Identity: Chat Color (warna nama)',
             'entrance' => 'Assets: Entrance', 'gif_avatar' => 'Assets: GIF Avatar', 'room_theme' => 'Assets: Room Theme',
         ])->required();
         $form->text('title', 'Title')->help('Boleh kosong: diisi dari nama item.');
-        $form->number('type', 'Ware type')->default(0)->help('Biarkan 0. Hanya 18 yang dipakai (warna nama); jenis lain ditentukan oleh Item.');
+        $form->number('type', 'Ware type')->default(0)->help('Biarkan 0. Warna nama memakai 18 dan diisi otomatis saat Item = Name / Chat Color; jenis lain ditentukan oleh Item.');
         // The Store item this row points to: a frame, a bubble or an entrance already sold in the Store. Buying the VIP puts it in the
         // user's bag as an item of that VIP, and the Store's own equip screen wears it and takes it off.
         $form->select('ware_id', 'Store item')->options(function () {
@@ -128,7 +128,9 @@ class VipWareController extends MainController
                 $form->title = ucwords(str_replace('_', ' ', $item));
             }
             $form->section = in_array($item, ['entrance', 'gif_avatar', 'room_theme'], true) ? 'assets' : 'identity';
-            if ($item === 'chat_color') {
+            // 'name' and 'chat_color' are the same thing to the app (the name colour): both are read by VipService, so both write the
+            // colours and take type 18. Whichever the admin picks works.
+            if ($item === 'name' || $item === 'chat_color') {
                 $form->type = 18;
                 // the name colour IS this item: with no colour there is nothing to sell, so it is the one item that must have one
                 $typed = array_filter(array_map(fn ($b) => trim((string) request()->input($b, '')), ['color_1', 'color_2', 'color_3', 'color_4']));
