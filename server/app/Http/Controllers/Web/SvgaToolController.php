@@ -27,15 +27,17 @@ class SvgaToolController
         $raw = @file_get_contents($file->getRealPath());
         $image = $raw === false ? false : @imagecreatefromstring($raw);
 
-        // GD cannot open an animated webp: its first frame is cut out of the RIFF container and opened as a plain webp
+        // GD cannot open an animated webp: its first frame is cut out of the RIFF container as a plain webp. GD may still
+        // refuse that (its webp decoder is stricter than ffmpeg), so ffmpeg gets the cut frame, then the file itself.
         if ($image === false && $raw !== false) {
             $still = $this->webpFirstFrame($raw);
-            $image = $still === null ? false : @imagecreatefromstring($still);
+            if ($still !== null) {
+                $image = @imagecreatefromstring($still) ?: $this->firstFrame($still);
+            }
         }
 
-        // anything else GD cannot open: ffmpeg reads the first frame
         if ($image === false && $raw !== false) {
-            $image = $this->firstFrame($file->getRealPath());
+            $image = $this->firstFrame($raw);
         }
 
         if ($image === false) {
@@ -127,8 +129,19 @@ class SvgaToolController
         return 'RIFF' . pack('V', strlen($payload)) . $payload;
     }
 
-    /** The first frame of any picture or animation ffmpeg can open, as a GD image; false when it cannot be read. */
-    private function firstFrame(string $path)
+    /** The first frame of any picture or animation ffmpeg can open (bytes in, GD image out); false when it cannot be read. */
+    private function firstFrame(string $data)
+    {
+        $input = tempnam(sys_get_temp_dir(), 'svi');
+        file_put_contents($input, $data);
+        $image = $this->firstFrameOf($input);
+        @unlink($input);
+
+        return $image;
+    }
+
+    /** The first frame of the file at $path, as a GD image; false when ffmpeg cannot read it. */
+    private function firstFrameOf(string $path)
     {
         $ffmpeg = trim((string) @shell_exec('command -v ffmpeg 2>/dev/null'));
         if ($ffmpeg === '') {
