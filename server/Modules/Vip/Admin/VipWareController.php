@@ -94,10 +94,12 @@ class VipWareController extends MainController
         $form->file('media_url', 'File (SVGA, VAP, MP4, GIF, PNG or WebP)')->move('vip')->uniqueName();
         $form->text('value', 'Value')->help('A text, or empty. For Chat Color use the four colour boxes below instead.');
         // the name colour: one colour is a plain colour, two to four make the name flow like a rainbow (they are saved into Value)
-        $form->color('color_1', 'Name colour 1')->help('Chat Color only. Fill one colour for a plain name; two to four for a flowing rainbow name.');
-        $form->color('color_2', 'Name colour 2')->help('Optional');
-        $form->color('color_3', 'Name colour 3')->help('Optional');
-        $form->color('color_4', 'Name colour 4')->help('Optional');
+        // Optional on every other item: a frame, a title or a bubble has no colours, so the boxes are left empty and never block the save
+        $form->color('color_1', 'Name colour 1')->rules(['nullable'])
+            ->help('Chat Color only. Leave empty for a frame, title, bubble or entrance. One colour = a plain name; two to four = a flowing rainbow name.');
+        $form->color('color_2', 'Name colour 2')->rules(['nullable'])->help('Optional');
+        $form->color('color_3', 'Name colour 3')->rules(['nullable'])->help('Optional');
+        $form->color('color_4', 'Name colour 4')->rules(['nullable'])->help('Optional');
         $form->number('sort', 'Order')->default(0);
 
         // editing a Chat Color row: the saved "#a,#b,#c" fills the boxes again
@@ -128,6 +130,13 @@ class VipWareController extends MainController
             $form->section = in_array($item, ['entrance', 'gif_avatar', 'room_theme'], true) ? 'assets' : 'identity';
             if ($item === 'chat_color') {
                 $form->type = 18;
+                // the name colour IS this item: with no colour there is nothing to sell, so it is the one item that must have one
+                $typed = array_filter(array_map(fn ($b) => trim((string) request()->input($b, '')), ['color_1', 'color_2', 'color_3', 'color_4']));
+                if ($typed === []) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'color_1' => 'Chat Color wajib punya minimal satu warna nama. Item lain (frame, title, bubble) boleh kosong.',
+                    ]);
+                }
                 // up to four colours, in order, into the one text the app reads: "#ff0000,#ffd000,#00c853,#2979ff"
                 $picked = [];
                 foreach (['color_1', 'color_2', 'color_3', 'color_4'] as $box) {
