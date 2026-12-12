@@ -60,6 +60,10 @@ final class VipBadges
         }
         try {
             \Modules\Badges\Support\Badges::award($userId, (int) $row->id, $days > 0 ? $days : null, 'vip');
+            // a VIP holds one VIP badge: the one of the level they are on now. The badge of an older level is taken back, so
+            // the name never keeps showing VIP 1 after the user moved up to VIP 7 (the medal module would draw both).
+            DB::table('badge_users')->where('user_id', $userId)->where('source', 'vip')
+                ->where('badge_id', '!=', (int) $row->id)->delete();
         } catch (\Throwable $e) {
             report($e);
         }
