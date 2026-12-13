@@ -35,6 +35,8 @@ class VipServiceProvider extends ServiceProvider
         }
         $this->app->booted(function () {
             $this->app->make(\Illuminate\Console\Scheduling\Schedule::class)->command('vip:delete-expired')->hourly();
+            // the AI assistant's picture of the app (prices, features) follows the panel within the hour
+            $this->app->make(\Illuminate\Console\Scheduling\Schedule::class)->command('ai:context')->hourly();
 
             // An item a VIP level hands out belongs to the VIP Center, not to the Store: the store's own list of a kind that can be
             // worn (frame, bubble, entrance, wabble, profile frame) leaves it out, while the bag keeps what the user already owns.
