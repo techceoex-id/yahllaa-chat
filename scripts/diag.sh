@@ -1,14 +1,12 @@
 #!/usr/bin/env bash
 set -u
-echo "=== SERVERJS ==="
-cat /opt/web-ai/server.js
-echo "=== CACHE ==="
-grep -E "^CACHE_|^SESSION_DRIVER|^QUEUE_CONNECTION" /opt/src/server/.env 2>/dev/null | head -5
-echo "=== LOGO ==="
-for f in /opt/src/server/public/unduh/logo.png /opt/src/server/public/unduh/*.png; do [ -f "$f" ] && echo "$f $(md5sum "$f" | cut -d' ' -f1) $(stat -c%s "$f")"; done 2>/dev/null | head -8
-echo "=== USER ==="
-docker exec appgo-appgo-app-1 php artisan tinker --execute='
-$u = \DB::table("users")->where("uid","2087795")->first(["id","name","email","uid"]);
-echo "USER=".json_encode($u)."\n";
-' 2>&1 | grep "^USER=" | cut -c1-300
+echo "=== isi public unduh ==="
+docker exec appgo-appgo-app-1 sh -c 'ls -l /app/public/unduh 2>&1 | head -12'
+echo "=== mount public ==="
+docker inspect appgo-appgo-app-1 --format '{{range .Mounts}}{{.Source}} -> {{.Destination}}{{"\n"}}{{end}}' | grep -i public
+echo "=== uji http ==="
+for u in /unduh/ai-avatar.png /unduh/logo.png /unduh/version.json; do echo -n "$u "; curl -s -o /dev/null -w "%{http_code}\n" -m 10 "https://api.yahllaachat.my.id$u"; done
+echo "=== versi ==="
+curl -s -m 10 https://api.yahllaachat.my.id/unduh/version.json
+echo
 echo "DIAG_SELESAI"
