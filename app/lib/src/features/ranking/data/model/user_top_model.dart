@@ -31,12 +31,16 @@ class UserTopModel extends UserTopEntity {
     Map<String, dynamic> jsonData, {
     bool isSelfCard = false,
   }) {
+    // Hide ranking: the row is Mysterious, so it is drawn as any other row - no "my row" highlight plate behind the name
+    final hidden = jsonData['hidden'] == true;
     return UserTopModel(
-      standing: RankStanding.fromJson(
-        jsonData,
-      ).copyWith(isMe: isSelfCard ? true : null),
+      standing: hidden
+          ? RankStanding.fromJson(jsonData).copyWith(isMe: false)
+          : RankStanding.fromJson(
+              jsonData,
+            ).copyWith(isMe: isSelfCard ? true : null),
       userId: parseValue<int>(jsonData['user_id'], 0),
-      hidden: jsonData['hidden'] == true,
+      hidden: hidden,
       avatar:
           (jsonData['avatar'] == null || jsonData['avatar'] == "")
               ? "tic_logo.jpg"
