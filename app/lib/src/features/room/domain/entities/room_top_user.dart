@@ -26,6 +26,9 @@ class RoomTopUser extends Equatable {
   final String? gender;
   final int? userType;
   final String? colorName;
+
+  /// Hide ranking: the server sent the anonymous picture and the name Mysterious, drawn with a gold halo.
+  final bool hidden;
   final MyRoomEntity? roomEntity;
   final List<RoomTopAchievement>? dataAchievement;
 
@@ -33,6 +36,7 @@ class RoomTopUser extends Equatable {
     this.standing = const RoomTopStanding(),
     this.userId,
     this.colorName,
+    this.hidden = false,
     this.flag,
     this.avatar,
     this.dataAchievement,
@@ -52,6 +56,7 @@ class RoomTopUser extends Equatable {
         standing,
         userId,
         colorName,
+        hidden,
         flag,
         avatar,
         dataAchievement,

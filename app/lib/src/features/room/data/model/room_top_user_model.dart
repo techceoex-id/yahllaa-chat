@@ -11,6 +11,7 @@ class RoomTopUserModel extends RoomTopUser {
       {super.standing = const RoomTopStanding(),
       super.userId,
       super.colorName,
+      super.hidden = false,
       super.flag,
       super.avatar,
       super.dataAchievement,
@@ -50,7 +51,8 @@ class RoomTopUserModel extends RoomTopUser {
       receiverLevel: parseValue<int>(jsonData['receiver_level'], 0),
       senderLevel: parseValue<int>(jsonData['sender_level'], 0),
       userType: parseValue<int>(jsonData['type_user'], 0),
-      colorName: parseValue<String>(jsonData['color_name'], ''),
+      colorName: parseValue<String>(jsonData['colored_name'] ?? jsonData['color_name'], ''),
+      hidden: jsonData['hidden'] == true,
       dataAchievement: jsonData['achievement_images'] != null
           ? List<RoomTopAchievementModel>.from(jsonData['achievement_images']
               .map((x) => RoomTopAchievementModel.fromJason(x)))
