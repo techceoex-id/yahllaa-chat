@@ -1,4 +1,4 @@
 #!/bin/sh
-php artisan tinker --execute='
-foreach (\DB::table("users")->whereIn("id",[1,4,21])->get(["id","name","android_version","ios_version","huawei_version","updated_at"]) as $u) { $a=(array)$u; echo "AKUN=".$a["id"]." ".$a["name"]." android=".json_encode($a["android_version"])." ios=".json_encode($a["ios_version"])."\n"; }
-' 2>&1 | grep -E "^AKUN=" | cut -c1-220
+echo "A_antrean=$(php artisan tinker --execute='echo "default=".\Illuminate\Support\Facades\Redis::llen("queues:default")." delayed=".\Illuminate\Support\Facades\Redis::zcard("queues:default:delayed")." reserved=".\Illuminate\Support\Facades\Redis::zcard("queues:default:reserved");' 2>&1 | tail -1)"
+echo "B_worker=$(ps aux 2>/dev/null | grep -E "queue:work|horizon|supervisord" | grep -v grep | cut -c1-110 | tr "\n" "|")"
+echo "C_lama=$(php artisan tinker --execute='$j=\Illuminate\Support\Facades\Redis::lrange("queues:default",0,2); foreach($j as $x){ $d=json_decode($x,true); echo "JOB=".($d["displayName"]??"?")."\n"; } echo "JUMLAH=".\Illuminate\Support\Facades\Redis::llen("queues:default")."\n";' 2>&1 | grep -E "^JOB=|^JUMLAH=" | tr "\n" " ")"
