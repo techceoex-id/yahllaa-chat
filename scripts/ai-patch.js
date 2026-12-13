@@ -1,5 +1,5 @@
 const fs = require('fs');
-const p = '/app/server.js';
+const p = process.argv[2] || '/app/server.js';
 let s = fs.readFileSync(p, 'utf8');
 let n = 0;
 const a = "process.env.AI_CONTEXT||''";
