@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -u
 C=appgo-appgo-app-1
-echo "A_berkas=$(docker exec "$C" sh -c 'find Modules/LuckyCashback -name "*.php" | head -40 | tr "\n" " "')"
-echo "B_broadcast=$(docker exec "$C" sh -c 'grep -rln "broadcast\|trigger\|pusher\|Pusher" Modules/LuckyCashback | tr "\n" " "')"
-echo "C_kirim=$(docker exec "$C" sh -c 'grep -rn "function send\|function gift\|function throw" Modules/LuckyCashback --include=*.php | head -8 | cut -c1-160')"
+docker exec "$C" sh -c 'sed -n "35,120p" Modules/LuckyCashback/Http/Controllers/Api/LuckyCashbackController.php' | sed 's/^/A: /' | cut -c1-170
+echo "B_lain=$(docker exec "$C" sh -c 'grep -rln "LuckyCashback\|lucky_cashback" Modules --include=*.php | grep -v "^Modules/LuckyCashback" | head -8 | tr "\n" " "')"
+echo "C_event=$(docker exec "$C" sh -c 'grep -rn "broadcast\|pusher\|Channel" Modules/LuckyCashback/Services/LuckyCashbackRoundService.php | head -6 | cut -c1-150')"
 echo "DIAG_SELESAI"
