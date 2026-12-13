@@ -1,4 +1,5 @@
 #!/bin/sh
-echo "A_berkas=$(grep -rln "lucky_cashback_round" Modules app 2>/dev/null | head -5 | tr "\n" " ")"
-F=$(grep -rln "lucky_cashback_round" Modules 2>/dev/null | head -1)
-echo "B_kode=$(grep -n "lucky_cashback_round" -B12 -A18 "$F" 2>/dev/null | cut -c1-130 | tr "\n" "|")"
+echo "A_pemanggil=$(grep -rn "announceCashbackRound" Modules app 2>/dev/null | grep -v "public static" | head -4 | cut -c1-130 | tr "\n" "|")"
+F=$(grep -rln "announceCashbackRound" Modules 2>/dev/null | grep -v RoomLuckyRegistration | head -1)
+echo "B_berkas=$F"
+echo "C_panggil=$(grep -n "announceCashbackRound" -B18 -A6 "$F" 2>/dev/null | cut -c1-140 | tr "\n" "|")"
