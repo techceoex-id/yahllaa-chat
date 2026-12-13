@@ -194,4 +194,9 @@ Route::middleware(['adminOrSanctum', 'panelAdmin', 'adminIp', 'throttle:3,1'])->
 require __DIR__ . '/qris.php';
 require __DIR__ . '/lucky.php';
 require __DIR__ . '/mini-game.php';
+// The wallet games (Crazy Fruit and the others that answer on /api/crazyfruit/wave/game/*) keep their routes in their own file.
+// It is written by the games add-on at install time, so a base without it simply mounts nothing.
+if (is_file(__DIR__ . '/minigame_wallet.php')) {
+    require __DIR__ . '/minigame_wallet.php';
+}
 require __DIR__ . '/tulasi.php';
