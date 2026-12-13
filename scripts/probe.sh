@@ -1,3 +1,6 @@
 #!/bin/sh
-echo "A_daftar=$(php artisan route:list 2>/dev/null | grep -i crazyfruit | sed -E 's/ +/ /g' | cut -c1-120 | tr "\n" "|")"
-echo "B_mount=$(grep -n "minigame_wallet" -B4 -A2 routes/web.php | cut -c1-110 | tr "\n" "|")"
+echo "A_berkas=$(find public resources/views -iname "*crazyfruit*" 2>/dev/null | head -8 | tr "\n" " ")"
+echo "B_pemanggil=$(grep -rl "wave/game" public resources/views 2>/dev/null | head -6 | tr "\n" " ")"
+F=$(grep -rl "wave/game" public resources/views 2>/dev/null | head -1)
+echo "C_contoh=$(grep -oE "[\"'\`][^\"'\`]*wave/game[^\"'\`]*" "$F" 2>/dev/null | head -6 | tr "\n" "|")"
+echo "D_url=$(grep -rhoE "(https?://[^\"'\` ]*wave/game[^\"'\` ]*)" "$F" 2>/dev/null | head -3 | tr "\n" " ")"

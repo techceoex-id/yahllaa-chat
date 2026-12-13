@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -u
 C=appgo-appgo-app-1
-printf '%s' "IyEvYmluL3NoCmVjaG8gIkFfZGFmdGFyPSQocGhwIGFydGlzYW4gcm91dGU6bGlzdCAyPi9kZXYvbnVsbCB8IGdyZXAgLWkgY3JhenlmcnVpdCB8IHNlZCAtRSAncy8gKy8gL2cnIHwgY3V0IC1jMS0xMjAgfCB0ciAiXG4iICJ8IikiCmVjaG8gIkJfbW91bnQ9JChncmVwIC1uICJtaW5pZ2FtZV93YWxsZXQiIC1CNCAtQTIgcm91dGVzL3dlYi5waHAgfCBjdXQgLWMxLTExMCB8IHRyICJcbiIgInwiKSIK" | base64 -d > /tmp/probe.sh
+printf '%s' "IyEvYmluL3NoCmVjaG8gIkFfYmVya2FzPSQoZmluZCBwdWJsaWMgcmVzb3VyY2VzL3ZpZXdzIC1pbmFtZSAiKmNyYXp5ZnJ1aXQqIiAyPi9kZXYvbnVsbCB8IGhlYWQgLTggfCB0ciAiXG4iICIgIikiCmVjaG8gIkJfcGVtYW5nZ2lsPSQoZ3JlcCAtcmwgIndhdmUvZ2FtZSIgcHVibGljIHJlc291cmNlcy92aWV3cyAyPi9kZXYvbnVsbCB8IGhlYWQgLTYgfCB0ciAiXG4iICIgIikiCkY9JChncmVwIC1ybCAid2F2ZS9nYW1lIiBwdWJsaWMgcmVzb3VyY2VzL3ZpZXdzIDI+L2Rldi9udWxsIHwgaGVhZCAtMSkKZWNobyAiQ19jb250b2g9JChncmVwIC1vRSAiW1wiJ1xgXVteXCInXGBdKndhdmUvZ2FtZVteXCInXGBdKiIgIiRGIiAyPi9kZXYvbnVsbCB8IGhlYWQgLTYgfCB0ciAiXG4iICJ8IikiCmVjaG8gIkRfdXJsPSQoZ3JlcCAtcmhvRSAiKGh0dHBzPzovL1teXCInXGAgXSp3YXZlL2dhbWVbXlwiJ1xgIF0qKSIgIiRGIiAyPi9kZXYvbnVsbCB8IGhlYWQgLTMgfCB0ciAiXG4iICIgIikiCg==" | base64 -d > /tmp/probe.sh
 docker cp /tmp/probe.sh "$C:/tmp/probe.sh" >/dev/null 2>&1
-docker exec "$C" sh /tmp/probe.sh 2>&1 | grep -E "^[AB]_" | cut -c1-800
+docker exec "$C" sh /tmp/probe.sh 2>&1 | grep -E "^[A-D]_" | cut -c1-500
 echo "DIAG_SELESAI"
