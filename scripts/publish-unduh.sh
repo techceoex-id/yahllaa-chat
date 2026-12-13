@@ -16,7 +16,7 @@ if [ "$MODE" = "publish" ]; then
   mv /tmp/unduh-armv7.apk "$d/yahllaa-chat-armv7.apk"
   mv /tmp/unduh-universal.apk "$d/yahllaa-chat-universal.apk"
   chmod 644 "$d"/*.apk
-  printf '%s\n' "{\"build\": ${BUILD}, \"version\": \"${VERSI}\", \"url\": \"https://api.yahllaachat.my.id/unduh/yahllaa-chat-arm64.apk\", \"notes\": \"Versi ${VERSI} build ${BUILD}.\"}" > "$d/version.json"
+  printf '%s\n' "{\"build\": ${BUILD}, \"version\": \"${VERSI}\", \"url\": \"https://api.yahllaachat.my.id/unduh/yahllaa-chat-universal.apk\", \"notes\": \"Versi ${VERSI} build ${BUILD}.\"}" > "$d/version.json"
   printf '%s|%s|%s\n' "$BUILD" "$VERSI" "$TGL" >> "$d/riwayat.txt"
 else
   BUILD=$(sed -n 's/.*"build": *\([0-9][0-9]*\).*/\1/p' "$d/version.json" 2>/dev/null | head -1 || true)
@@ -68,9 +68,9 @@ ul{list-style:none;padding:0;margin:0;font-size:13px;color:#aab6c8;line-height:1
 <h1>Yahllaa Chat</h1>
 <p class="v">Versi ${VERSI:-$BUILD} &middot; build ${BUILD}</p>
 ${tgl_html}
-<a class="b" href="yahllaa-chat-arm64.apk">Unduh APK 64-bit (disarankan)</a>
-<a class="b s" href="yahllaa-chat-armv7.apk">Unduh APK 32-bit</a>
-<a class="b s" href="yahllaa-chat-universal.apk">Unduh APK universal</a>
+<a class="b" href="yahllaa-chat-universal.apk">Unduh APK (semua HP)</a>
+<a class="b s" href="yahllaa-chat-arm64.apk">APK 64-bit saja (ukuran lebih kecil)</a>
+<a class="b s" href="yahllaa-chat-armv7.apk">APK 32-bit saja</a>
 <p class="n">Pasang langsung di atas aplikasi lama. Akun dan data tidak hilang.</p>
 <h2>Versi sebelumnya</h2>
 <ul>

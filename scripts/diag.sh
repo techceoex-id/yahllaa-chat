@@ -1,14 +1,30 @@
 #!/usr/bin/env bash
 set -u
-C=$(docker ps --format '{{.Names}}' | grep -E 'appgo.*app' | grep -v caddy | grep -v jobs | head -1)
-docker exec "$C" php artisan tinker --execute='
-$u=\App\Models\User::find(1);
-foreach (["profile_card","my_look","worn_pack","mini_user","user_search_page","show_user"] as $k) {
-  try {
-    $v=\App\Support\UserPayload::extras($u,$k,$u);
-    $keys=array_keys((array)$v);
-    echo "P_$k keys=".implode(",", array_slice($keys,0,14))." | colored_name=".json_encode($v["colored_name"] ?? null)." color_name=".json_encode($v["color_name"] ?? null)." has=".json_encode($v["has_color_name"] ?? null)."\n";
-  } catch (\Throwable $e) { echo "P_$k ERR ".substr($e->getMessage(),0,100)."\n"; }
-}
-' 2>&1 | grep -E "^P_" | cut -c1-300
+d=/opt/server/unduh
+# 1) updater di app menunjuk APK universal
+python3 - "$d/version.json" <<'PY'
+import json,sys,os
+p=sys.argv[1]
+try: data=json.load(open(p))
+except Exception: data={}
+data['url']='https://api.yahllaachat.my.id/unduh/yahllaa-chat-universal.apk'
+json.dump(data,open(p,'w'))
+print('A_version_json:', json.dumps(data))
+PY
+# 2) halaman: universal jadi tombol utama
+python3 - "$d/index.html" <<'PY'
+import sys,re
+p=sys.argv[1]; h=open(p).read()
+h=h.replace('<a class="b" href="yahllaa-chat-arm64.apk">Unduh APK 64-bit (disarankan)</a>',
+            '<a class="b" href="yahllaa-chat-universal.apk">Unduh APK (semua HP)</a>')
+h=h.replace('<a class="b s" href="yahllaa-chat-armv7.apk">Unduh APK 32-bit</a>',
+            '<a class="b s" href="yahllaa-chat-arm64.apk">APK 64-bit saja (ukuran lebih kecil)</a>')
+h=h.replace('<a class="b s" href="yahllaa-chat-universal.apk">Unduh APK universal</a>',
+            '<a class="b s" href="yahllaa-chat-armv7.apk">APK 32-bit saja</a>')
+open(p,'w').write(h)
+print('B_halaman_utama:', 'yahllaa-chat-universal.apk' in h.split('</h1>')[1][:600])
+PY
+chmod 644 "$d/version.json" "$d/index.html" 2>/dev/null || true
+echo "C_cek_url: $(grep -o 'yahllaa-chat-universal.apk' "$d/version.json" | head -1)"
+echo "D_tombol:"; grep -o '<a class="b[^"]*" href="[^"]*">[^<]*' "$d/index.html" | head -3
 echo "DIAG_SELESAI"
