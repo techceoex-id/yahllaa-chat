@@ -167,6 +167,10 @@ class AppServiceProvider extends ServiceProvider
     {
         // the week is Sunday to Saturday everywhere (#1314): the one place that says so
         \App\Support\FixedWeek::install();
+        // the AI assistant answers from the real prices and features, never from a guess
+        if (! $this->app->routesAreCached()) {
+            \Illuminate\Support\Facades\Route::get('api/ai/context', [\App\Http\Controllers\Api\AiContextController::class, 'index']);
+        }
         // a scheduled task that starts a day, a week or a month: ->atUtcDay() says so (00:00 GMT whatever APP_TIMEZONE says); a guard test fails on one that does not
         if (! \Illuminate\Console\Scheduling\Event::hasMacro('atUtcDay')) {
             \Illuminate\Console\Scheduling\Event::macro('atUtcDay', function () {
