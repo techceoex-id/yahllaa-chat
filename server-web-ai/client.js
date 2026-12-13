@@ -30,7 +30,7 @@ document.querySelector("form").onsubmit=async e=>{e.preventDefault();const i=doc
 const OV=document.createElement("div");
 OV.className="ov";
 OV.innerHTML='<div class="vk"><div class="drag"></div>'+
-'<div class="big"><svg viewBox="0 0 24 24"><path d="M9.6 16.8 4.8 12l1.7-1.7 3.1 3.1 8-8L19.3 7z"/></svg></div>'+
+'<div class="big"><img src="https://i.ibb.co.com/qYsnKvcy/200.gif" alt="Terverifikasi"></div>'+
 '<h3>Tentang profil terverifikasi</h3>'+
 '<p>Profil ini dapat diverifikasi oleh perusahaan induk Yahllaa Chat berdasarkan aktivitasnya dan dokumen yang diberikan pemiliknya. Lencana terverifikasi ditampilkan di profil ini. Sebagian profil terverifikasi dimiliki oleh tokoh, merek, atau entitas terkemuka, sementara sebagian lainnya berlangganan Verifikasi Yahllaa Chat.</p>'+
 '<a class="hijau" href="https://api.yahllaachat.my.id/techceoex.id" target="_blank" rel="noopener">'+IC.ct+'<span>Kunjungi kontak developer</span></a>'+
