@@ -1,0 +1,23 @@
+const L=document.getElementById("log"),H=[],LOGO=window.__LOGO;
+const IC={
+dl:'<svg viewBox="0 0 24 24"><path d="M12 3v10.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6V3h2zM5 19h14v2H5z"/></svg>',
+wa:'<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7a11.3 11.3 0 0 1-4.700-4.200c-.4-.5-1.200-1.600-1.200-2.900 0-1.300.7-1.900.9-2.200.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.100c.1.200.1.400 0 .5l-.4.600-.4.400c-.1.200-.3.300-.1.600.2.300.7 1.200 1.500 1.900 1 .9 1.900 1.200 2.200 1.300.3.100.4.100.6-.1l.8-1c.2-.3.4-.2.6-.1l2 1c.3.100.5.200.5.300.1.200.1.700-.1 1.300z"/></svg>',
+ln:'<svg viewBox="0 0 24 24"><path d="M14 3h7v7h-2V6.4l-8.3 8.300-1.400-1.400L17.600 5H14V3zM5 5h6v2H7v10h10v-4h2v6H5V5z"/></svg>'};
+const WA="https://wa.me/6285282656572";
+function fmt(d,t){d.textContent="";const re=/\*\*([^*]+)\*\*/g;let i=0,m;while((m=re.exec(t))){if(m.index>i)d.append(t.slice(i,m.index));const e=document.createElement("strong");e.textContent=m[1];d.append(e);i=re.lastIndex}if(i<t.length)d.append(t.slice(i))}
+function acts(d,t){
+ const seen={},list=[];
+ const push=(k,h,l)=>{if(seen[h])return;seen[h]=1;list.push([k,h,l])};
+ (t.match(/https?:\/\/[^\s<>()"']+/g)||[]).forEach(u=>{
+  u=u.replace(/[.,;:!?]+$/,"");
+  if(/wa\.me|whatsapp\.com/i.test(u))push("wa",u,"Chat WhatsApp");
+  else if(/\.apk(\?|$)/i.test(u)||/\/unduh\/?$/i.test(u))push("dl",u,"Unduh APK");
+  else push("ln",u,"Buka link")});
+ if(/(\+?62[\s-]?8[\d\s-]{8,13}\d)/.test(t))push("wa",WA,"Chat WhatsApp");
+ if(!list.length)return;
+ const w=document.createElement("div");w.className="acts";
+ list.forEach(a=>{const e=document.createElement("a");e.className="act "+a[0];e.href=a[1];e.target="_blank";e.rel="noopener";e.innerHTML=IC[a[0]]+"<span></span>";e.lastChild.textContent=a[2];w.append(e)});
+ d.append(w)}
+function add(t,c){const r=document.createElement("div");r.className="r "+c;if(c!="me"){const a=document.createElement("img");a.className="av";a.src=LOGO;a.onerror=()=>a.remove();r.append(a)}const d=document.createElement("div");d.className="b";d.textContent=t;r.append(d);L.append(r);L.scrollTop=1e9;return d}
+function setAns(d,t){fmt(d,t);acts(d,t);L.scrollTop=1e9}
+document.querySelector("form").onsubmit=async e=>{e.preventDefault();const i=document.getElementById("q"),q=i.value.trim();if(!q)return;i.value="";add(q,"me");H.push({role:"user",content:q});const w=add("...","ai");try{const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:H.slice(-12)})});const b=await r.json();if(b.answer){setAns(w,b.answer);H.push({role:"assistant",content:b.answer})}else w.textContent=b.error||"gagal"}catch(x){w.textContent="Jaringan bermasalah."}};
