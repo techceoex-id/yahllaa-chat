@@ -26,16 +26,16 @@ function add(t,c){const r=document.createElement("div");r.className="r "+c;if(c!
 function setAns(d,t){fmt(d,t);acts(d,t);L.scrollTop=1e9}
 document.querySelector("form").onsubmit=async e=>{e.preventDefault();const i=document.getElementById("q"),q=i.value.trim();if(!q)return;i.value="";add(q,"me");H.push({role:"user",content:q});const w=add("...","ai");try{const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:H.slice(-12)})});const b=await r.json();if(b.answer){setAns(w,b.answer);H.push({role:"assistant",content:b.answer})}else w.textContent=b.error||"gagal"}catch(x){w.textContent="Jaringan bermasalah."}};
 
-// Kartu keterangan saat centang biru diklik
+// Sheet keterangan saat centang biru diklik
 const OV=document.createElement("div");
 OV.className="ov";
-OV.innerHTML='<div class="vk"><div class="big"><img src="https://i.ibb.co.com/qYsnKvcy/200.gif" alt="Terverifikasi"></div>'+
-'<h3>Akun Resmi Terverifikasi</h3><div class="sub">AI Yahllaa Chat &middot; @techceoex.id</div>'+
-'<p>Akun ini dikelola langsung oleh TechCeoEx.ID (EX CEO), pembuat aplikasi Yahllaa Chat. Namanya sudah dicek, jadi bukan akun tiruan.</p>'+
-'<div class="acts">'+
-'<a class="act wa" href="'+WA+'" target="_blank" rel="noopener">'+IC.wa+'<span>Chat WhatsApp</span></a>'+
-'<a class="act ct" href="https://api.yahllaachat.my.id/techceoex.id" target="_blank" rel="noopener">'+IC.ct+'<span>Kontak Developer</span></a>'+
-'</div><button class="tutup" type="button">Tutup</button></div>';
+OV.innerHTML='<div class="vk"><div class="drag"></div>'+
+'<div class="big"><svg viewBox="0 0 24 24"><path d="M9.6 16.8 4.8 12l1.7-1.7 3.1 3.1 8-8L19.3 7z"/></svg></div>'+
+'<h3>Tentang profil terverifikasi</h3>'+
+'<p>Profil resmi dapat diverifikasi oleh pembuat aplikasi Yahllaa Chat, TechCeoEx.ID (EX CEO), berdasarkan aktivitas akun dan data yang diberikan pemiliknya. Lencana terverifikasi ditampilkan di profil ini. Akun ini adalah saluran AI resmi Yahllaa Chat, jadi bukan akun tiruan.</p>'+
+'<a class="hijau" href="'+WA+'" target="_blank" rel="noopener">'+IC.wa+'<span>Chat WhatsApp</span></a>'+
+'<a class="lain" href="https://api.yahllaachat.my.id/techceoex.id" target="_blank" rel="noopener">Kunjungi kontak developer</a>'+
+'<button class="tutup" type="button">Tutup</button></div>';
 document.body.append(OV);
 function tutup(){OV.classList.remove("on")}
 OV.addEventListener("click",e=>{if(e.target===OV||e.target.closest(".tutup"))tutup()});
