@@ -80,6 +80,7 @@ class _TabBarViewApplicationState extends State<TabBarViewApplication> {
                           ),
                           5.wBox,
                           GradientNameText(
+                            colorText: state.data?.owner?.coloredName,
                             text: agencyOwnerDisplayName(
                                 state.data?.owner?.id, state.data?.owner?.name),
                             width: ScreenUtil().screenWidth * 0.4,

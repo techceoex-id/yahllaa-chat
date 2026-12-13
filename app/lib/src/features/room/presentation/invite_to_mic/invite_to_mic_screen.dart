@@ -147,6 +147,10 @@ class _UserRowBody extends StatelessWidget {
                   children: [
                     GradientNameText(
                       text: userData.name ?? "",
+                      colorText: userData.vipColorName,
+                      shimmer: (userData.vipColorName ?? '').startsWith('#'),
+                      color: Methods.safeHexColor(userData.vipColorName) ??
+                          RoomColors.roomSheetText,
                       width: 200.w,
                       textStyle: context.bodyMedium
                           .size(13)

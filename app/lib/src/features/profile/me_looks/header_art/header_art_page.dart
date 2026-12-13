@@ -89,6 +89,7 @@ class _HeaderArtNameRow extends StatelessWidget {
       children: [
         FittedBox(
           child: GradientNameText(
+            colorText: UserLook.of(user.extras).nameColor,
             width: 200.w,
             shimmer: isVip,
             text: '${user.name}',
