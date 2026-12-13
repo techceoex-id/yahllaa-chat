@@ -1,7 +1,9 @@
 #!/bin/sh
-php artisan octane:reload >/dev/null 2>&1
-echo "A_web=$(grep -c minigame_wallet routes/web.php)"
-echo "B_rute=$(php artisan route:list 2>/dev/null | grep -ci crazyfruit)"
-for u in /crazyfruit/wave/game/cfPola /crazyfruit/wave/game/userInfo /api/crazyfruit/wave/game/cfPola; do
-  echo "C_cek=$u -> $(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:8000$u")"
-done
+php artisan tinker --execute='
+foreach ([1,21] as $id) {
+  $u = \DB::table("users")->where("id",$id)->first(["id","name","uid","email","phone","created_at"]);
+  if (! $u) { echo "USER=".$id." tidak ada\n"; continue; }
+  echo "USER=".$id." name=".$u->name." uid=".$u->uid." email=[".($u->email ?? "")."] phone=[".($u->phone ?? "")."]\n";
+}
+echo "EMAIL_TERISI=".\DB::table("users")->whereNotNull("email")->where("email","!=","")->count()."\n";
+' 2>&1 | grep -E "^USER=|^EMAIL_TERISI=" | cut -c1-260
