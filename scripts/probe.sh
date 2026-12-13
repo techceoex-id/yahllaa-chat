@@ -1,5 +1,3 @@
 #!/bin/sh
-echo "A_pemanggil=$(grep -rn "announceCashbackRound" Modules app 2>/dev/null | grep -v "public static" | head -4 | cut -c1-130 | tr "\n" "|")"
-F=$(grep -rln "announceCashbackRound" Modules 2>/dev/null | grep -v RoomLuckyRegistration | head -1)
-echo "B_berkas=$F"
-echo "C_panggil=$(grep -n "announceCashbackRound" -B18 -A6 "$F" 2>/dev/null | cut -c1-140 | tr "\n" "|")"
+echo "A_awal=$(sed -n '1,32p' Modules/VoiceRooms/Gifts/Lucky/RoomLuckyRegistration.php | cut -c1-120 | tr "\n" "|")"
+echo "B_pemanggil=$(grep -rn "lucky_cashback.announce\|announce" Modules/LuckyCashback 2>/dev/null | head -8 | cut -c1-130 | tr "\n" "|")"
