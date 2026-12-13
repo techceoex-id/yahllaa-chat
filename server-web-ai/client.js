@@ -47,4 +47,26 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")tutup()});
 const VF=document.querySelector(".vf");
 if(VF)VF.addEventListener("click",e=>{e.preventDefault();OV.classList.add("on")});
 if(new URLSearchParams(location.search).has("verified"))OV.classList.add("on");
+
+// ---- Login Google ----
+const AUTH=document.getElementById("auth");let ME=null,GID="";
+const LOGIN=document.createElement("div");
+LOGIN.className="ov";LOGIN.innerHTML='<div class="vk"><div class="drag"></div><h3>Masuk dengan Google</h3><p>Masuk supaya obrolanmu tercatat dengan nama akunmu dan AI bisa menyapa dengan benar.</p><div id="gbtn" style="display:flex;justify-content:center;margin-bottom:14px"></div><button class="tutup" type="button">Tutup</button></div>';
+document.body.append(LOGIN);
+LOGIN.addEventListener("click",e=>{if(e.target===LOGIN||e.target.closest(".tutup"))LOGIN.classList.remove("on")});
+function muatSkrip(){return new Promise((ok,no)=>{if(window.google&&google.accounts)return ok();const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.async=true;s.onload=ok;s.onerror=no;document.head.append(s)})}
+function gambarAuth(){if(!AUTH)return;AUTH.textContent="";
+ if(ME){const im=document.createElement("img");im.className="ava";im.src=ME.picture||"";im.alt="";const n=document.createElement("span");n.className="nm";n.textContent=ME.name||ME.email;const o=document.createElement("button");o.className="keluar";o.type="button";o.textContent="Keluar";o.onclick=async()=>{try{await fetch("/auth/logout",{method:"POST"})}catch(e){}ME=null;gambarAuth()};AUTH.append(im,n,o);return}
+ if(!GID)return;
+ const b=document.createElement("button");b.className="masuk";b.type="button";b.textContent="Masuk";b.onclick=bukaLogin;AUTH.append(b)}
+async function bukaLogin(){if(!GID){alert("Login Google belum diaktifkan.");return}
+ LOGIN.classList.add("on");
+ try{await muatSkrip()}catch(e){alert("Tidak bisa memuat Google.");return}
+ google.accounts.id.initialize({client_id:GID,ux_mode:"popup",callback:async r=>{
+   try{const x=await fetch("/auth/google",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({credential:r.credential})});const d=await x.json();if(d.user){ME=d.user;LOGIN.classList.remove("on");gambarAuth()}else alert(d.error||"Gagal masuk.")}catch(e){alert("Jaringan bermasalah.")}}});
+ const box=document.getElementById("gbtn");box.textContent="";
+ google.accounts.id.renderButton(box,{theme:"filled_black",size:"large",shape:"pill",text:"signin_with",width:260})}
+(async()=>{try{const r=await fetch("/auth/config");const d=await r.json();GID=d.clientId||""}catch(e){}
+ try{const r=await fetch("/auth/me");const d=await r.json();ME=d.user||null}catch(e){}
+ gambarAuth()})();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
