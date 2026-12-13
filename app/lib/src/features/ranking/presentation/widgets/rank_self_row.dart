@@ -55,13 +55,18 @@ class RankSelfRow extends StatelessWidget {
         bottom: AppSpace.md.h + bottom,
       ),
       decoration: BoxDecoration(
-        // A fixed dark plate on every board: the buyer's accent over the sheet turned this row into a yellow band whenever the
-        // panel's accent is gold, and the reader's own name on it was hard to read.
-        color: Color.alphaBlend(
-          AppRole.onDark.withValues(alpha: 0.45),
-          AppRole.fixedDarkBg,
+        // Hide ranking on: a fixed dark plate, not the buyer's accent over the sheet (a gold accent made this a yellow band and the
+        // "Mysterious" name on it hard to read). The hidden row shows only the name and the shining anonymous picture.
+        color: entity.hidden
+            ? Color.alphaBlend(AppRole.onDark.withValues(alpha: 0.45), AppRole.fixedDarkBg)
+            : Color.alphaBlend(AppRole.accentSoft, AppRole.surface),
+        border: Border(
+          top: BorderSide(
+            color: entity.hidden
+                ? AppRole.onDark.withValues(alpha: 0.18)
+                : AppRole.accentEdge,
+          ),
         ),
-        border: Border(top: BorderSide(color: AppRole.onDark.withValues(alpha: 0.18))),
         borderRadius: BorderRadius.vertical(
           top: AppRadius.sheet.radiusCircular,
         ),

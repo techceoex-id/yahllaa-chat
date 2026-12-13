@@ -51,13 +51,11 @@ class OldRankSelfRow extends StatelessWidget {
     }
 
     final standing = entity.standing;
-    // A fixed dark plate, not a lift of the board colour: the board colour is the panel's gold, so this row came out as a solid
-    // yellow band across the foot of the screen and the reader's own name on it was hard to read. Neutral dark reads on every board
-    // and under every name colour.
-    final panel = Color.alphaBlend(
-      AppRole.onDark.withValues(alpha: 0.45),
-      AppRole.fixedDarkBg,
-    );
+    // Hide ranking on: a fixed dark plate instead of the board's gold. The gold band was drawn across the foot of the screen and the
+    // "Mysterious" name on it was hard to read; the hidden row shows only the name and the shining anonymous picture.
+    final panel = entity.hidden
+        ? Color.alphaBlend(AppRole.onDark.withValues(alpha: 0.45), AppRole.fixedDarkBg)
+        : Color.alphaBlend(AppRole.onDark.withValues(alpha: 0.16), boardColor);
     final ink = ColorManager.inkOn(panel);
 
     return Container(
