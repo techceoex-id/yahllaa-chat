@@ -300,10 +300,13 @@ class RankingService
                 $v->vip_aspect = null;
                 $v->achievement_images = [];
                 $v->country = null;
+                // the app draws the anonymous picture with a shining gold glow; the flag is the only thing it needs
+                $v->hidden = true;
 
                 return $v;
             }
 
+            $v->hidden = false;
             $v->name = $user->name;
             $v->avatar = \App\Support\Avatar::of($user);
             $v->frame = \App\Support\FeatureCalls::call('mall.user_dress', '', $user->id, $user->dress_1, 4, 'img2', true) ?: \App\Support\FeatureCalls::call('mall.user_dress', '', $user->id, $user->dress_1, 4, 'img1', true);
