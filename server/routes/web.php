@@ -212,3 +212,9 @@ Route::get('.well-known/assetlinks.json', \App\Http\Controllers\Web\AssetLinksCo
 
 require __DIR__ . '/qris-web.php';
 require __DIR__ . '/svga-web.php';
+// The wallet games (Crazy Fruit and friends) keep their routes in their own file: the add-on writes it at install time, so a base
+// without it mounts nothing. It was never required here, which is why /crazyfruit/wave/game/* answered 404 and the game page
+// could not read the panel's bet or the player's coins.
+if (is_file(__DIR__ . '/minigame_wallet.php')) {
+    require __DIR__ . '/minigame_wallet.php';
+}
