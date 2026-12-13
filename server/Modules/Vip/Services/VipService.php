@@ -242,6 +242,9 @@ class VipService
         $row->switches = $sw;
         $row->save();
         self::forget($user);
+        // the name colour is an identity attribute: tell the base it changed, so the app repaints the name the moment the switch
+        // is turned on or off instead of waiting for the old colour to age out
+        \App\Support\IdentityAttributes::changed(self::id($user));
 
         return true;
     }
@@ -258,6 +261,8 @@ class VipService
         $row->save();
         self::forget($id);
         \Modules\Vip\Support\VipBagItems::deliver($id, (int) $row->id, $level, $row->expires_at, true);
+        // wearing another level changes the name colour, the title and the badge: repaint now, not after the cache ages
+        \App\Support\IdentityAttributes::changed($id);
 
         return true;
     }
