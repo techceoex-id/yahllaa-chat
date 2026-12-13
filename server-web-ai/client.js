@@ -32,7 +32,7 @@ OV.className="ov";
 OV.innerHTML='<div class="vk"><div class="drag"></div>'+
 '<div class="big"><svg viewBox="0 0 24 24"><path d="M9.6 16.8 4.8 12l1.7-1.7 3.1 3.1 8-8L19.3 7z"/></svg></div>'+
 '<h3>Tentang profil terverifikasi</h3>'+
-'<p>Profil resmi dapat diverifikasi oleh pembuat aplikasi Yahllaa Chat, TechCeoEx.ID (EX CEO), berdasarkan aktivitas akun dan data yang diberikan pemiliknya. Lencana terverifikasi ditampilkan di profil ini. Akun ini adalah saluran AI resmi Yahllaa Chat, jadi bukan akun tiruan.</p>'+
+'<p>Profil ini dapat diverifikasi oleh perusahaan induk Yahllaa Chat berdasarkan aktivitasnya dan dokumen yang diberikan pemiliknya. Lencana terverifikasi ditampilkan di profil ini. Sebagian profil terverifikasi dimiliki oleh tokoh, merek, atau entitas terkemuka, sementara sebagian lainnya berlangganan Verifikasi Yahllaa Chat.</p>'+
 '<a class="hijau" href="'+WA+'" target="_blank" rel="noopener">'+IC.wa+'<span>Chat WhatsApp</span></a>'+
 '<a class="lain" href="https://api.yahllaachat.my.id/techceoex.id" target="_blank" rel="noopener">Kunjungi kontak developer</a>'+
 '<button class="tutup" type="button">Tutup</button></div>';
