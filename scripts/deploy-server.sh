@@ -351,7 +351,7 @@ if [ -f /tmp/ImportLevelImages.php ]; then
   if [ -f /tmp/level-images.tgz ]; then
     docker cp /tmp/level-images.tgz "$C:/tmp/level-images.tgz" || echo "PERINGATAN: arsip logo level tidak tersalin"
     docker exec "$C" sh -c 'mkdir -p /app/storage/level-import && tar xzf /tmp/level-images.tgz -C /app/storage/level-import && ls /app/storage/level-import | wc -l'
-    docker exec "$C" php artisan levels:import-images --type=2 --from=41 --to=90 2>&1 | tail -20 || echo "PERINGATAN: levels:import-images gagal"
+    docker exec "$C" php artisan levels:import-images --type=2 --from=41 --to=100 2>&1 | tail -20 || echo "PERINGATAN: levels:import-images gagal"
     docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
     docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
   fi
