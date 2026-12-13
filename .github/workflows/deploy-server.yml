@@ -39,6 +39,10 @@ jobs:
           scp -q -i ~/.ssh/unduh -P "$port" server/resources/views/lucky/index.blade.php "$user@$UNDUH_HOST:/tmp/lucky-index.blade.php"
           scp -q -i ~/.ssh/unduh -P "$port" server/app/Support/LuckyCashbackRankingHistory.php "$user@$UNDUH_HOST:/tmp/LuckyCashbackRankingHistory.php"
           scp -q -i ~/.ssh/unduh -P "$port" server/public/mini-game/greedy/gk-chip.css "$user@$UNDUH_HOST:/tmp/gk-chip.css"
+          # Logo level wealth LV.41-LV.90 dan perintah pemasangnya.
+          scp -q -i ~/.ssh/unduh -P "$port" server/app/Console/Commands/ImportLevelImages.php "$user@$UNDUH_HOST:/tmp/ImportLevelImages.php"
+          tar czf /tmp/level-images.tgz -C server/level-import .
+          scp -q -i ~/.ssh/unduh -P "$port" /tmp/level-images.tgz "$user@$UNDUH_HOST:/tmp/level-images.tgz"
 
           scp -q -i ~/.ssh/unduh -P "$port" server/app/Providers/AppServiceProvider.php "$user@$UNDUH_HOST:/tmp/AppServiceProvider.php"
           # Izin panel: satu slug fitur boleh disebut dua folder (Vip lama dan VipCenter).

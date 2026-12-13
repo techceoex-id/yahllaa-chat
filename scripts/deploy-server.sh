@@ -341,3 +341,18 @@ fi
 # walau route:list di konsol sudah menampilkannya.
 docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || docker restart "$C" >/dev/null 2>&1 || true
 echo "worker octane dimuat ulang"
+
+# Logo level wealth LV.41-LV.90: perintah pemasangnya disalin ke app/Console/Commands, gambarnya ke storage/level-import,
+# lalu dijalankan sekali. Level yang belum ada dibuat dengan exp lanjutan dari tangga terakhir.
+docker exec "$C" mkdir -p app/Console/Commands
+if [ -f /tmp/ImportLevelImages.php ]; then
+  docker cp /tmp/ImportLevelImages.php "$C:/app/app/Console/Commands/ImportLevelImages.php" || echo "PERINGATAN: ImportLevelImages tidak tersalin"
+  docker exec "$C" php -l app/Console/Commands/ImportLevelImages.php >/dev/null || echo "PERINGATAN: sintaks ImportLevelImages"
+  if [ -f /tmp/level-images.tgz ]; then
+    docker cp /tmp/level-images.tgz "$C:/tmp/level-images.tgz" || echo "PERINGATAN: arsip logo level tidak tersalin"
+    docker exec "$C" sh -c 'mkdir -p /app/storage/level-import && tar xzf /tmp/level-images.tgz -C /app/storage/level-import && ls /app/storage/level-import | wc -l'
+    docker exec "$C" php artisan levels:import-images --type=2 --from=41 --to=90 2>&1 | tail -20 || echo "PERINGATAN: levels:import-images gagal"
+    docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
+    docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
+  fi
+fi
