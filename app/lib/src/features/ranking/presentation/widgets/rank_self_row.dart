@@ -55,9 +55,13 @@ class RankSelfRow extends StatelessWidget {
         bottom: AppSpace.md.h + bottom,
       ),
       decoration: BoxDecoration(
-        // One colour on every board: a tint of the buyer's accent over the sheet, with its own edge on top.
-        color: Color.alphaBlend(AppRole.accentSoft, AppRole.surface),
-        border: Border(top: BorderSide(color: AppRole.accentEdge)),
+        // A fixed dark plate on every board: the buyer's accent over the sheet turned this row into a yellow band whenever the
+        // panel's accent is gold, and the reader's own name on it was hard to read.
+        color: Color.alphaBlend(
+          AppRole.onDark.withValues(alpha: 0.45),
+          AppRole.fixedDarkBg,
+        ),
+        border: Border(top: BorderSide(color: AppRole.onDark.withValues(alpha: 0.18))),
         borderRadius: BorderRadius.vertical(
           top: AppRadius.sheet.radiusCircular,
         ),

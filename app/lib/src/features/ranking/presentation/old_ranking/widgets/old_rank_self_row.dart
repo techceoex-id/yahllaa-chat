@@ -51,9 +51,12 @@ class OldRankSelfRow extends StatelessWidget {
     }
 
     final standing = entity.standing;
+    // A fixed dark plate, not a lift of the board colour: the board colour is the panel's gold, so this row came out as a solid
+    // yellow band across the foot of the screen and the reader's own name on it was hard to read. Neutral dark reads on every board
+    // and under every name colour.
     final panel = Color.alphaBlend(
-      AppRole.onDark.withValues(alpha: 0.16),
-      boardColor,
+      AppRole.onDark.withValues(alpha: 0.45),
+      AppRole.fixedDarkBg,
     );
     final ink = ColorManager.inkOn(panel);
 
