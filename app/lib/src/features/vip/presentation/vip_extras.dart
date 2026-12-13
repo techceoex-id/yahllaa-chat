@@ -202,32 +202,66 @@ class _VipSettingsScreenState extends State<VipSettingsScreen> {
   Widget build(BuildContext context) {
     final levels = widget.levels;
     final s = _settings;
+    // the level whose privileges this person can actually move: the one worn, else the highest one they own
+    final held = levels.where((l) => l.owned).toList();
+    VipLevel? mine;
+    for (final l in levels) {
+      if (l.worn && l.owned) { mine = l; break; }
+    }
+    if (mine == null && held.isNotEmpty) {
+      mine = held.reduce((a, b) => a.level >= b.level ? a : b);
+    }
+    final mineLevel = mine;
+    final int mineNumber = mine?.level ?? 0;
+    final String mineName = mine?.name ?? '';
+    final bool mineWorn = mine?.worn ?? false;
+    // the label and the panel's switch mode come from the highest level that sets the kind; the level a person needs is the lowest
+    // one that grants it; the switch's own state comes only from the level they hold
+    final defByKind = <int, VipPrivilege>{};
+    final minLevelByKind = <int, int>{};
+    final mineByKind = <int, VipPrivilege>{};
+    final order = <int>[];
+    for (final l in levels) {
+      for (final p in l.privileges) {
+        if (!order.contains(p.kind)) order.add(p.kind);
+        defByKind[p.kind] = p;
+        final low = minLevelByKind[p.kind];
+        if (low == null || l.level < low) minLevelByKind[p.kind] = l.level;
+        if (mineLevel != null && mineLevel.level == l.level) mineByKind[p.kind] = p;
+      }
+    }
     return Scaffold(
       backgroundColor: _bg, appBar: _bar('VIP Privileges'),
       body: _error != null ? _empty(_error!)
           : ListView(padding: const EdgeInsets.all(16), children: [
-              // every level's privileges, as the level page used to carry them: a switch works on a level the user holds, the rest
-              // stay readable so the user still sees what a level would give
-              for (final l in levels) ...[
+              // ONE row per privilege, not one block per level: the same kind set on several levels is shown once. The level the user
+              // holds decides whether the switch can move, so a privilege a VIP 7 row grants stays locked for someone who only bought
+              // VIP 1, exactly as the panel sets it.
+              if (mineLevel == null)
+                const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('No VIP yet: buy a level to switch its privileges', style: TextStyle(color: Colors.white38)))
+              else ...[
                 Row(children: [
-                  Expanded(child: Text('VIP ${l.level} · ${l.name}', style: const TextStyle(color: _goldLight, fontSize: 17, fontWeight: FontWeight.w700))),
-                  if (!l.owned) const Text('Not held', style: TextStyle(color: Colors.white38))
-                  else if (l.worn) const Text('Worn', style: TextStyle(color: _gold))
-                  else TextButton(onPressed: () => _wear(l), child: const Text('Wear', style: TextStyle(color: _goldLight))),
+                  Expanded(child: Text('VIP ${mineNumber} · ${mineName}', style: const TextStyle(color: _goldLight, fontSize: 17, fontWeight: FontWeight.w700))),
+                  if (mineWorn) const Text('Worn', style: TextStyle(color: _gold)),
                 ]),
-                if (l.privileges.isEmpty)
-                  const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('No privilege set for this level', style: TextStyle(color: Colors.white38)))
-                else
-                  for (final p in l.privileges)
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero, activeColor: _goldLight,
-                      title: Text(p.name, style: const TextStyle(color: _goldLight)),
-                      subtitle: p.userSwitch ? null : const Text('Fixed by the panel', style: TextStyle(color: Colors.white38, fontSize: 12)),
-                      value: p.on,
-                      onChanged: (l.owned && p.userSwitch) ? (v) => _toggle(l, p, v) : null,
-                    ),
-                const Divider(color: Color(0x33D9B46A)),
+                const SizedBox(height: 4),
               ],
+              if (order.isEmpty)
+                const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('No privilege set for this level', style: TextStyle(color: Colors.white38)))
+              else
+                for (final kind in order)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero, activeColor: _goldLight,
+                    title: Text(defByKind[kind]!.name, style: const TextStyle(color: _goldLight)),
+                    subtitle: mineByKind[kind] == null
+                        ? Text('Needs VIP ${minLevelByKind[kind]}', style: const TextStyle(color: Colors.white38, fontSize: 12))
+                        : (mineByKind[kind]!.userSwitch ? null : const Text('Fixed by the panel', style: TextStyle(color: Colors.white38, fontSize: 12))),
+                    value: mineByKind[kind]?.on ?? false,
+                    onChanged: (mineLevel != null && mineByKind[kind] != null && mineByKind[kind]!.userSwitch)
+                        ? (v) => _toggle(mineLevel!, mineByKind[kind]!, v)
+                        : null,
+                  ),
+              const Divider(color: Color(0x33D9B46A)),
               const SizedBox(height: 8),
               const Text('About gifting', style: TextStyle(color: _goldLight, fontSize: 16, fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
