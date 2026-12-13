@@ -218,3 +218,15 @@ require __DIR__ . '/svga-web.php';
 if (is_file(__DIR__ . '/minigame_wallet.php')) {
     require __DIR__ . '/minigame_wallet.php';
 }
+// The game page calls its wallet endpoints from the site root ("/wave/game/cfRank?..."), not under the api/mini-game prefix the
+// file itself mounts. Both addresses answer, so the page works whatever base it was built with.
+if (class_exists(\App\Http\Controllers\MiniGameWallet2Controller::class)) {
+    Route::prefix('wave/game')->group(function () {
+        Route::get('cfLive', [\App\Http\Controllers\MiniGameWallet2Controller::class, 'cfLive']);
+        Route::get('cfPola', [\App\Http\Controllers\MiniGameWallet2Controller::class, 'cfPola']);
+        Route::get('cfRank', [\App\Http\Controllers\MiniGameWallet2Controller::class, 'cfRank']);
+        Route::match(['get', 'post'], 'cfRonde', [\App\Http\Controllers\MiniGameWallet2Controller::class, 'cfRonde']);
+        Route::match(['get', 'post'], 'submitFlow', [\App\Http\Controllers\MiniGameWallet2Controller::class, 'submitFlow']);
+        Route::get('userInfo', [\App\Http\Controllers\MiniGameWallet2Controller::class, 'cfUserInfo']);
+    });
+}
