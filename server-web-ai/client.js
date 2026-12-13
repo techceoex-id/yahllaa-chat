@@ -55,8 +55,18 @@ LOGIN.className="ov";LOGIN.innerHTML='<div class="vk"><div class="drag"></div><h
 document.body.append(LOGIN);
 LOGIN.addEventListener("click",e=>{if(e.target===LOGIN||e.target.closest(".tutup"))LOGIN.classList.remove("on")});
 function muatSkrip(){return new Promise((ok,no)=>{if(window.google&&google.accounts)return ok();const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.async=true;s.onload=ok;s.onerror=no;document.head.append(s)})}
-function gambarAuth(){if(!AUTH)return;AUTH.textContent="";
- if(ME){const im=document.createElement("img");im.className="ava";im.src=ME.picture||"";im.alt="";const n=document.createElement("span");n.className="nm";n.textContent=ME.name||ME.email;const o=document.createElement("button");o.className="keluar";o.type="button";o.textContent="Keluar";o.onclick=async()=>{try{await fetch("/auth/logout",{method:"POST"})}catch(e){}ME=null;gambarAuth();if(WAJIB)tampilGerbang()};AUTH.append(im,n,o);return}
+let MENU=null;
+function tutupMenu(){if(MENU){MENU.remove();MENU=null}}
+function bukaMenu(){tutupMenu();const d=document.createElement("div");d.className="menu";
+ const r=document.createElement("div");r.className="row";const im=document.createElement("img");im.className="ava";im.src=ME.picture||"";im.alt="";
+ const w=document.createElement("div");const n=document.createElement("b");n.textContent=ME.name||"Pengguna";const em=document.createElement("small");em.textContent=ME.email||"";w.append(n,em);r.append(im,w);d.append(r);
+ const k=document.createElement("button");k.className="klr";k.type="button";k.textContent="Keluar";
+ k.onclick=async()=>{k.disabled=true;k.textContent="Keluar...";try{await fetch("/auth/logout",{method:"POST"})}catch(e){}ME=null;tutupMenu();gambarAuth();if(WAJIB)tampilGerbang()};
+ d.append(k);AUTH.append(d);MENU=d}
+document.addEventListener("click",e=>{if(MENU&&!e.target.closest(".menu")&&!e.target.closest(".burger"))tutupMenu()});
+function gambarAuth(){if(!AUTH)return;AUTH.textContent="";tutupMenu();
+ if(ME){const b=document.createElement("button");b.className="burger";b.type="button";b.setAttribute("aria-label","Menu akun");b.innerHTML="<span></span><span></span><span></span>";
+  b.onclick=e=>{e.stopPropagation();MENU?tutupMenu():bukaMenu()};AUTH.append(b);return}
  if(!GID)return;
  const b=document.createElement("button");b.className="masuk";b.type="button";b.textContent="Masuk";b.onclick=bukaLogin;AUTH.append(b)}
 async function bukaLogin(){if(!GID){alert("Login Google belum diaktifkan.");return}
