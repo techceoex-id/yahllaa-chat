@@ -7,15 +7,6 @@ done
 PHPCT=$(for C in $(docker ps --format '{{.Names}}'); do docker exec "$C" sh -lc 'command -v php >/dev/null 2>&1' 2>/dev/null && echo "$C" && break; done)
 echo "dipakai: $PHPCT"
 [ -z "$PHPCT" ] && { echo "tidak ada container php"; 
-echo "== tangga level wealth =="
-docker exec -w "$D" "$PHPCT" php artisan tinker --execute='
-$rows = \Modules\Levels\Entities\LevelTier::query()->where("type",2)->orderBy("level")->get(["level","exp","img"]);
-echo "jumlah=" . $rows->count() . " maxlevel=" . ($rows->max("level") ?: 0) . "\n";
-foreach ($rows->take(-4) as $r) { echo "lv" . $r->level . " exp=" . $r->exp . " img=" . ($r->img ?: "-") . "\n"; }
-$sc = \App\Support\Uploads\UploadScopes::get("levels_badges");
-echo "scope=" . json_encode($sc) . "\n";
-' 2>&1 | tail -8
-echo "DIAG_SELESAI2"
 echo "DIAG_SELESAI"; exit 0; }
 docker exec "$PHPCT" sh -lc 'for d in /var/www/html /app /srv /var/www/*/; do [ -f "$d/artisan" ] && echo "ARTISAN=$d" && break; done'
 D=$(docker exec "$PHPCT" sh -lc 'for d in /var/www/html /app /srv /var/www/*/; do [ -f "$d/artisan" ] && echo "$d" && break; done')
@@ -30,3 +21,13 @@ foreach ([1,21] as $id) {
 }
 ' 2>&1 | tail -8
 echo "DIAG_SELESAI"
+
+echo "== tangga level wealth =="
+docker exec -w "$D" "$PHPCT" php artisan tinker --execute='
+$rows = \Modules\Levels\Entities\LevelTier::query()->where("type",2)->orderBy("level")->get(["level","exp","img"]);
+echo "jumlah=" . $rows->count() . " maxlevel=" . ($rows->max("level") ?: 0) . "\n";
+foreach ($rows->take(-4) as $r) { echo "lv" . $r->level . " exp=" . $r->exp . " img=" . ($r->img ?: "-") . "\n"; }
+$sc = \App\Support\Uploads\UploadScopes::get("levels_badges");
+echo "scope=" . json_encode($sc) . "\n";
+' 2>&1 | tail -8
+echo "DIAG_SELESAI2"
