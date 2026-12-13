@@ -12,12 +12,12 @@ function acts(d,t){
  const push=(k,h,l)=>{if(seen[h])return;seen[h]=1;list.push([k,h,l])};
  (t.match(/https?:\/\/[^\s<>()"']+/g)||[]).forEach(u=>{
   u=u.replace(/[.,;:!?]+$/,"");
-  if(/wa\.me|whatsapp\.com/i.test(u))push("wa",u,"Chat WhatsApp");
+  if(/wa\.me|whatsapp\.com/i.test(u))push("wa",u,"Hubungi developer");
   else if(/\/unduh\/toko/i.test(u))push("st",u,"Toko Koin");
   else if(/techceoex\.id/i.test(u))push("ct",u,"Kontak Developer");
   else if(/\.apk(\?|$)/i.test(u)||/\/unduh\/?$/i.test(u))push("dl",u,"Unduh APK");
   else push("ln",u,"Buka link")});
- if(/(\+?62[\s-]?8[\d\s-]{8,13}\d)/.test(t))push("wa",WA,"Chat WhatsApp");
+ if(/(\+?62[\s-]?8[\d\s-]{8,13}\d)/.test(t))push("wa",WA,"Hubungi developer");
  if(!list.length)return;
  const w=document.createElement("div");w.className="acts";
  list.forEach(a=>{const e=document.createElement("a");e.className="act "+a[0];e.href=a[1];e.target="_blank";e.rel="noopener";e.innerHTML=IC[a[0]]+"<span></span>";e.lastChild.textContent=a[2];w.append(e)});
@@ -33,8 +33,8 @@ OV.innerHTML='<div class="vk"><div class="drag"></div>'+
 '<div class="big"><svg viewBox="0 0 24 24"><path d="M9.6 16.8 4.8 12l1.7-1.7 3.1 3.1 8-8L19.3 7z"/></svg></div>'+
 '<h3>Tentang profil terverifikasi</h3>'+
 '<p>Profil ini dapat diverifikasi oleh perusahaan induk Yahllaa Chat berdasarkan aktivitasnya dan dokumen yang diberikan pemiliknya. Lencana terverifikasi ditampilkan di profil ini. Sebagian profil terverifikasi dimiliki oleh tokoh, merek, atau entitas terkemuka, sementara sebagian lainnya berlangganan Verifikasi Yahllaa Chat.</p>'+
-'<a class="hijau" href="'+WA+'" target="_blank" rel="noopener">'+IC.wa+'<span>Chat WhatsApp</span></a>'+
-'<a class="lain" href="https://api.yahllaachat.my.id/techceoex.id" target="_blank" rel="noopener">Kunjungi kontak developer</a>'+
+'<a class="hijau" href="https://api.yahllaachat.my.id/techceoex.id" target="_blank" rel="noopener">'+IC.ct+'<span>Kunjungi kontak developer</span></a>'+
+'<a class="lain" href="https://whatsapp.com/channel/0029VbDuXAl8V0tiXa6erf1s" target="_blank" rel="noopener">Buka saluran resmi</a>'+
 '<button class="tutup" type="button">Tutup</button></div>';
 document.body.append(OV);
 function tutup(){OV.classList.remove("on")}
