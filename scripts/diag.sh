@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -u
 C=appgo-appgo-app-1
-echo "A_env=$(docker exec "$C" sh -c 'grep -E "^LOG_" .env | tr "\n" " "')"
-echo "B_kirim=$(docker exec "$C" php artisan tinker --execute='$r=\Modules\VoiceRooms\Support\RoomData::sendToStream("SendCustomCommand", 11, 1, json_encode(["messageContent"=>["message"=>"lucky_cashback_round","senderId"=>"1","round"=>["test"=>true]]])); echo "hasil=".json_encode($r)."\n";' 2>&1 | grep -E "^hasil=" | cut -c1-300)"
 L=storage/logs/laravel-2026-12-13.log
-echo "C_log=$(docker exec "$C" sh -c "tail -5 $L" | cut -c1-220 | tr "\n" "|")"
+echo "A_err=$(docker exec "$C" sh -c "grep -nE 'roomId|SendCustomCommand|pushRoomData' $L | tail -5" | cut -c1-300 | tr "\n" "|")"
+echo "B_ekor=$(docker exec "$C" sh -c "grep -nE 'local.ERROR' $L | tail -3" | cut -c1-320 | tr "\n" "|")"
+echo "C_room=$(docker exec "$C" php artisan tinker --execute='$r=\DB::table("rooms")->where("id",11)->first(); if(!$r){echo "room 11 tidak ada\n";} else {echo "id=".$r->id." name=".$r->name." mic=".substr((string)$r->microphone,0,30)." updated=".$r->updated_at."\n";}' 2>&1 | tail -1)"
 echo "DIAG_SELESAI"
