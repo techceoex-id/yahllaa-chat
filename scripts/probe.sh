@@ -1,3 +1,4 @@
 #!/bin/sh
-echo "A_job=$(cat Modules/VoiceRooms/Jobs/PushStreamDataJob.php | grep -v "^\s*//\|^\s*\*\|^\s*/\*" | sed -n '1,70p' | cut -c1-120 | tr "\n" "|")"
-echo "B_antre=$(php artisan tinker --execute='echo "queue=".config("queue.default")." jobs=".\DB::table("jobs")->count()." gagal_hari_ini=".\DB::table("failed_jobs")->where("failed_at",">=",now()->startOfDay())->count();' 2>&1 | tail -1)"
+echo "A_engine=$(grep -rln "function streamSendData" Modules app 2>/dev/null | head -3 | tr "\n" " ")"
+F=$(grep -rln "function streamSendData" Modules app 2>/dev/null | head -1)
+echo "B_kode=$(grep -n "function streamSendData" -A40 "$F" 2>/dev/null | cut -c1-125 | tr "\n" "|")"
