@@ -363,6 +363,12 @@ class RankingService
     {
 
         $data->each(function ($item) {
+            // Hide ranking: the gold the mask already set stays; the row's real VIP colour must not be written back over it
+            if (($item->hidden ?? false) === true) {
+                $item->color_name = \Modules\Vip\Services\VipService::HIDE_RANKING_COLOR;
+
+                return;
+            }
             $hasColor = \App\Support\FeatureCalls::call('mall.has_in_pack', false, $item->user_id, 18, true) ?? '';
             $color = $hasColor ? \App\Support\FeatureCalls::call('vip.card', '', 'ware', $item->user_id, ['type' => 18, 'item' => 'color', 'isLatest' => false]) : null;
             $item->color_name = (is_string($color) && $color !== 'NULL') ? $color : '';
