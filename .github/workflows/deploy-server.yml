@@ -63,6 +63,7 @@ jobs:
           scp -q -i ~/.ssh/unduh -P "$port" server/Modules/Mall/Providers/MallServiceProvider.php "$user@$UNDUH_HOST:/tmp/MallServiceProvider.php"
           scp -q -i ~/.ssh/unduh -P "$port" server/Modules/VoiceRooms/Http/Resources/Api/V1/RoomUserResource.php "$user@$UNDUH_HOST:/tmp/RoomUserResource.php"
           scp -q -i ~/.ssh/unduh -P "$port" server/app/Http/Controllers/Api/AiContextController.php "$user@$UNDUH_HOST:/tmp/AiContextController.php"
+          scp -q -i ~/.ssh/unduh -P "$port" server/app/Console/Commands/AiContextCommand.php "$user@$UNDUH_HOST:/tmp/AiContextCommand.php"
           scp -q -i ~/.ssh/unduh -P "$port" scripts/publish-unduh.sh "$user@$UNDUH_HOST:/tmp/publish-unduh.sh"
           scp -q -i ~/.ssh/unduh -P "$port" scripts/deploy-server.sh "$user@$UNDUH_HOST:/tmp/deploy-server.sh"
           # Module Badges (lencana): seluruh foldernya, bukan satu berkas.

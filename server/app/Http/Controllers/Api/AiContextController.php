@@ -17,7 +17,7 @@ class AiContextController
         return response()->json(Cache::remember('ai_context:v1', 300, fn () => $this->build()));
     }
 
-    protected function build(): array
+    public function build(): array
     {
         $out = [
             'packages' => [],

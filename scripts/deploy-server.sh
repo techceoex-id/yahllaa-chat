@@ -52,6 +52,10 @@ docker cp /tmp/RoomUserResource.php "$C:/app/Modules/VoiceRooms/Http/Resources/A
 docker exec "$C" sh -c 'mkdir -p app/Http/Controllers/Api'
 docker cp /tmp/AiContextController.php "$C:/app/app/Http/Controllers/Api/AiContextController.php" || fail "salin AiContextController" 55
 docker exec "$C" php -l app/Http/Controllers/Api/AiContextController.php >/dev/null || fail "sintaks AiContextController" 56
+docker exec "$C" sh -c 'mkdir -p app/Console/Commands'
+docker cp /tmp/AiContextCommand.php "$C:/app/app/Console/Commands/AiContextCommand.php" || fail "salin AiContextCommand" 57
+docker exec "$C" php -l app/Console/Commands/AiContextCommand.php >/dev/null || fail "sintaks AiContextCommand" 58
+docker exec "$C" php artisan ai:context || echo "PERINGATAN: ai:context gagal"
 docker exec "$C" php -l Modules/VoiceRooms/Http/Resources/Api/V1/RoomUserResource.php >/dev/null || fail "sintaks RoomUserResource" 54
 docker exec "$C" sh -c 'rm -f Modules/Ranking/Services/RankingService.php.bak; chown www-data:www-data Modules/Ranking/Services/RankingService.php'
 docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
