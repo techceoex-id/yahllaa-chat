@@ -18,5 +18,13 @@ if (s.indexOf(rooms) !== -1) {
   s = s.split(rooms).join("if(d.rooms&&d.rooms.jumlah!=null)s.push('Room voice: '+d.rooms.jumlah+' total'+(d.rooms.terbuka!=null?', '+d.rooms.terbuka+' terbuka':'')+'.');");
   n++;
 }
+
+// the env value may still point at the old coin package endpoint: the app data file wins
+const reCtx = /const CTX=\(process\.env\.AI_CONTEXT\|\|'[^']*'\)\.trim\(\);/;
+if (reCtx.test(s)) {
+  s = s.replace(reCtx, "const CTX='https://api.yahllaachat.my.id/ai-context.json';");
+  n++;
+}
+
 fs.writeFileSync(p, s);
 console.log('PATCH_APPLIED=' + n);
