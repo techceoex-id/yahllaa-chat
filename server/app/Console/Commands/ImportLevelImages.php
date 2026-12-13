@@ -16,7 +16,7 @@ use Modules\Levels\Entities\LevelTier;
  */
 class ImportLevelImages extends Command
 {
-    protected $signature = 'levels:import-images {dir=/app/storage/level-import} {--type=2} {--from=0} {--to=0}';
+    protected $signature = 'levels:import-images {dir=/app/storage/level-import} {--type=2} {--from=0} {--to=0} {--skip-existing : level yang sudah punya gambar dilewati}';
 
     protected $description = 'Pasang logo level dari folder (nama berkas = nomor level) ke tangga level';
 
@@ -25,6 +25,7 @@ class ImportLevelImages extends Command
         $dir = (string) $this->argument('dir');
         $type = (int) $this->option('type');
         $from = (int) $this->option('from');
+        $skipExisting = (bool) $this->option('skip-existing');
         $to = (int) $this->option('to');
 
         if (! is_dir($dir)) {
@@ -69,6 +70,7 @@ class ImportLevelImages extends Command
         $exp = $lastExp;
 
         $created = 0;
+        $skipped = 0;
         $updated = 0;
         $failed = 0;
 
@@ -78,6 +80,10 @@ class ImportLevelImages extends Command
                 $stored = Uploads::store($file, UploadScopes::get('levels_badges'))->path;
 
                 $row = $byLevel->get($level);
+                if ($row instanceof LevelTier && $skipExisting && trim((string) $row->img) !== '') {
+                    $skipped++;
+                    continue;
+                }
                 if ($row instanceof LevelTier) {
                     $row->img = $stored;
                     $row->save();
@@ -97,7 +103,7 @@ class ImportLevelImages extends Command
 
         Cache::forget('level_tiers');
 
-        $this->info("selesai: {$created} dibuat, {$updated} diganti, {$failed} gagal (tangga type {$type}, sebelumnya maks level {$maxLevel})");
+        $this->info("selesai: {$created} dibuat, {$updated} diganti, {$skipped} dilewati, {$failed} gagal (tangga type {$type}, sebelumnya maks level {$maxLevel})");
 
         return self::SUCCESS;
     }
