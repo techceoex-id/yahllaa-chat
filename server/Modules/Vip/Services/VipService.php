@@ -184,6 +184,17 @@ class VipService
             $defs = VipPrivilege::where('level', $level)->where('mode', 'switch')->pluck('kind');
             $row->switches = $defs->mapWithKeys(fn ($k) => [(string) $k => false])->all();
         }
+        // The coloured name is the one switch a VIP starts with on: a bought or gifted level colours the name at once, and the user can
+        // still turn it off in VIP Privileges. Without this a fresh VIP carried every switch off and the name stayed white everywhere.
+        $sw = $row->switches;
+        if (is_string($sw)) {
+            $sw = json_decode($sw, true) ?: [];
+        }
+        $sw = is_array($sw) ? $sw : [];
+        if (! array_key_exists((string) VipKinds::NAME_COLOR, $sw)) {
+            $sw[(string) VipKinds::NAME_COLOR] = true;
+            $row->switches = $sw;
+        }
         $row->save();
         self::forget($userId);
         // the same VIP also gives its badge through the medal module, for the same days (that module then lets the user wear or hide it)
