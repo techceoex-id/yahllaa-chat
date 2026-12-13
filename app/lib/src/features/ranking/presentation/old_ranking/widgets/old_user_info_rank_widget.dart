@@ -62,6 +62,7 @@ class OldUserInfoRankWidget extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   GradientNameText(
+        colorText: userTopEntity?.colorName,
                     shimmer: (userTopEntity?.colorName ?? '').isNotEmpty,
                     width: 150.w,
                     text: '${userTopEntity?.name}',

@@ -138,6 +138,7 @@ class HerosRowMember extends StatelessWidget {
                 Row(
                   children: [
                     GradientNameText(
+        colorText: userStarEntity.coloredName,
                       text: userStarEntity.name ?? "",
                       width: 110.w,
                       shimmer: (userStarEntity.coloredName ?? '') != '',

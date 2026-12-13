@@ -291,6 +291,7 @@ class AgencyDataGridSource extends DataGridSource {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     GradientNameText(
+        colorText: user.coloredName,
                       text: user.name ?? "",
                       width: 90.w,
                       shimmer: (user.coloredName ?? '') != '',

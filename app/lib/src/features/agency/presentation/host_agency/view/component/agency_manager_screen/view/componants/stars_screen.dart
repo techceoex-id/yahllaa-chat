@@ -151,6 +151,7 @@ class StarsRowMember extends StatelessWidget {
                 Row(
                   children: [
                     GradientNameText(
+        colorText: userStarEntity.coloredName,
                       shimmer: userStarEntity.coloredName != "",
                       width: 110.w,
                       text: userStarEntity.name ?? "",

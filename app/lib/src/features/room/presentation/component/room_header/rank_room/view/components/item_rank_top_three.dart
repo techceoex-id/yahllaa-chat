@@ -74,6 +74,7 @@ class ItemRankTopThree extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     GradientNameText(
+        colorText: userEntity?.colorName,
                         shimmer: (userEntity?.colorName ?? '').isNotEmpty,
                         width: 130.w,
                         text: userEntity?.name ?? '',

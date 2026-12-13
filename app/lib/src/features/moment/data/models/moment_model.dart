@@ -93,7 +93,7 @@ class MomentModel extends MomentEntity {
       userImage: parseValue<String>(userJson['image'], ''),
       userName: parseValue<String>(userJson['name'], ''),
       uid: parseValue<String>(userJson['uid'], ''),
-      colorName: parseValue<String>(userJson['color_name'], ''),
+      colorName: parseValue<String>(userJson['colored_name'] ?? userJson['color_name'], ''),
       gender: parseValue<int>(userJson['gender'], 1),
       vip: parseValue<int>(userJson['vip'], 0),
       age: parseValue<int>(userJson['age'], 0),

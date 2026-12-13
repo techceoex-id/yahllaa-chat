@@ -68,10 +68,17 @@ class MomentContentItem extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.start,
                   children: [
-                    TextWidget(
-                      moment.userName,
-                      style: AppText.body(context)
-                          .colorExt(ColorManager.textPrimary),
+                    GradientNameText(
+                      text: moment.userName,
+                      colorText: moment.colorName,
+                      shimmer: moment.colorName.startsWith('#'),
+                      color: Methods.safeHexColor(moment.colorName) ??
+                          ColorManager.textPrimary,
+                      mainAxisAlignment: MainAxisAlignment.start,
+                      textAlign: TextAlign.start,
+                      textStyle: AppText.body(context).colorExt(
+                          Methods.safeHexColor(moment.colorName) ??
+                              ColorManager.textPrimary),
                     ),
                     AppSpace.xs.hBox,
                     TextWidget(

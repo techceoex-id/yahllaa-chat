@@ -29,6 +29,7 @@ class FFFVUserInfoRow extends StatelessWidget {
             Methods().userProfileNavigator(context: context, userId: '${user.id}');
           },
       nameWidget: GradientNameText(
+        colorText: colorCode,
         shimmer: hasValidColor,
         width: 150.w,
         text: '${user.name}',

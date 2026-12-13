@@ -17,8 +17,13 @@ final PlaceEntry wornFrameEntry = PlaceEntry(id: 'worn_frame', feature: 'mall', 
 /// The coloured name worn: `nameColor` (`#RRGGBB`). The emblem and the grade belong to whoever sells grades, so they stay empty. Nothing worn: null.
 final PlaceEntry wornNameLookEntry = PlaceEntry(id: 'worn_name', feature: 'mall', data: {
   'read': (UserExtras extras) {
-    final color = extras.text('color_name');
-    if (!extras.flag('has_color_name') || !color.startsWith('#')) return null;
+    // the server names the colour `colored_name` (Mall's worn_pack); older answers and the session attribute use the other two spellings
+    var color = extras.text('colored_name');
+    if (color.trim().isEmpty) color = extras.text('color_name');
+    if (color.trim().isEmpty) color = extras.text('ncolor');
+    // the flag is not always sent with it: a value that starts with '#' is the colour itself
+    if (!color.startsWith('#')) return null;
+    if (!extras.flag('has_color_name') && !color.startsWith('#')) return null;
     return <String, Object?>{'emblem': '', 'nameColor': color, 'grade': 0};
   },
 });

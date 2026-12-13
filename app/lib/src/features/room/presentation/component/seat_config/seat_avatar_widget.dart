@@ -124,14 +124,28 @@ class SeatAvatarWidget extends StatelessWidget {
         final markSize = math.min(SeatMetrics.partyLineHeight - 2, math.max(12.0, m.nameFont + spec.seatNameFontStep + 2));
         final markGap = markSize * 0.22;
         final double lineWidth = math.min(m.nameMaxWidth, boxW);
-        final Widget namePill = SeatNamePill(
-          name: displayName,
-          style: nameStyle,
-          maxWidth: role == null ? lineWidth : lineWidth - markSize - markGap,
-          textDirection: Directionality.of(context),
-          centered: role == null,
-          ellipsis: spec.seatRoles,
-        );
+        // two to four colours in the name colour flow like a rainbow on the seat too; one colour keeps the plain pill
+        final seatStops = Methods.nameColorStops(colorName);
+        final double pillWidth = role == null ? lineWidth : lineWidth - markSize - markGap;
+        final Widget namePill = seatStops.length >= 2
+            ? GradientNameText(
+                text: displayName,
+                colorStops: seatStops,
+                shimmer: true,
+                color: seatStops.first,
+                width: pillWidth,
+                mainAxisAlignment: MainAxisAlignment.center,
+                textAlign: TextAlign.center,
+                textStyle: nameStyle,
+              )
+            : SeatNamePill(
+                name: displayName,
+                style: nameStyle,
+                maxWidth: pillWidth,
+                textDirection: Directionality.of(context),
+                centered: role == null,
+                ellipsis: spec.seatRoles,
+              );
         final Widget nameRow = role == null
             ? namePill
             : Row(
