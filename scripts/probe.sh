@@ -1,11 +1,10 @@
 #!/bin/sh
 php artisan tinker --execute='
-$eng = app(\Modules\VoiceRooms\Contracts\StreamEngine::class);
-foreach ([1,2,3,4,5,6,7,8,9,10,11,12] as $id) {
-  $p = $eng->getParticipant((string)$id, "1");
-  $m = is_array($p) ? ($p["code"] ?? ($p["identity"] ?? "ada")) : json_encode($p);
-  $out = null;
-  $eng->streamSendData((string)$id, json_encode(["Action"=>"SendCustomCommand","MessageContent"=>json_encode(["messageContent"=>["message"=>"uji_diag"]])]), null, $out);
-  echo "ROOM".$id."=".json_encode($out)." partisipan=".$m."\n";
-}
-' 2>&1 | grep -E "^ROOM[0-9]+=" | cut -c1-200
+$t = collect(\DB::select("show tables"))->map(fn($x)=>array_values((array)$x)[0])->filter(fn($n)=>stripos($n,"vip")!==false)->values();
+echo "TABEL=".$t->implode(",")."\n";
+$tab = $t->first(fn($n)=>stripos($n,"privilege")!==false) ?? "vip_privileges";
+echo "PAKAI=".$tab."\n";
+$rows = \DB::table($tab)->orderBy("level")->orderBy("kind")->get();
+echo "JUMLAH=".$rows->count()."\n";
+foreach ($rows as $r) { $a=(array)$r; echo "BARIS=lv".($a["level"]??"?")." kind".($a["kind"]??"?")." ".($a["name"]??"?")." mode=".json_encode($a["mode"]??null)." user_switch=".json_encode($a["user_switch"]??null)."\n"; }
+' 2>&1 | grep -E "^TABEL=|^PAKAI=|^JUMLAH=|^BARIS=" | cut -c1-200
