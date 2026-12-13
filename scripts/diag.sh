@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 set -u
-C=appgo-appgo-app-1
-printf '%s' "IyEvYmluL3NoCmVjaG8gIkNBQ0hFPSQoZ3JlcCAtRSAnXkNBQ0hFX1NUT1JFfF5DQUNIRV9EUklWRVInIC9hcHAvLmVudiB8IHRyICdcbicgJyAnKSIKZWNobyAiV09SS0VSUz0kKHBzIGF1eCB8IGdyZXAgLWMgJ1tvXWN0YW5lJykiCmVjaG8gIi0tLSBuZ2lueCBhaSAtLS0iCmdyZXAgLXJuICJhaS55YWhsbGFhY2hhdCIgL2V0Yy9uZ2lueCAyPi9kZXYvbnVsbCB8IGhlYWQgLTUgfCBjdXQgLWMxLTE2MAplY2hvICItLS0ga2FuZGlkYXQgZm9sZGVyIGFpIC0tLSIKbHMgLWQgL3Zhci93d3cvKmFpKiAvYXBwL3B1YmxpYy9haSAvb3B0LyphaSogMj4vZGV2L251bGwKZWNobyAiLS0tIGxvZ28gLS0tIgpmb3IgZiBpbiAvYXBwL3B1YmxpYy91bmR1aC9sb2dvLnBuZyAvdmFyL3d3dy8qL3B1YmxpYy91bmR1aC9sb2dvLnBuZzsgZG8gWyAtZiAiJGYiIF0gJiYgZWNobyAiTE9HTyAkZiAkKG1kNXN1bSAiJGYiIHwgY3V0IC1kJyAnIC1mMSkgJChzdGF0IC1jJXMgIiRmIikiOyBkb25lCg==" | base64 -d > /tmp/probe.sh
-docker cp /tmp/probe.sh "$C:/tmp/probe.sh" >/dev/null 2>&1
-docker exec "$C" sh /tmp/probe.sh 2>&1 | grep -E "^CACHE=|^WORKERS=|^---|nginx|\.conf|^/|^LOGO " | cut -c1-220
+echo "--- nginx ai ---"
+grep -rn "ai.yahllaachat" /etc/nginx/ /etc/nginx/conf.d/ 2>/dev/null | head -8 | cut -c1-180
+echo "--- cari index ai ---"
+find / -maxdepth 5 -path /proc -prune -o -type d -name "*ai*" -print 2>/dev/null | grep -v -E "node_modules|/usr/|/sys/|python|/lib" | head -10
+echo "--- logo ---"
+ls -l /var/www/*/public/unduh/logo.png /var/www/*/unduh/logo.png 2>/dev/null | cut -c1-160
+echo "--- docker ---"
+docker ps --format '{{.Names}} {{.Image}}' | head -10
 echo "DIAG_SELESAI"
