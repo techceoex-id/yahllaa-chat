@@ -1,22 +1,16 @@
 #!/usr/bin/env bash
 set -u
 C=$(docker ps --format '{{.Names}}' | grep -E 'appgo.*app' | grep -v caddy | grep -v jobs | head -1)
-RAW=$(docker exec "$C" php artisan tinker --execute='$u=\App\Models\User::find(1); echo "TK:".$u->createToken("diag")->plainTextToken;' 2>&1)
-TOKEN=$(printf '%s' "$RAW" | grep -o 'TK:[^ ]*' | tail -1 | sed 's/^TK://')
-cat > /tmp/chk.php <<'PHP'
-<?php
-$token=$argv[1];
-foreach (["https://api.yahllaachat.my.id/profile/get/1","https://api.yahllaachat.my.id/rooms/"] as $u) {
-  $ctx=stream_context_create(['http'=>['method'=>'GET','timeout'=>25,'ignore_errors'=>true,
-    'header'=>"Authorization: Bearer $token\r\nAccept: application/json\r\n"]]);
-  $b=@file_get_contents($u,false,$ctx);
-  if($b===false){echo "C_url: $u -> GAGAL\n";continue;}
-  $j=json_decode($b,true);
-  $n = isset($j['data']) && is_array($j['data']) ? count($j['data']) : -1;
-  echo "C_url: $u len=".strlen($b)." data=".$n." colored_name=".substr_count($b,'"colored_name"')." pesan=".substr((string)($j['message']??''),0,40)."\n";
-  if(preg_match('/"colored_name"\s*:\s*"([^"]*)"/',$b,$m)) echo "C_warna: ".substr($m[1],0,50)."\n";
-}
-PHP
-docker cp /tmp/chk.php "$C:/tmp/chk.php" >/dev/null 2>&1
-docker exec "$C" php /tmp/chk.php "$TOKEN" 2>&1 | grep -E "^C_"
+docker exec "$C" php artisan tinker --execute='echo "A_prefix=[".config("app.api_prefix")."]\n";' 2>&1 | grep -E "^A_" | cut -c1-120
+docker exec "$C" php artisan route:list --json 2>/dev/null | python3 -c "
+import json,sys
+try:
+    rs=json.load(sys.stdin)
+except Exception as e:
+    print('B_gagal', e); raise SystemExit
+hits=[r for r in rs if 'profile/get' in r.get('uri','') or r.get('uri','') in ('rooms','rooms/')]
+for r in hits[:6]:
+    print('B_route:', r['method'], r['uri'])
+print('B_total:', len(rs))
+" 2>&1 | grep -E "^B_"
 echo "DIAG_SELESAI"
