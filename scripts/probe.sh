@@ -1,11 +1,16 @@
 #!/bin/sh
 php artisan tinker --execute='
-foreach ([1,21] as $uid) {
-  $rows = \DB::table("f_vip__bag")->where("user_id", $uid)->orderBy("level")->get(["id","level","is_worn","switches","expires_at"]);
-  foreach ($rows as $r) {
-    echo "UID $uid level ".$r->level." worn=".$r->is_worn." exp=".$r->expires_at." sw=".substr((string) $r->switches,0,300)."\n";
+$u = \DB::table("users")->where("phone","like","%85282656572%")->orWhere("phone","like","%6285282656572%")->first(["id","name","phone"]);
+echo "USER=".json_encode($u)."\n";
+if ($u) {
+  $rows = \DB::table("f_vip__bag")->where("user_id", $u->id)->orderBy("level")->get(["level","is_worn","switches","expires_at"]);
+  foreach ($rows as $r) echo "BAG uid=".$u->id." level=".$r->level." worn=".$r->is_worn." sw=".substr((string)$r->switches,0,300)."\n";
+  $page = \Modules\Vip\Services\VipService::page(\App\Models\User::find($u->id));
+  foreach ($page["levels"] as $lv) {
+    if (! $lv["worn"]) continue;
+    $on = []; foreach ($lv["privileges"] as $p) { $on[] = $p["kind"]."=".($p["on"] ? "1" : "0"); }
+    echo "PAGE level=".$lv["level"]." worn=1 on=".implode(",", $on)."\n";
   }
+  echo "ACTIVE=".json_encode(\Modules\Vip\Services\VipService::active(\App\Models\User::find($u->id)) ? ["level"=>\Modules\Vip\Services\VipService::active(\App\Models\User::find($u->id))["level"]] : null)."\n";
 }
-$defs = \DB::table("f_vip__privileges")->where("level", 7)->get(["kind","name","mode","user_switch"]);
-foreach ($defs as $d) { echo "DEF kind=".$d->kind." ".$d->name." mode=".$d->mode." user_switch=".$d->user_switch."\n"; }
-' 2>&1 | grep -E "^UID |^DEF |error" | cut -c1-420
+' 2>&1 | grep -E "^USER=|^BAG |^PAGE |^ACTIVE=|error" | cut -c1-450
