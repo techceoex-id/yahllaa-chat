@@ -57,6 +57,8 @@ jobs:
           scp -q -i ~/.ssh/unduh -P "$port" server/database/seeders/PermissionTypeSeeder.php "$user@$UNDUH_HOST:/tmp/PermissionTypeSeeder.php"
           # feature.json asli Wallet (modul bertanda tangan): hanya dikembalikan, tidak boleh diubah.
           scp -q -i ~/.ssh/unduh -P "$port" server/Modules/Wallet/feature.json "$user@$UNDUH_HOST:/tmp/wallet-feature.json"
+          # Hide ranking: satu berkas modul Ranking (modul bertanda tangan, tidak disalin utuh), baris ranking yang disamarkan.
+          scp -q -i ~/.ssh/unduh -P "$port" server/Modules/Ranking/Services/RankingService.php "$user@$UNDUH_HOST:/tmp/RankingService.php"
           scp -q -i ~/.ssh/unduh -P "$port" scripts/publish-unduh.sh "$user@$UNDUH_HOST:/tmp/publish-unduh.sh"
           scp -q -i ~/.ssh/unduh -P "$port" scripts/deploy-server.sh "$user@$UNDUH_HOST:/tmp/deploy-server.sh"
           # Module Badges (lencana): seluruh foldernya, bukan satu berkas.
