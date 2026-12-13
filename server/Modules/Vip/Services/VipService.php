@@ -36,7 +36,10 @@ class VipService
         $id = self::id($user);
         if ($id <= 0) return [];
 
-        return self::$memo[$id] ??= Cache::remember(self::KEY . $id, 60, fn () => VipBagItem::where('user_id', $id)
+        // No per-process memo: the app answers from more than one worker (web and jobs containers), and a worker that kept its own copy
+        // served the switches it read first, so a switch the user turned off came back on when another worker replied. The shared cache
+        // is the only copy, and every write forgets it.
+        return Cache::remember(self::KEY . $id, 60, fn () => VipBagItem::where('user_id', $id)
             ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
             ->orderByDesc('level')->get()->toArray());
     }

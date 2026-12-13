@@ -74,4 +74,8 @@ jobs:
           tar czf - -C server/Modules VipCenter | ssh -i ~/.ssh/unduh -p "$port" "$user@$UNDUH_HOST" "rm -rf /tmp/vipcenter && mkdir -p /tmp/vipcenter && tar xzf - -C /tmp/vipcenter"
           # Gaji room: model RoomTargetEarning milik module yang tidak terpasang, jadi VoiceRooms bawa sendiri.
           tar czf - -C server/Modules/VoiceRooms Entities/RoomTargetEarning.php Entities/Room.php Domain/Repositories/RoomEarningsRepository.php | ssh -i ~/.ssh/unduh -p "$port" "$user@$UNDUH_HOST" "rm -rf /tmp/voicerooms && mkdir -p /tmp/voicerooms && tar xzf - -C /tmp/voicerooms"
+          # Situs AI (ai.yahllaachat.my.id): ikon aplikasi sebagai foto profil, kartu preview WhatsApp, tahu pemilik, versi APK, toko koin.
+          scp -q -i ~/.ssh/unduh -P "$port" server-web-ai/server.js "$user@$UNDUH_HOST:/tmp/web-ai-server.js"
+          scp -q -i ~/.ssh/unduh -P "$port" app/assets/images/app_icon.png "$user@$UNDUH_HOST:/tmp/ai-avatar.png"
+          ssh -i ~/.ssh/unduh -p "$port" "$user@$UNDUH_HOST" "set -e; install -m 644 /tmp/web-ai-server.js /opt/web-ai/server.js; docker exec appgo-appgo-app-1 mkdir -p /app/public/unduh; docker cp /tmp/ai-avatar.png appgo-appgo-app-1:/app/public/unduh/ai-avatar.png; docker restart web-ai"
           ssh -i ~/.ssh/unduh -p "$port" "$user@$UNDUH_HOST" "RESTART='$RESTART' bash /tmp/deploy-server.sh"
