@@ -230,9 +230,12 @@ class VipService
         }
     }
 
-    public static function setSwitch($user, int $kind, bool $on): bool
+    public static function setSwitch($user, int $kind, bool $on, ?int $level = null): bool
     {
-        $vip = self::active($user);
+        // a level named by the screen is the one the user holds and touched; without one, the worn VIP as before
+        $vip = $level !== null
+            ? collect(self::userVips($user))->firstWhere('level', $level)
+            : self::active($user);
         if (! $vip) return false;
         $def = self::privilegeDef((int) $vip['level'], $kind);
         if (! $def || ($def['mode'] ?? '') !== 'switch' || empty($def['user_switch'])) return false;

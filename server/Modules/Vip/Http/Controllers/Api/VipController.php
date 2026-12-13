@@ -52,9 +52,12 @@ class VipController extends Controller
 
     public function switch(Request $r): JsonResponse
     {
-        $d = $r->validate(['kind' => 'required|integer', 'on' => 'required|boolean']);
+        $d = $r->validate(['kind' => 'required|integer', 'on' => 'required|boolean', 'level' => 'nullable|integer|between:1,7']);
 
-        return VipService::setSwitch($r->user(), (int) $d['kind'], (bool) $d['on']) ? $this->ok() : $this->fail(new \RuntimeException('vip::vip.no_privilege'));
+        // the privileges screen lists a switch under each VIP level and sends that level: the switch of THAT level is the one changed,
+        // worn or not (before, only the worn VIP could be changed, so a VIP that was not worn kept its switch on after being turned off)
+        return VipService::setSwitch($r->user(), (int) $d['kind'], (bool) $d['on'], isset($d['level']) ? (int) $d['level'] : null)
+            ? $this->ok() : $this->fail(new \RuntimeException('vip::vip.no_privilege'));
     }
 
     public function gifts(Request $r): JsonResponse
