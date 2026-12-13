@@ -156,7 +156,6 @@ class _UserRowBody extends StatelessWidget {
                           .size(13)
                           .w700
                           .colorExt(RoomColors.roomSheetText),
-                      shimmer: false,
                     ),
                     AppSpace.xs.wBox,
                     Container(
