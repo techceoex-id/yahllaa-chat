@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -u
 C=appgo-appgo-app-1
-echo "A_list=$(docker exec "$C" php artisan route:list --json 2>/dev/null | python3 -c "import json,sys; rs=json.load(sys.stdin); [print(r['method'],r['uri']) for r in rs if 'crazyfruit' in r['uri']]" 2>/dev/null | head -8 | tr "\n" "|")"
-echo "B_grup=$(docker exec "$C" sh -c 'sed -n "1,40p" routes/minigame_wallet.php | grep -nE "prefix|middleware|Route::group" | cut -c1-140' | tr "\n" "|")"
-echo "C_fungsi=$(docker exec "$C" sh -c 'grep -n "function cfPola\|function cfRonde\|function cfUserInfo\|function cfSubmitFlow" Modules/*/Http/Controllers/*.php app/Http/Controllers/*.php 2>/dev/null | head -6 | cut -c1-140' | tr "\n" "|")"
+printf '%s' "PD9waHAKJHUgPSBBcHBcTW9kZWxzXFVzZXI6OmZpbmQoMSk7CiRwYXRocyA9IFsnL2FwaS9wcm9maWxlL2dldC8xJywgJy9hcGkvcHJvZmlsZS9nZXQvMjEnXTsKZm9yZWFjaCAoJHBhdGhzIGFzICRwKSB7CiAgICAkcmVxID0gSWxsdW1pbmF0ZVxIdHRwXFJlcXVlc3Q6OmNyZWF0ZSgkcCwgJ0dFVCcpOwogICAgJHJlcS0+aGVhZGVycy0+c2V0KCdBY2NlcHQnLCAnYXBwbGljYXRpb24vanNvbicpOwogICAgJHJlcS0+c2V0VXNlclJlc29sdmVyKGZuICgpID0+ICR1KTsKICAgICRyZXMgPSBhcHAoKS0+aGFuZGxlKCRyZXEpOwogICAgJGQgPSBqc29uX2RlY29kZSgkcmVzLT5nZXRDb250ZW50KCksIHRydWUpOwogICAgJGRhdGEgPSAkZFsnZGF0YSddID8/ICRkOwogICAgaWYgKGlzc2V0KCRkYXRhWyd1c2VyJ10pKSB7ICRkYXRhID0gJGRhdGFbJ3VzZXInXTsgfQogICAgZWNobyAiUEFUSD0iLiRwLiIgU1RBVFVTPSIuJHJlcy0+Z2V0U3RhdHVzQ29kZSgpLiJcbiI7CiAgICBmb3JlYWNoIChbJ2NvbG9yZWRfbmFtZScsJ2NvbG9yX25hbWUnLCdoYXNfY29sb3JfbmFtZScsJ25jb2xvcicsJ2ZyYW1lJywndmlwJ10gYXMgJGspIHsKICAgICAgICAkdiA9IGFycmF5X2tleV9leGlzdHMoJGssICRkYXRhKSA/ICRkYXRhWyRrXSA6ICdUSURBSyBBREEnOwogICAgICAgIGVjaG8gIiAgIi4kay4nPScuKGlzX2FycmF5KCR2KSA/IGpzb25fZW5jb2RlKCR2KSA6IChzdHJpbmcpICR2KS4iXG4iOwogICAgfQogICAgZWNobyAiICBLRVlTPSIuaW1wbG9kZSgnLCcsIGFycmF5X3NsaWNlKGFycmF5X2tleXMoJGRhdGEpLCAwLCA0MCkpLiJcbiI7Cn0K" | base64 -d > /tmp/probe.php
+docker cp /tmp/probe.php "$C:/tmp/probe.php" >/dev/null 2>&1 || echo "cp gagal"
+docker exec "$C" php artisan tinker --execute='require "/tmp/probe.php";' 2>&1 | grep -E "^PATH=|^  " | cut -c1-220
 echo "DIAG_SELESAI"
