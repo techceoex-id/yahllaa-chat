@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:general/src/core/base/places.dart';
 import 'package:general/src/features/lucky_cashback/domain/lucky_cashback_combo.dart';
 import 'package:general/src/features/lucky_cashback/domain/lucky_cashback_config.dart';
 import 'package:general/src/features/lucky_cashback/domain/lucky_cashback_outcome.dart';
@@ -215,10 +216,24 @@ class LuckyCashbackController {
 
   /// Draws a round: the sender's own reply, or the frame a place received for somebody else's send. A round already drawn is
   /// ignored.
+  /// Pinged when a game opens/closes or the room is minimized/restored, so the layer redraws at once.
+  final ValueNotifier<int> muteTick = ValueNotifier<int>(0);
+
+  /// Called by whoever sees the game/room state change; the layer redraws and hides itself.
+  void pokeMute() => muteTick.value++;
+
+  /// The effect (orb, banner, strip) stays off a game that is playing and off a minimized room: the round is dropped, not queued,
+  /// so nothing pops up late when the user comes back.
+  bool get _effectsMuted =>
+      Places.flag('games.launch', 'gameOpen') ||
+      Places.flag('room.stage', 'minimized') ||
+      !Places.flag('room.stage', 'onStageRoute');
+
   void show(LuckyCashbackOutcome outcome) {
     if (_seen.contains(outcome.roundId)) return;
     _seen.add(outcome.roundId);
     if (_seen.length > 300) _seen.removeRange(0, 100);
+    if (_effectsMuted) return;
 
     if (outcome.totalWin > 0) {
       strip.value = outcome;

@@ -73,6 +73,7 @@ final PlaceEntry roomStageEntry = PlaceEntry(
     'inVideoRoom': () => _manager.isInVideoRoom,
     'inAudioRoom': () => _manager.isInAudioRoom,
     'minimized': () => _manager.currentState == RoomStateType.videoMinimized,
+    'stateTicker': () => _manager.stateNotifier,
     'exiting': () => RoomData.instance.isExitingRoom,
     'currentRoomOwnerId': () => RoomData.instance.room.ownerId.toString(),
     'currentRoomId': () => _manager.currentRoomId,

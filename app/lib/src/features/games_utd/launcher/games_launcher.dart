@@ -31,8 +31,14 @@ class GameLaunch {
 class GamesLauncher {
   const GamesLauncher();
 
+  /// How many games are open right now (a page or the mini sheet). Other features read it to keep their effects off the game.
+  static final ValueNotifier<int> openGames = ValueNotifier<int>(0);
+
   /// What the games page and the other screens call, by the `games.launch` key.
   static final PlaceEntry entry = PlaceEntry(id: 'games_utd', data: {
+    // true while a game plays (page or mini sheet): effects of other features keep off the game
+    'gameOpen': () => openGames.value > 0,
+    'gameTicker': () => openGames,
     'call': (Map<String, Object?> args) async {
       final context = args['context'];
       if (context is BuildContext) {
@@ -78,6 +84,15 @@ class GamesLauncher {
     if (game.url.isEmpty) return;
     final view = LeaderCCGameWebViewScreen(gameUrl: buildUrl(game.url));
 
+    openGames.value++;
+    try {
+      await _show(context, game, view);
+    } finally {
+      if (openGames.value > 0) openGames.value--;
+    }
+  }
+
+  Future<void> _show(BuildContext context, GameLaunch game, Widget view) async {
     if (!game.mini) {
       await Navigator.push(
         context,

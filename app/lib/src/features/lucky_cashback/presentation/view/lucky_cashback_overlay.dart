@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:general/src/core/app.dart' show NavObserver;
+import 'package:general/src/core/base/places.dart';
 import 'package:general/src/features/lucky_cashback/domain/lucky_cashback_outcome.dart';
 import 'package:general/src/features/lucky_cashback/presentation/lucky_cashback_controller.dart';
 import 'package:general/src/features/lucky_cashback/presentation/view/widgets/lucky_combo_strip.dart';
@@ -16,6 +18,30 @@ class LuckyCashbackOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Redraws on every route change; while a game plays or the room is minimized nothing of it is drawn (it keeps no state to resume).
+    return ValueListenableBuilder<String?>(
+      valueListenable: NavObserver.currentRoute,
+      builder: (context, _, __) => ListenableBuilder(
+        listenable: Listenable.merge([
+          controller.muteTick,
+          Places.read<Listenable Function()>('games.launch', 'gameTicker')?.call() ?? controller.muteTick,
+          Places.read<Listenable Function()>('room.stage', 'stateTicker')?.call() ?? controller.muteTick,
+        ]),
+        builder: (context, _) {
+          // only on the room's own screen: a game over it, a minimized room, or any other screen outside the room draws nothing
+          if (Places.flag('games.launch', 'gameOpen') ||
+              Places.flag('room.stage', 'minimized') ||
+              !Places.flag('room.stage', 'onStageRoute')) {
+            controller.clear();
+            return const SizedBox.shrink();
+          }
+          return _layer(context);
+        },
+      ),
+    );
+  }
+
+  Widget _layer(BuildContext context) {
     final media = MediaQuery.of(context);
     return IgnorePointer(
       child: Stack(
