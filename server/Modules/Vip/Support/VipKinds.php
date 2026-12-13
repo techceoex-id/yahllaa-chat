@@ -15,11 +15,12 @@ final class VipKinds
     public const BAN_PROTECTED = 15;
     public const HIDDEN_ROOM = 16;
     public const ANONYMOUS_ENTRY = 17;
+    public const HIDE_RANKING = 30;
 
     public const NAMES = [
         13 => 'hide_visits', 19 => 'hide_country', 9 => 'kick_protected', 15 => 'ban_protected',
         16 => 'hidden_room', 17 => 'anonymous_entry', 22 => 'gif_avatar', 18 => 'name_color',
-        20 => 'hide_last_seen', 29 => 'hide_read_receipts',
+        20 => 'hide_last_seen', 29 => 'hide_read_receipts', 30 => 'hide_ranking',
     ];
 
     public static function of(int|string $kind): int

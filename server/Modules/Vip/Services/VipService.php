@@ -94,6 +94,24 @@ class VipService
         return (bool) ($sw[$kind] ?? $sw[(string) $kind] ?? false);
     }
 
+    /** The row a ranking shows for a user who hid it: the anonymous picture and the gold name, whatever they really wear. */
+    public const HIDE_RANKING_NAME = 'Mysterious';
+    public const HIDE_RANKING_COLOR = '#FFD700,#FFF3B0,#FFB300,#FFE066';
+
+    /** true when the user turned Hide ranking on for the VIP they wear. */
+    public static function hidesRanking($user): bool
+    {
+        return self::privilegeHas($user, VipKinds::HIDE_RANKING);
+    }
+
+    /** The picture a hidden ranking row shows: the one uploaded for it in the panel, else the app's own empty avatar. */
+    public static function hideRankingAvatar(): string
+    {
+        $path = trim((string) \App\Services\SettingsService::getSettingValue('hide_ranking_avatar'));
+
+        return $path === '' ? '' : (string) getImagePath($path);
+    }
+
     public static function privilegeItem($user, int $kind): ?array
     {
         $vip = self::active($user);
