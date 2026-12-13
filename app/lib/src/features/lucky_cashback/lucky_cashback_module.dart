@@ -17,6 +17,8 @@ import 'package:general/src/features/lucky_cashback/presentation/lucky_cashback_
 import 'package:general/src/features/lucky_cashback/presentation/lucky_cashback_port.dart';
 import 'package:general/src/features/lucky_cashback/presentation/view/lucky_cashback_overlay.dart';
 import 'package:general/src/features/lucky_cashback/presentation/view/widgets/lucky_combo_strip.dart';
+import 'package:general/src/features/room/api.dart'
+    show FrameSource, RoomMessage, RoomWireHandler, roomWireHandlers;
 
 /// The layer of the lucky cashback pictures (the banner, the ball, the combo strip), drawn by the app shell above the place.
 /// Gated, so it follows the shell's own rules: the ball is not left floating over another screen when the room is minimized
@@ -75,16 +77,19 @@ class LuckyCashbackModule implements FeatureModule, LanguageAware {
     // The room hands everybody in it the round of somebody else's send as a wire frame named `lucky_cashback_round`; the frame IS the
     // round payload. Only the server may publish it (a member could otherwise draw a win that never happened), and a round this phone
     // already drew (the sender's own) is ignored by the controller.
-    Places.register(
-      'room.wire',
-      PlaceEntry(id: 'lucky_cashback_round', feature: 'lucky_cashback', data: {
-        'source': 'server',
-        'handle': (Map<String, Object?> message) {
-          final data = message['data'];
-          controller.showFrame(data is Map && data['round'] is Map ? data['round'] : data);
-        },
-      }),
-    );
+    // A `room.wire` place entry is NOT read by the room: its message processor only wires entries that carry `types`, and it hands
+    // the frame to `roomWireHandlers` — so the frame was dropped and only the sender's own phone ever drew it. The handler below is
+    // the registration the room actually dispatches: the entry id IS the wire type, and only the server may publish it (a member
+    // could otherwise draw a win that never happened).
+    roomWireHandlers.register(RoomWireHandler(
+      id: 'lucky_cashback_round',
+      feature: 'lucky_cashback',
+      source: FrameSource.server,
+      handle: (RoomMessage message) {
+        final round = message.data['round'];
+        if (round is Map) controller.showFrame(Map<String, dynamic>.from(round));
+      },
+    ));
 
     // what a place asks of the add-on without naming its classes: draw a round it received, the "won in total" chat line of a
     // finished combo, and the notifier that says when one finished
