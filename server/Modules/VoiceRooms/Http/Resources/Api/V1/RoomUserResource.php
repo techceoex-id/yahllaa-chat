@@ -67,6 +67,8 @@ class RoomUserResource extends JsonResource
             //'has_color_name' => @$this->packs->where('type', 18)->first() != null, // both
             // the coloured name is a VIP privilege: the one answer every card gives (a VIP holder has it with no pack)
             'has_color_name'       => \App\Support\UserPayload::value(null, 'colored_name', $this->resource, false), // both
+            // the colour itself, so the seat, the sheet and the profile all paint the same name
+            'colored_name'         => (fn ($c) => is_string($c) ? $c : '')(\App\Support\FeatureCalls::call('vip.card', '', 'ware', $this->resource, ['type' => 18, 'item' => 'color', 'isLatest' => false])),
             'type_user' => @$this->type_user ?? 0
 
         ];

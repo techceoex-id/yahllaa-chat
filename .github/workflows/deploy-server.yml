@@ -59,6 +59,9 @@ jobs:
           scp -q -i ~/.ssh/unduh -P "$port" server/Modules/Wallet/feature.json "$user@$UNDUH_HOST:/tmp/wallet-feature.json"
           # Hide ranking: satu berkas modul Ranking (modul bertanda tangan, tidak disalin utuh), baris ranking yang disamarkan.
           scp -q -i ~/.ssh/unduh -P "$port" server/Modules/Ranking/Services/RankingService.php "$user@$UNDUH_HOST:/tmp/RankingService.php"
+          # Warna nama di profil dan kartu user: dua berkas modul bertanda tangan, disalin satu per satu.
+          scp -q -i ~/.ssh/unduh -P "$port" server/Modules/Mall/Providers/MallServiceProvider.php "$user@$UNDUH_HOST:/tmp/MallServiceProvider.php"
+          scp -q -i ~/.ssh/unduh -P "$port" server/Modules/VoiceRooms/Http/Resources/Api/V1/RoomUserResource.php "$user@$UNDUH_HOST:/tmp/RoomUserResource.php"
           scp -q -i ~/.ssh/unduh -P "$port" scripts/publish-unduh.sh "$user@$UNDUH_HOST:/tmp/publish-unduh.sh"
           scp -q -i ~/.ssh/unduh -P "$port" scripts/deploy-server.sh "$user@$UNDUH_HOST:/tmp/deploy-server.sh"
           # Module Badges (lencana): seluruh foldernya, bukan satu berkas.

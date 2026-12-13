@@ -46,6 +46,10 @@ docker cp /tmp/wallet-feature.json "$C:/app/Modules/Wallet/feature.json" || echo
 # Modul Ranking bertanda tangan (signature.json): berkasnya TIDAK boleh diubah, kalau tidak modulnya diblokir dan semua rute /api/ranking hilang.
 # Berkas asli dipasang lagi dari repo (identik dengan rilis bertanda tangan). Tidak ada perubahan di dalamnya.
 docker cp /tmp/RankingService.php "$C:/app/Modules/Ranking/Services/RankingService.php" || fail "pulihkan RankingService.php" 50
+docker cp /tmp/MallServiceProvider.php "$C:/app/Modules/Mall/Providers/MallServiceProvider.php" || fail "salin MallServiceProvider" 51
+docker exec "$C" php -l Modules/Mall/Providers/MallServiceProvider.php >/dev/null || fail "sintaks MallServiceProvider" 52
+docker cp /tmp/RoomUserResource.php "$C:/app/Modules/VoiceRooms/Http/Resources/Api/V1/RoomUserResource.php" || fail "salin RoomUserResource" 53
+docker exec "$C" php -l Modules/VoiceRooms/Http/Resources/Api/V1/RoomUserResource.php >/dev/null || fail "sintaks RoomUserResource" 54
 docker exec "$C" sh -c 'rm -f Modules/Ranking/Services/RankingService.php.bak; chown www-data:www-data Modules/Ranking/Services/RankingService.php'
 docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
 

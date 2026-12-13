@@ -668,7 +668,11 @@ class MallServiceProvider extends ServiceProvider
         });
 
         // the worn look of the user resources: frame, entrance intro, bubble (V1 UserResource)
-        UserPayload::register('worn_look', 'mall', fn (User $u): array => [
+        UserPayload::register('worn_look', 'mall', function (User $u): array {
+            // the coloured name is a VIP privilege: the same answer every other card gives, so the profile colours it like a seat does
+            $vipColor = (fn ($c) => is_string($c) ? $c : '')(\App\Support\FeatureCalls::call('vip.card', '', 'ware', $u, ['type' => 18, 'item' => 'color', 'isLatest' => false]));
+
+            return [
             'frame' => UserPackHelper::getFrameImage($u),
             'frame_id' => UserPackHelper::getFrameId($u),
             'intro' => UserPackHelper::getIntroFile($u),
@@ -676,7 +680,10 @@ class MallServiceProvider extends ServiceProvider
             'intro_id' => UserPackHelper::getIntroId($u),
             'bubble' => UserPackHelper::getBubbleImage($u),
             'bubble_id' => UserPackHelper::getBubbleId($u),
-        ], fn ($query) => $query->with('packs'));
+            'has_color_name' => $vipColor !== '',
+            'colored_name' => $vipColor,
+            ];
+        }, fn ($query) => $query->with('packs'));
 
         // the same plus the frame type, the wabble (type 12) and the coloured-name flag (MyDataResource)
         UserPayload::register('my_look', 'mall', function (User $u): array {
