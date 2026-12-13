@@ -356,3 +356,15 @@ if [ -f /tmp/ImportLevelImages.php ]; then
     docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
   fi
 fi
+
+# Reset exp level user (owner 2026-12-13): migrasi 2026_12_13_120000_reset_user_levels menolkan exp tangga
+# (total_diamond_send/sub_sender_num, total_diamond_received/sub_receiver_num) dan level tersimpan, setelah
+# mencadangkan baris yang tidak nol ke storage/app/backups/reset-levels-<waktu>.csv. Migrasi hanya jalan sekali.
+if [ -f /tmp/reset_user_levels.php ]; then
+  docker exec "$C" mkdir -p database/migrations
+  docker cp /tmp/reset_user_levels.php "$C:/app/database/migrations/2026_12_13_120000_reset_user_levels.php" || echo "PERINGATAN: migrasi reset level tidak tersalin"
+  docker exec "$C" php -l database/migrations/2026_12_13_120000_reset_user_levels.php >/dev/null || echo "PERINGATAN: sintaks migrasi reset level"
+  docker exec "$C" php artisan migrate --force 2>&1 | tail -8 || echo "PERINGATAN: migrate reset level gagal"
+  docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
+  docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
+fi
