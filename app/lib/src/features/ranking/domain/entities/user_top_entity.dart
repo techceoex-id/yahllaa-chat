@@ -23,12 +23,16 @@ class UserTopEntity extends Equatable {
   final String? gender;
   final int? userType;
   final String? colorName;
+
+  /// Hide ranking (VIP): the server sent the anonymous picture and the name Mysterious, and the row is drawn with a gold halo.
+  final bool hidden;
   final List<AchievementDataEntity>? dataAchievement;
 
   const UserTopEntity({
     this.standing = const RankStanding(),
     this.userId,
     this.colorName,
+    this.hidden = false,
     this.flag,
     this.avatar,
     this.dataAchievement,
@@ -47,6 +51,7 @@ class UserTopEntity extends Equatable {
     standing,
     userId,
     colorName,
+    hidden,
     flag,
     avatar,
     dataAchievement,

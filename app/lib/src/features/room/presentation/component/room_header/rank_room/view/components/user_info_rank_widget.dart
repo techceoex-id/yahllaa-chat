@@ -50,12 +50,16 @@ class UserInfoRankWidget extends StatelessWidget {
             ),
 
             AppSpace.sm.wBox,
-            UserImage(
+            MysteriousGlow(
+              enabled: userTopEntity?.hidden ?? false,
+              radius: 44,
+              child: UserImage(
               boxFit: BoxFit.cover,
               image: userTopEntity?.avatar ?? "",
               displayName: userTopEntity?.name ?? "",
               imageSize: 44,
               borderRadius: isRoom == true ? 50.radius : null,
+            ),
             ),
             AppSpace.lg.wBox,
             Expanded(

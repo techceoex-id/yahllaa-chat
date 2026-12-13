@@ -28,6 +28,7 @@ export 'package:general/src/core/base/support_contact.dart';
 export 'package:general/src/core/widgets/initials_avatar.dart';
 export 'package:general/src/core/widgets/person_placeholder.dart';
 export 'package:general/src/core/widgets/gradient_name_text.dart';
+export 'package:general/src/core/widgets/mysterious_glow.dart';
 export 'package:general/src/core/base/place_widget.dart';
 export 'package:general/src/core/base/notification_inbox.dart';
 export 'package:general/src/core/widgets/public_id/public_id_view.dart';

@@ -9,6 +9,7 @@ class UserTopModel extends UserTopEntity {
     super.standing = const RankStanding(),
     super.userId,
     super.colorName,
+    super.hidden = false,
     super.flag,
     super.avatar,
     super.dataAchievement,
@@ -35,6 +36,7 @@ class UserTopModel extends UserTopEntity {
         jsonData,
       ).copyWith(isMe: isSelfCard ? true : null),
       userId: parseValue<int>(jsonData['user_id'], 0),
+      hidden: jsonData['hidden'] == true,
       avatar:
           (jsonData['avatar'] == null || jsonData['avatar'] == "")
               ? "tic_logo.jpg"

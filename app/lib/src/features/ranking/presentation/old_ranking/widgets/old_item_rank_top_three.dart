@@ -49,7 +49,10 @@ class OldItemRankTopThree extends StatelessWidget {
           child: Stack(
             alignment: AlignmentDirectional.center,
             children: [
-              UserImage(
+              MysteriousGlow(
+              enabled: userTopEntity?.hidden ?? false,
+              radius: 40,
+              child: UserImage(
                 image: userTopEntity?.avatar ?? '',
                 displayName: userTopEntity?.name ?? '',
                 imageSize: isUpper ? 75.h : 65.h,
@@ -57,6 +60,7 @@ class OldItemRankTopThree extends StatelessWidget {
                 isAsset: true,
                 boxFit: BoxFit.cover,
               ),
+            ),
               // The first place is drawn over the second and third (OldTopThreeWidget) and its wide frame reaches over them: only its
               // picture is its tap, the frame lets their taps through.
               IgnorePointer(

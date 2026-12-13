@@ -43,11 +43,15 @@ class OldUserInfoRankWidget extends StatelessWidget {
               ),
             ),
             AppSpace.sm.wBox,
-            UserImage(
+            MysteriousGlow(
+              enabled: userTopEntity?.hidden ?? false,
+              radius: 55,
+              child: UserImage(
               boxFit: BoxFit.cover,
               image: userTopEntity?.avatar ?? "",
               displayName: userTopEntity?.name ?? '',
               imageSize: 55,
+            ),
             ),
             AppSpace.lg.wBox,
             // One share to the name and its badges, two to the figure. The

@@ -39,7 +39,10 @@ class ItemRankTopThree extends StatelessWidget {
           child: Stack(
             alignment: AlignmentDirectional.center,
             children: [
-              UserImage(
+              MysteriousGlow(
+              enabled: userEntity?.hidden ?? false,
+              radius: 40,
+              child: UserImage(
                 key: ValueKey('${userEntity?.userId}'),
                 image: '${userEntity?.avatar}',
                 displayName: userEntity?.name ?? '',
@@ -49,6 +52,7 @@ class ItemRankTopThree extends StatelessWidget {
                 isAsset: true,
                 boxFit: BoxFit.cover,
               ),
+            ),
               ShowSVGA(
                 svgaAssetPath: frameImage,
                 height: isUpper ? 160.h : 100,
