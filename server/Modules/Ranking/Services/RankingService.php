@@ -286,27 +286,6 @@ class RankingService
                 ? null
                 : numToString($v->gap_to_above);
 
-            // Hide ranking: the row keeps its place and its score, but says Mysterious in gold and wears the anonymous picture,
-            // so nobody reads who it is (frame, VIP icon and badges are dropped with the name).
-            $hidden = (bool) \App\Support\FeatureCalls::call('vip.privilege_has', false, $user->id, 30);
-            if ($hidden) {
-                $v->name = \Modules\Vip\Services\VipService::HIDE_RANKING_NAME;
-                $v->avatar = \Modules\Vip\Services\VipService::hideRankingAvatar();
-                $v->color_name = \Modules\Vip\Services\VipService::HIDE_RANKING_COLOR;
-                $v->frame = '';
-                $v->frame_id = 0;
-                $v->vip_level = 0;
-                $v->vip_level_img = '';
-                $v->vip_aspect = null;
-                $v->achievement_images = [];
-                $v->country = null;
-                // the app draws the anonymous picture with a shining gold glow; the flag is the only thing it needs
-                $v->hidden = true;
-
-                return $v;
-            }
-
-            $v->hidden = false;
             $v->name = $user->name;
             $v->avatar = \App\Support\Avatar::of($user);
             $v->frame = \App\Support\FeatureCalls::call('mall.user_dress', '', $user->id, $user->dress_1, 4, 'img2', true) ?: \App\Support\FeatureCalls::call('mall.user_dress', '', $user->id, $user->dress_1, 4, 'img1', true);
@@ -363,12 +342,6 @@ class RankingService
     {
 
         $data->each(function ($item) {
-            // Hide ranking: the gold the mask already set stays; the row's real VIP colour must not be written back over it
-            if (($item->hidden ?? false) === true) {
-                $item->color_name = \Modules\Vip\Services\VipService::HIDE_RANKING_COLOR;
-
-                return;
-            }
             $hasColor = \App\Support\FeatureCalls::call('mall.has_in_pack', false, $item->user_id, 18, true) ?? '';
             $color = $hasColor ? \App\Support\FeatureCalls::call('vip.card', '', 'ware', $item->user_id, ['type' => 18, 'item' => 'color', 'isLatest' => false]) : null;
             $item->color_name = (is_string($color) && $color !== 'NULL') ? $color : '';

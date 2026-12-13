@@ -22,6 +22,8 @@ class VipServiceProvider extends ServiceProvider
         $this->loadRoutesFrom($dir . '/Routes/api.php');
         $this->loadRoutesFrom($dir . '/Routes/admin.php');
         $this->loadTranslationsFrom($dir . '/Resources/lang', 'vip');
+        // Hide ranking: rewrites the rows of users who hid themselves, after the (signed) Ranking module has answered
+        $this->app->make(\Illuminate\Routing\Router::class)->pushMiddlewareToGroup('api', \Modules\Vip\Http\Middleware\HideRankingRows::class);
         if ($this->app->runningInConsole()) {
             $this->commands([DeleteExpiredVips::class]);
         }

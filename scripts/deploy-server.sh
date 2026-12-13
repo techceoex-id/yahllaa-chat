@@ -43,14 +43,11 @@ docker exec "$C" php -l app/Admin/Support/MediaTypeForm.php >/dev/null || fail "
 docker cp /tmp/PermissionTypeSeeder.php "$C:/app/database/seeders/PermissionTypeSeeder.php" || echo "PERINGATAN: PermissionTypeSeeder tidak tersalin"
 docker cp /tmp/wallet-feature.json "$C:/app/Modules/Wallet/feature.json" || echo "PERINGATAN: feature.json Wallet tidak tersalin"
 
-# Hide ranking: RankingService.php dari repo. Yang lama disimpan; kalau php -l menolak yang baru, yang lama dikembalikan.
-docker exec "$C" sh -c 'cp -f Modules/Ranking/Services/RankingService.php Modules/Ranking/Services/RankingService.php.bak 2>/dev/null || true'
-docker cp /tmp/RankingService.php "$C:/app/Modules/Ranking/Services/RankingService.php" || fail "salin RankingService.php" 50
-if ! docker exec "$C" php -l Modules/Ranking/Services/RankingService.php >/dev/null; then
-  docker exec "$C" sh -c 'mv -f Modules/Ranking/Services/RankingService.php.bak Modules/Ranking/Services/RankingService.php'
-  fail "sintaks RankingService.php (versi lama dikembalikan)" 51
-fi
-docker exec "$C" sh -c 'chown www-data:www-data Modules/Ranking/Services/RankingService.php'
+# Modul Ranking bertanda tangan (signature.json): berkasnya TIDAK boleh diubah, kalau tidak modulnya diblokir dan semua rute /api/ranking hilang.
+# Berkas asli dipasang lagi dari repo (identik dengan rilis bertanda tangan). Tidak ada perubahan di dalamnya.
+docker cp /tmp/RankingService.php "$C:/app/Modules/Ranking/Services/RankingService.php" || fail "pulihkan RankingService.php" 50
+docker exec "$C" sh -c 'rm -f Modules/Ranking/Services/RankingService.php.bak; chown www-data:www-data Modules/Ranking/Services/RankingService.php'
+docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
 
 docker exec "$C" php -l app/Lucky/LuckyGift.php || fail "sintaks LuckyGift.php" 21
 docker exec "$C" php -l app/Http/Controllers/LuckyGiftAdminController.php || fail "sintaks controller" 22
