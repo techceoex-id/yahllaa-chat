@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -u
 C=appgo-appgo-app-1
-echo "A_entity=$(docker exec "$C" sh -c 'grep -n "function payload" -A40 Modules/LuckyCashback/Entities/LuckyCashbackRound.php | head -45 | cut -c1-160' | tr "\n" "|")"
-echo "B_sheet=$(docker exec "$C" sh -c 'grep -rn "sheet\|banner\|s_image\|avatar" Modules/LuckyCashback --include=*.php | head -8 | cut -c1-150' | tr "\n" "|")"
+echo "A_kode=$(docker exec "$C" sh -c 'grep -c "lower = 1" Modules/Vip/Services/VipService.php')"
+echo "B_tabel=$(docker exec "$C" sh -c 'grep -rn "protected \$table" Modules/Vip/Models/VipBagItem.php | head -2' | tr "\n" " ")"
+echo "C_log=$(docker exec "$C" sh -c 'grep -iE "lucky_cashback_round|lucky send|lucky:" storage/logs/laravel.log | tail -3' | cut -c1-200 | tr "\n" "|")"
 echo "DIAG_SELESAI"
