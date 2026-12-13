@@ -41,7 +41,6 @@ jobs:
           scp -q -i ~/.ssh/unduh -P "$port" server/public/mini-game/greedy/gk-chip.css "$user@$UNDUH_HOST:/tmp/gk-chip.css"
           # Logo level wealth LV.41-LV.90 dan perintah pemasangnya.
           scp -q -i ~/.ssh/unduh -P "$port" server/app/Console/Commands/ImportLevelImages.php "$user@$UNDUH_HOST:/tmp/ImportLevelImages.php"
-          scp -q -i ~/.ssh/unduh -P "$port" server/database/migrations/2026_12_13_120000_reset_user_levels.php "$user@$UNDUH_HOST:/tmp/reset_user_levels.php"
           scp -q -i ~/.ssh/unduh -P "$port" server/database/migrations/2026_12_13_130000_set_users_level_one.php "$user@$UNDUH_HOST:/tmp/set_level_one.php"
           tar czf /tmp/level-images.tgz -C server/level-import .
           scp -q -i ~/.ssh/unduh -P "$port" /tmp/level-images.tgz "$user@$UNDUH_HOST:/tmp/level-images.tgz"

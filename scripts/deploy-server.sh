@@ -357,14 +357,11 @@ if [ -f /tmp/ImportLevelImages.php ]; then
   fi
 fi
 
-# Reset exp level user (owner 2026-12-13): migrasi 2026_12_13_120000_reset_user_levels menolkan exp tangga
-# (total_diamond_send/sub_sender_num, total_diamond_received/sub_receiver_num) dan level tersimpan, setelah
-# mencadangkan baris yang tidak nol ke storage/app/backups/reset-levels-<waktu>.csv. Migrasi hanya jalan sekali.
-if [ -f /tmp/reset_user_levels.php ]; then
-  docker exec "$C" mkdir -p database/migrations
-  docker cp /tmp/reset_user_levels.php "$C:/app/database/migrations/2026_12_13_120000_reset_user_levels.php" || echo "PERINGATAN: migrasi reset level tidak tersalin"
-  docker exec "$C" php -l database/migrations/2026_12_13_120000_reset_user_levels.php >/dev/null || echo "PERINGATAN: sintaks migrasi reset level"
-  docker exec "$C" php artisan migrate --force 2>&1 | tail -8 || echo "PERINGATAN: migrate reset level gagal"
+# Reset exp level user (owner 2026-12-13): semua user diset ke level 1. Migrasi lama yang menolkan exp dibuang
+# dari container (gagal, tidak pernah tercatat), lalu 2026_12_13_130000_set_users_level_one menaruh exp tepat
+# di ambang level 1 dan level 1 di semua user, setelah mencadangkan baris lama ke storage/app/backups.
+docker exec "$C" sh -c 'rm -f /app/database/migrations/2026_12_13_120000_reset_user_levels.php' || true
+if [ -f /tmp/set_level_one.php ]; then
   if [ -f /tmp/set_level_one.php ]; then
     docker cp /tmp/set_level_one.php "$C:/app/database/migrations/2026_12_13_130000_set_users_level_one.php" || echo "PERINGATAN: migrasi level 1 tidak tersalin"
     docker exec "$C" php -l database/migrations/2026_12_13_130000_set_users_level_one.php >/dev/null || echo "PERINGATAN: sintaks migrasi level 1"
