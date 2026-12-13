@@ -191,7 +191,11 @@ class VipService
         // and the frame, bubble and entrance the level points to go into the user's bag as items of this VIP. A renewal moves the VIP's
         // end, so the copies written for the old end go first and come back dated like the VIP itself.
         \Modules\Vip\Support\VipBagItems::discard((int) $row->id);
-        \Modules\Vip\Support\VipBagItems::deliver($userId, (int) $row->id, $level, $row->expires_at);
+        // Buying a level buys everything under it: the frame, bubble, entrance and card of every lower level come too, dated like this VIP
+        // and owned by this VIP row, so removing the VIP takes them all back with it.
+        for ($lower = 1; $lower <= $level; $lower++) {
+            \Modules\Vip\Support\VipBagItems::deliver($userId, (int) $row->id, $lower, $row->expires_at);
+        }
 
         return $row;
     }
