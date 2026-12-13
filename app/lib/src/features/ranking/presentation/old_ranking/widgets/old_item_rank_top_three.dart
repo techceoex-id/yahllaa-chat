@@ -133,6 +133,9 @@ class OldPodiumName extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Hide ranking on: a grey plate, not the board's colour (the gold "Mysterious" name vanished on the yellow Wealth board).
+    final hidden = userTopEntity?.hidden ?? false;
+    final plate = hidden ? const Color(0xFF4A4A52) : this.plate;
     final ink = ColorManager.inkOn(plate);
     // A VIP's own name colour stays while it reads on the plate; it is only overruled when it would hide the name.
     final nameInk = ColorManager.readableInk(
