@@ -27,3 +27,22 @@ final PlaceEntry wornNameLookEntry = PlaceEntry(id: 'worn_name', feature: 'mall'
     return <String, Object?>{'emblem': '', 'nameColor': color, 'grade': 0};
   },
 });
+
+/// The same worn colour, read through the `user.look` place: the room's user card (the profile sheet, the seat card and the
+/// chat name) asks there, while the profile tab asks `profile.name_look`. Without this entry that place stays empty, so the
+/// sheet drew a plain white name while the profile tab drew the VIP colour.
+final PlaceEntry wornUserNameLookEntry = PlaceEntry(id: 'worn_name_look', feature: 'mall', data: {
+  'nameColorOf': (UserExtras extras) {
+    final color = _wornColorOf(extras);
+    return color.startsWith('#') ? color : '';
+  },
+  'hasColoredName': (UserExtras extras) => _wornColorOf(extras).startsWith('#'),
+});
+
+/// The colour the server sent for this user's name: `colored_name` (Mall's worn_pack), then the older spellings.
+String _wornColorOf(UserExtras extras) {
+  var color = extras.text('colored_name');
+  if (color.trim().isEmpty) color = extras.text('color_name');
+  if (color.trim().isEmpty) color = extras.text('ncolor');
+  return color.trim();
+}

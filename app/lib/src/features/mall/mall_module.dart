@@ -1,5 +1,6 @@
 import 'package:general/src/features/mall/mall_routes.dart';
 import 'package:general/src/features/mall/wear_changed.dart';
+import 'package:general/src/components/person_look/user_look.dart';
 import 'package:general/src/features/mall/worn_look.dart';
 import 'package:general/src/features/mall/bag_config.dart';
 import 'package:general/src/features/mall/mall_strings.dart';
@@ -133,6 +134,8 @@ class MallModule
     LookCatalogs.register();
     Places.register(wornFrameOverlayPlace, wornFrameEntry);
     Places.register(wornNameLookPlace, wornNameLookEntry);
+    // the same worn colour for the room's user card, which asks the `user.look` place
+    Places.register(userLookPlace, wornUserNameLookEntry);
     Places.register(bagWearChangedPlace, bagWearChangedEntry);
     Places.register(
       messageSkinPlace,
