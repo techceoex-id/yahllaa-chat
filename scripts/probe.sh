@@ -1,15 +1,10 @@
 #!/bin/sh
 php artisan tinker --execute='
-foreach ([1, 21] as $id) {
-  $u = App\Models\User::find($id);
-  $vip = \Modules\Vip\Services\VipService::active($u);
-  $sw = $vip["switches"] ?? [];
-  if (is_string($sw)) $sw = json_decode($sw, true) ?: [];
-  echo "USER=".$id." level=".($vip["level"] ?? "TIDAK VIP")." switches=".json_encode($sw)."\n";
-  $def = \Modules\Vip\Services\VipService::privilegeDef((int)($vip["level"] ?? 0), 9);
-  echo "  DEF9=".json_encode($def)."\n";
-  echo "  HAS9=".var_export(\Modules\Vip\Services\VipService::privilegeHas($u, 9), true)."\n";
-  echo "  CALL9=".var_export(\App\Support\FeatureCalls::call("vip.privilege_has", false, $id, 9), true)."\n";
-}
-echo "DEFS9=".json_encode(\Modules\Vip\Models\VipPrivilege::where("kind",9)->get(["level","kind","mode","user_switch"])->toArray())."\n";
-' 2>&1 | grep -E "^USER=|^  DEF9=|^  HAS9=|^  CALL9=|^DEFS9=" | cut -c1-400
+$r = \DB::table("rooms")->where("id", 11)->first();
+if (! $r) { echo "ROOM11=tidak ada\n"; exit; }
+$cols = array_keys((array) $r);
+echo "ROOM11=id=".$r->id." name=[".($r->name ?? "")."] uid=".($r->uid ?? "-")." user_id=".($r->user_id ?? "-")." is_open=".($r->is_open ?? "-")." updated=".$r->updated_at."\n";
+$owner = \DB::table("users")->where("id", $r->user_id ?? $r->uid ?? 0)->first(["id","name","uid"]);
+echo "OWNER=".json_encode($owner)."\n";
+echo "KOLOM=".implode(",", array_slice($cols, 0, 25))."\n";
+' 2>&1 | grep -E "^ROOM11=|^OWNER=|^KOLOM=" | cut -c1-500
