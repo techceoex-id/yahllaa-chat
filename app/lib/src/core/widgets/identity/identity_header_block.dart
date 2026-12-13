@@ -8,6 +8,8 @@ import 'package:general/src/core/widgets/identity/identity_row.dart';
 import 'package:general/src/core/widgets/name_marks_row.dart';
 import 'package:general/src/core/widgets/identity/identity_slots.dart';
 import 'package:general/src/core/widgets/identity/identity_tags.dart';
+import 'package:general/src/core/utils/methods.dart';
+import 'package:general/src/core/widgets/gradient_name_text.dart';
 
 /// The identity of a user on the big profile header, in four parts top to bottom, each one a line of its own and each one gone (no empty
 /// gap) when nobody fills it:
@@ -23,6 +25,7 @@ class IdentityHeaderBlock extends StatelessWidget {
     required this.subject,
     required this.name,
     required this.nameStyle,
+    this.nameColor = '',
     this.surface = IdentitySurface.photo,
     this.copyable = true,
     this.onTapStrip,
@@ -31,6 +34,9 @@ class IdentityHeaderBlock extends StatelessWidget {
   final IdentitySubject subject;
   final String name;
   final TextStyle nameStyle;
+
+  /// The colour the server gave this user's name (`#RRGGBB` or `#a,#b,#c,#d`), '' for a plain white name.
+  final String nameColor;
   final IdentitySurface surface;
   final bool copyable;
   final VoidCallback? onTapStrip;
@@ -44,7 +50,7 @@ class IdentityHeaderBlock extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _NameAndTags(name: name, style: nameStyle, tags: IdentityTags.partsOf(context, subject), badges: [NameMarksRow(user: NameMarkContext(data: const {}, userId: subject.userId, height: IdentityTokens.headerTag.w), only: const {'badges_vip', 'vip_title'})]),
+        _NameAndTags(name: name, style: nameStyle, nameColor: nameColor, tags: IdentityTags.partsOf(context, subject), badges: [NameMarksRow(user: NameMarkContext(data: const {}, userId: subject.userId, height: IdentityTokens.headerTag.w), only: const {'badges_vip', 'vip_title'})]),
         // the data rows, and beside them on the other side of the avatar the lead mark, large; the rows start at the name's edge
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
@@ -143,6 +149,9 @@ class _NameAndTags extends StatelessWidget {
 
   final String name;
   final TextStyle style;
+
+  /// Two to four colours when the name flows, one when it is a single colour, '' when plain.
+  final String nameColor;
   final List<Widget> tags;
 
   /// The badges this user shows, drawn right after the name (the row below leaves them out).
@@ -152,7 +161,18 @@ class _NameAndTags extends StatelessWidget {
   Widget build(BuildContext context) {
     // the line height is set (not the font's own) so the first line's height, and with it the scroll cap, is known
     final lineStyle = style.copyWith(height: style.height ?? 1.3);
-    final nameText = Text(name, key: const ValueKey('identity_header_name'), style: lineStyle, maxLines: 1, overflow: TextOverflow.ellipsis);
+    final stops = Methods.nameColorStops(nameColor);
+    final tint = Methods.safeHexColor(nameColor);
+    final nameText = (nameColor.startsWith('#') && (tint != null || stops.isNotEmpty))
+        ? GradientNameText(
+            key: const ValueKey('identity_header_name'),
+            text: name,
+            textStyle: lineStyle,
+            shimmer: stops.isNotEmpty,
+            colorStops: stops,
+            color: tint ?? lineStyle.color,
+          )
+        : Text(name, key: const ValueKey('identity_header_name'), style: lineStyle, maxLines: 1, overflow: TextOverflow.ellipsis);
     if (tags.isEmpty && badges.isEmpty) return nameText;
     final tag = IdentityTokens.headerTag.w;
     final gap = IdentityTokens.tagGap.w;

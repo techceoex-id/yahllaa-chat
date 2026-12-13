@@ -277,7 +277,8 @@ class UserInRoomModel extends Equatable {
       frameType: parseValue<String>(map['frame_type'], ''),
       vipLevel: parseValue<int>(map['vip'], 0),
       vipColor: parseValue<String>(map['vnc'], ''),
-      vipColorName: parseValue<String>(map['vipColorName'], ''),
+      // the room card names the colour `colored_name`; the old key is still read
+      vipColorName: parseValue<String>(map['colored_name'] ?? map['vipColorName'], ''),
       vipImage: parseValue<String>(map['vipImage'], ''),
       senderLevelImage: parseValue<String>(map['sl'], ''),
       receiverLevelImage: parseValue<String>(map['rl'], ''),
@@ -416,6 +417,8 @@ class UserInRoomModel extends Equatable {
 
   /// What the identity row and its chips read: the level number and the ID look (colour and motion) of this user.
   UserExtras get identityExtras => UserExtras({
+        if ((vipColorName ?? '').startsWith('#')) 'colored_name': vipColorName,
+        if ((vipColorName ?? '').startsWith('#')) 'has_color_name': true,
         if ((senderLevel ?? 0) > 0) 'level': {'sender_level': senderLevel},
         if ((imageColorEntity?.color ?? '').isNotEmpty)
           'id_style': {'color': imageColorEntity?.color, 'animation': imageColorEntity?.animation ?? ''},

@@ -132,6 +132,8 @@ class VisitorProfileHeader extends StatelessWidget {
                 IdentityHeaderBlock(
                   subject: profileIdentitySubject(user, ignoreHiddenFlag: true),
                   name: user?.name ?? '',
+                  // the VIP name colour the server sends for this user, drawn the same way the profile tab draws it
+                  nameColor: ProfileNameLook.of(user?.extras).nameColor,
                   nameStyle: TextStyle(color: AppRole.onDark, fontSize: 18.sp, fontWeight: FontWeight.w700),
                 ),
                 // Presence is for visited profiles only and hidden by the last-active privacy; it follows the chat presence port.

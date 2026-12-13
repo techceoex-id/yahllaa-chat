@@ -23,11 +23,15 @@ class VipServiceProvider extends ServiceProvider
         $this->loadRoutesFrom($dir . '/Routes/admin.php');
         $this->loadTranslationsFrom($dir . '/Resources/lang', 'vip');
         // the coloured name on every user card: the profile, the sheet and any list that reads the user card get the same answer
-        \App\Support\UserPayload::extend('user_v1', 'vip', function ($user): array {
+        $vipColorPart = function ($user): array {
             $color = (string) (\Modules\Vip\Services\VipService::privilegeColor($user) ?? '');
 
             return ['has_color_name' => $color !== '', 'colored_name' => $color];
-        });
+        };
+        // the user card of every list and sheet
+        \App\Support\UserPayload::extend('user_v1', 'vip', $vipColorPart);
+        // my_data is the signed-in user's own card: the profile tab draws its name from here, so it needs the same colour
+        \App\Support\UserPayload::extend('my_data', 'vip', $vipColorPart);
         // Hide ranking: rewrites the rows of users who hid themselves, after the (signed) Ranking module has answered
         $this->app->make(\Illuminate\Routing\Router::class)->pushMiddlewareToGroup('api', \Modules\Vip\Http\Middleware\HideRankingRows::class);
         if ($this->app->runningInConsole()) {
