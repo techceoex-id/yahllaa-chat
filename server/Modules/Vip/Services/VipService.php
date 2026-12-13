@@ -308,13 +308,55 @@ class VipService
         return $level > 0 ? self::grant(self::id($user), $level, max(1, $days), 'admin') : null;
     }
 
+    /** A VIP was taken away: every VIP look and asset goes with it, so the person has to buy VIP again. */
+    public static function strip($userId): void
+    {
+        $userId = (int) $userId;
+        if ($userId <= 0) return;
+
+        // nothing of this person's VIP is left: the level, the badge, the title, the card, the entrance, the bubble and the privileges all come from the bag
+        VipBagItem::where('user_id', $userId)->delete();
+        self::forget($userId);
+
+        // the look the app draws from the user row: a VIP frame, bubble or entrance the person wore is dropped as well
+        $columns = ['dress_1', 'dress_2', 'dress_3', 'dress_4'];
+        $present = array_values(array_filter($columns, fn ($c) => \Illuminate\Support\Facades\Schema::hasColumn('users', $c)));
+        if ($present) {
+            $update = array_fill_keys($present, 0);
+            \DB::table('users')->where('id', $userId)->update($update);
+        }
+
+        // VIP wares the person held in the store go too, where the store marks them as VIP
+        foreach (['packs', 'user_packs', 'f_mall__packs'] as $table) {
+            if (! \Illuminate\Support\Facades\Schema::hasTable($table)) continue;
+            if (! \Illuminate\Support\Facades\Schema::hasColumn($table, 'user_id')) continue;
+            $vipColumn = null;
+            foreach (['vip_level', 'level_vip', 'vip'] as $c) {
+                if (\Illuminate\Support\Facades\Schema::hasColumn($table, $c)) { $vipColumn = $c; break; }
+            }
+            if ($vipColumn === null) continue;
+            \DB::table($table)->where('user_id', $userId)->where($vipColumn, '>', 0)->delete();
+        }
+    }
+
+    /** Every user id that holds no valid VIP any more, so the caller can strip them. */
+    public static function expiredUserIds(): array
+    {
+        return VipBagItem::whereNotNull('expires_at')->where('expires_at', '<=', now())->distinct()->pluck('user_id')->map(fn ($i) => (int) $i)->all();
+    }
+
     public static function deleteExpired(): int
     {
         $ids = VipBagItem::whereNotNull('expires_at')->where('expires_at', '<=', now())->pluck('user_id')->unique();
         foreach (VipBagItem::whereNotNull('expires_at')->where('expires_at', '<=', now())->get(['id']) as $gone) {
             \Modules\Vip\Support\VipBagItems::discard((int) $gone->id);
         }
+        $gone = self::expiredUserIds();
         $n = VipBagItem::whereNotNull('expires_at')->where('expires_at', '<=', now())->delete();
+        foreach ($gone as $uid) {
+            if (VipBagItem::where('user_id', $uid)->exists()) { self::forget($uid); continue; }
+            self::strip($uid);
+        }
         foreach ($ids as $id) self::forget((int) $id);
 
         return $n;
