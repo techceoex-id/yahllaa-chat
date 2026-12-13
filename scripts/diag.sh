@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -u
 C=appgo-appgo-app-1
-printf '%s' "IyEvYmluL3NoCmVjaG8gIkFfa29kZT0kKHNlZCAtbiAnMjUwLDMwMHAnIE1vZHVsZXMvTHVja3lDYXNoYmFjay9TZXJ2aWNlcy9MdWNreUNhc2hiYWNrUm91bmRTZXJ2aWNlLnBocCB8IGN1dCAtYzEtMTYwIHwgdHIgIlxuIiAifCIpIgplY2hvICJCX2RhZnRhcj0kKGdyZXAgLXJuICJsdWNreV9jYXNoYmFjay5hbm5vdW5jZSIgTW9kdWxlcyAtLWluY2x1ZGU9Ki5waHAgMj4vZGV2L251bGwgfCBoZWFkIC02IHwgY3V0IC1jMS0xNjAgfCB0ciAiXG4iICJ8IikiCg==" | base64 -d > /tmp/probe.sh
+printf '%s' "IyEvYmluL3NoCnBocCBhcnRpc2FuIHRpbmtlciAtLWV4ZWN1dGU9Jwpmb3JlYWNoIChbMSwyMV0gYXMgJHVpZCkgewogICRyb3dzID0gXERCOjp0YWJsZSgiZl92aXBfX2JhZyIpLT53aGVyZSgidXNlcl9pZCIsICR1aWQpLT5vcmRlckJ5KCJsZXZlbCIpLT5nZXQoWyJpZCIsImxldmVsIiwiaXNfd29ybiIsInN3aXRjaGVzIiwiZXhwaXJlc19hdCJdKTsKICBmb3JlYWNoICgkcm93cyBhcyAkcikgewogICAgZWNobyAiVUlEICR1aWQgbGV2ZWwgIi4kci0+bGV2ZWwuIiB3b3JuPSIuJHItPmlzX3dvcm4uIiBleHA9Ii4kci0+ZXhwaXJlc19hdC4iIHN3PSIuc3Vic3RyKChzdHJpbmcpICRyLT5zd2l0Y2hlcywwLDMwMCkuIlxuIjsKICB9Cn0KJGRlZnMgPSBcREI6OnRhYmxlKCJmX3ZpcF9fcHJpdmlsZWdlcyIpLT53aGVyZSgibGV2ZWwiLCA3KS0+Z2V0KFsia2luZCIsIm5hbWUiLCJtb2RlIiwidXNlcl9zd2l0Y2giXSk7CmZvcmVhY2ggKCRkZWZzIGFzICRkKSB7IGVjaG8gIkRFRiBraW5kPSIuJGQtPmtpbmQuIiAiLiRkLT5uYW1lLiIgbW9kZT0iLiRkLT5tb2RlLiIgdXNlcl9zd2l0Y2g9Ii4kZC0+dXNlcl9zd2l0Y2guIlxuIjsgfQonIDI+JjEgfCBncmVwIC1FICJeVUlEIHxeREVGIHxlcnJvciIgfCBjdXQgLWMxLTQyMAo=" | base64 -d > /tmp/probe.sh
 docker cp /tmp/probe.sh "$C:/tmp/probe.sh" >/dev/null 2>&1
-docker exec "$C" sh /tmp/probe.sh 2>&1 | grep -E "^[AB]_" | cut -c1-2400
+docker exec "$C" sh /tmp/probe.sh 2>&1 | cut -c1-420
 echo "DIAG_SELESAI"
