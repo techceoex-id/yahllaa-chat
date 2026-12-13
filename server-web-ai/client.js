@@ -25,3 +25,21 @@ function acts(d,t){
 function add(t,c){const r=document.createElement("div");r.className="r "+c;if(c!="me"){const a=document.createElement("img");a.className="av";a.src=LOGO;a.onerror=()=>a.remove();r.append(a)}const d=document.createElement("div");d.className="b";d.textContent=t;r.append(d);L.append(r);L.scrollTop=1e9;return d}
 function setAns(d,t){fmt(d,t);acts(d,t);L.scrollTop=1e9}
 document.querySelector("form").onsubmit=async e=>{e.preventDefault();const i=document.getElementById("q"),q=i.value.trim();if(!q)return;i.value="";add(q,"me");H.push({role:"user",content:q});const w=add("...","ai");try{const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:H.slice(-12)})});const b=await r.json();if(b.answer){setAns(w,b.answer);H.push({role:"assistant",content:b.answer})}else w.textContent=b.error||"gagal"}catch(x){w.textContent="Jaringan bermasalah."}};
+
+// Kartu keterangan saat centang biru diklik
+const OV=document.createElement("div");
+OV.className="ov";
+OV.innerHTML='<div class="vk"><div class="big"><img src="https://i.ibb.co.com/qYsnKvcy/200.gif" alt="Terverifikasi"></div>'+
+'<h3>Akun Resmi Terverifikasi</h3><div class="sub">AI Yahllaa Chat &middot; @techceoex.id</div>'+
+'<p>Akun ini dikelola langsung oleh TechCeoEx.ID (EX CEO), pembuat aplikasi Yahllaa Chat. Namanya sudah dicek, jadi bukan akun tiruan.</p>'+
+'<div class="acts">'+
+'<a class="act wa" href="'+WA+'" target="_blank" rel="noopener">'+IC.wa+'<span>Chat WhatsApp</span></a>'+
+'<a class="act ct" href="https://api.yahllaachat.my.id/techceoex.id" target="_blank" rel="noopener">'+IC.ct+'<span>Kontak Developer</span></a>'+
+'</div><button class="tutup" type="button">Tutup</button></div>';
+document.body.append(OV);
+function tutup(){OV.classList.remove("on")}
+OV.addEventListener("click",e=>{if(e.target===OV||e.target.closest(".tutup"))tutup()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")tutup()});
+const VF=document.querySelector(".vf");
+if(VF)VF.addEventListener("click",e=>{e.preventDefault();OV.classList.add("on")});
+if(new URLSearchParams(location.search).has("verified"))OV.classList.add("on");
