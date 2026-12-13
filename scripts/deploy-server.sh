@@ -365,6 +365,11 @@ if [ -f /tmp/reset_user_levels.php ]; then
   docker cp /tmp/reset_user_levels.php "$C:/app/database/migrations/2026_12_13_120000_reset_user_levels.php" || echo "PERINGATAN: migrasi reset level tidak tersalin"
   docker exec "$C" php -l database/migrations/2026_12_13_120000_reset_user_levels.php >/dev/null || echo "PERINGATAN: sintaks migrasi reset level"
   docker exec "$C" php artisan migrate --force 2>&1 | tail -8 || echo "PERINGATAN: migrate reset level gagal"
+  if [ -f /tmp/set_level_one.php ]; then
+    docker cp /tmp/set_level_one.php "$C:/app/database/migrations/2026_12_13_130000_set_users_level_one.php" || echo "PERINGATAN: migrasi level 1 tidak tersalin"
+    docker exec "$C" php -l database/migrations/2026_12_13_130000_set_users_level_one.php >/dev/null || echo "PERINGATAN: sintaks migrasi level 1"
+    docker exec "$C" php artisan migrate --force 2>&1 | tail -8 || echo "PERINGATAN: migrate level 1 gagal"
+  fi
   docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
   docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
 fi
