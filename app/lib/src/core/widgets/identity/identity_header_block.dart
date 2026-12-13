@@ -145,7 +145,7 @@ class IdentityLeadMark extends StatelessWidget {
 /// The name, then the tags, in one wrapping run: a second line when they do not fit, and a scroll inside [IdentityTokens.headerNameLines]
 /// lines and a half (the half row says there is more) when they still do not. The name never gets wider than the line (it ends with an ellipsis).
 class _NameAndTags extends StatelessWidget {
-  const _NameAndTags({required this.name, required this.style, required this.tags, this.badges = const <Widget>[]});
+  const _NameAndTags({required this.name, required this.style, this.nameColor = '', required this.tags, this.badges = const <Widget>[]});
 
   final String name;
   final TextStyle style;
