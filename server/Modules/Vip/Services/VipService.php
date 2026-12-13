@@ -181,8 +181,10 @@ class VipService
         $row->source = $source;
         if (! $row->exists) {
             $row->switches = [];
+            // A VIP that was just given comes with every privilege of its level already ON, so the one who received it has them at once
+            // and can still switch any of them off in VIP Privileges. Starting them all off left a fresh VIP 7 with nothing working.
             $defs = VipPrivilege::where('level', $level)->where('mode', 'switch')->pluck('kind');
-            $row->switches = $defs->mapWithKeys(fn ($k) => [(string) $k => false])->all();
+            $row->switches = $defs->mapWithKeys(fn ($k) => [(string) $k => true])->all();
         }
         // The coloured name is the one switch a VIP starts with on: a bought or gifted level colours the name at once, and the user can
         // still turn it off in VIP Privileges. Without this a fresh VIP carried every switch off and the name stayed white everywhere.

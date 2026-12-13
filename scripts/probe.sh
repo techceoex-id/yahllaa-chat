@@ -1,12 +1,14 @@
 #!/bin/sh
 php artisan tinker --execute='
-foreach (\DB::table("user_vips")->orderByDesc("id")->limit(8)->get() as $v) {
-  $u = \DB::table("users")->where("id",$v->user_id)->first(["id","name"]);
-  echo "VIP=uid".$v->user_id." ".($u->name??"?")." level_id".$v->level_id." aktif".$v->active." exp".substr((string)$v->expires_at,0,10)." sumber".$v->source."\n";
+$n=0;
+foreach (\Modules\Vip\Models\VipBagItem::query()->get() as $row) {
+  $defs = \Modules\Vip\Models\VipPrivilege::where("level", $row->level)->where("mode","switch")->pluck("kind");
+  $sw = is_array($row->switches) ? $row->switches : (json_decode((string)$row->switches, true) ?: []);
+  $changed = false;
+  foreach ($defs as $k) { if (! array_key_exists((string)$k, $sw)) { $sw[(string)$k] = true; $changed = true; } }
+  if ($changed) { $row->switches = $sw; $row->save(); $n++; }
+  \Modules\Vip\Services\VipService::forget((int)$row->user_id);
 }
-echo "LEVELS=".json_encode(\DB::table("vip_levels")->orderBy("id")->get(["id","level","name"])->map(fn($x)=>$x->id."=lv".$x->level)->all())."\n";
-$cols = \Schema::getColumnListing("f_vip__privileges");
-echo "KOLOM_PRIV=".implode(",", $cols)."\n";
-$tabs = collect(\DB::select("show tables"))->map(fn($x)=>array_values((array)$x)[0])->filter(fn($n)=>stripos($n,"switch")!==false||stripos($n,"user_priv")!==false||stripos($n,"vip")!==false)->values();
-echo "TABEL=".$tabs->implode(",")."\n";
-' 2>&1 | grep -E "^VIP=|^LEVELS=|^KOLOM_PRIV=|^TABEL=" | cut -c1-400
+echo "DIISI=".$n." dari ".\Modules\Vip\Models\VipBagItem::count()." baris\n";
+foreach (\Modules\Vip\Models\VipBagItem::query()->orderByDesc("id")->limit(6)->get() as $r) { $sw = is_array($r->switches)?$r->switches:(json_decode((string)$r->switches,true)?:[]); echo "BARIS=uid".$r->user_id." lv".$r->level." hidup=".count(array_filter($sw))."/".count($sw)."\n"; }
+' 2>&1 | grep -E "^DIISI=|^BARIS=" | cut -c1-160
