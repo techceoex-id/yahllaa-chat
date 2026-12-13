@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 set -u
-echo "--- mounts ---"
-docker inspect web-ai --format '{{range .Mounts}}{{.Source}} -> {{.Destination}}{{"\n"}}{{end}}' 2>/dev/null | head -10
-echo "--- cmd ---"
-docker inspect web-ai --format '{{.Config.Cmd}} {{.Config.WorkingDir}}' 2>/dev/null | cut -c1-200
-echo "--- files ---"
-docker exec web-ai sh -c 'ls -la /app 2>/dev/null | head -20; echo ---; ls /app/public 2>/dev/null | head' 2>&1 | cut -c1-160
-echo "--- head html ---"
-docker exec web-ai sh -c 'for f in /app/index.html /app/public/index.html /app/views/index.html; do [ -f "$f" ] && echo "FOUND $f" && sed -n "1,40p" "$f"; done' 2>&1 | cut -c1-200 | head -45
+echo "=== SERVERJS ==="
+cat /opt/web-ai/server.js
+echo "=== CACHE ==="
+grep -E "^CACHE_|^SESSION_DRIVER|^QUEUE_CONNECTION" /opt/src/server/.env 2>/dev/null | head -5
+echo "=== LOGO ==="
+for f in /opt/src/server/public/unduh/logo.png /opt/src/server/public/unduh/*.png; do [ -f "$f" ] && echo "$f $(md5sum "$f" | cut -d' ' -f1) $(stat -c%s "$f")"; done 2>/dev/null | head -8
+echo "=== USER ==="
+docker exec appgo-appgo-app-1 php artisan tinker --execute='
+$u = \DB::table("users")->where("uid","2087795")->first(["id","name","email","uid"]);
+echo "USER=".json_encode($u)."\n";
+' 2>&1 | grep "^USER=" | cut -c1-300
 echo "DIAG_SELESAI"
