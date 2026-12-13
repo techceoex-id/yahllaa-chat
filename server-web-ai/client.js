@@ -43,3 +43,4 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")tutup()});
 const VF=document.querySelector(".vf");
 if(VF)VF.addEventListener("click",e=>{e.preventDefault();OV.classList.add("on")});
 if(new URLSearchParams(location.search).has("verified"))OV.classList.add("on");
+if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
