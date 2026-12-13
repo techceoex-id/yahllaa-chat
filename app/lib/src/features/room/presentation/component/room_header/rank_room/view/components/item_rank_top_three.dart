@@ -29,7 +29,8 @@ class ItemRankTopThree extends StatelessWidget {
       children: [
         GestureDetector(
           onTap: () {
-            if (userEntity != null && userEntity?.userId != 0) {
+            // Hide ranking: the row says Mysterious, so tapping it opens nothing (the real profile must stay hidden)
+            if (userEntity != null && userEntity?.userId != 0 && !(userEntity?.hidden ?? false)) {
               Methods().userProfileNavigator(
                 context: context,
                 userId: '${userEntity?.userId}',

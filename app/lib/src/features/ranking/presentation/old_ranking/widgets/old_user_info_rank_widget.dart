@@ -20,14 +20,16 @@ class OldUserInfoRankWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       borderRadius: AppRadius.sm.radius,
-      onTap:
-          onTap ??
-          () {
-            Methods().userProfileNavigator(
-              context: context,
-              userId: '${userTopEntity?.userId}',
-            );
-          },
+      // Hide ranking: a Mysterious row opens nothing, so the real profile stays hidden
+      onTap: onTap ??
+          ((userTopEntity?.hidden ?? false)
+              ? null
+              : () {
+                  Methods().userProfileNavigator(
+                    context: context,
+                    userId: '${userTopEntity?.userId}',
+                  );
+                }),
       child: Container(
         padding: context.paddingSymmetric(horizontal: AppSpace.sm, vertical: AppSpace.sm),
         margin: context.paddingOnly(bottom: AppSpace.sm),

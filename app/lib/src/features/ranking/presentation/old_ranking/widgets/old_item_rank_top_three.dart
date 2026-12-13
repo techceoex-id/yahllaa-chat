@@ -39,7 +39,8 @@ class OldItemRankTopThree extends StatelessWidget {
           onTap:
               onTapImage ??
               () {
-                if (userTopEntity != null && userTopEntity!.userId != 0) {
+                // Hide ranking: a Mysterious row opens nothing
+                if (userTopEntity != null && userTopEntity!.userId != 0 && !userTopEntity!.hidden) {
                   Methods().userProfileNavigator(
                     context: context,
                     userId: '${userTopEntity?.userId}',
