@@ -149,4 +149,13 @@ docker exec -w "$D" "$PHPCT" sh -lc 'echo "=== enum WareType ==="; grep -n "case
 echo "DIAG_STORETYPE3_SELESAI"
 docker exec -w "$D" "$PHPCT" sh -lc 'echo "=== rute modul ==="; cat Modules/SpecialId/Routes/api.php | cut -c1-160; echo "=== metode controller api ==="; grep -n "public function" Modules/SpecialId/Http/Controllers/Api/V1/SpecialIdController.php | cut -c1-120; echo "=== metode service ==="; grep -n "public static function\|public function" Modules/SpecialId/Services/SpecialIds.php | cut -c1-120'
 echo "DIAG_SID_API_SELESAI"
+docker exec -w "$D" "$PHPCT" php artisan tinker --execute='
+echo "admin_menu kolom=" . implode(",", \Schema::getColumnListing("admin_menu")) . "\n";
+foreach (\DB::table("admin_menu")->where("uri","like","special-id%")->get() as $r) echo json_encode($r, JSON_UNESCAPED_SLASHES) . "\n";
+echo "--- contoh baris badge ---\n";
+foreach (\DB::table("admin_menu")->where("uri","like","badge%")->limit(4)->get() as $r) echo json_encode($r, JSON_UNESCAPED_SLASHES) . "\n";
+echo "--- izin special ---\n";
+foreach (\DB::table("admin_permissions")->where("slug","like","%special-id%")->get() as $r) echo json_encode($r, JSON_UNESCAPED_SLASHES) . "\n";
+' 2>&1 | tail -22 | cut -c1-300
+echo "DIAG_MENU_SELESAI"
 echo "DIAG_KHASBCK_SELESAI"
