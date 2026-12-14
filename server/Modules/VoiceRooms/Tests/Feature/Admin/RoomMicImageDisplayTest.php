@@ -10,20 +10,19 @@ use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
 
 /**
- * Each mic picture control shows ONE picture: the custom
+ * voice-room/meow-live-backend#767 (owner notes on #757/#759). Each mic picture control shows ONE picture: the custom
  * upload, else the default itself with a "Default" badge - never a dash. The default of the global picture is the app's
  * own (public/images/mic-defaults); the default of a room mode is the current global picture.
  */
 class RoomMicImageDisplayTest extends TestCase
 {
     use DatabaseTransactions;
-    use \Modules\VoiceRooms\Tests\Support\RegistersRoomModes;
     use ProvisionsAdminRbac;
 
     private function admin(): Admin
     {
         $id = DB::table('admin_users')->insertGetId([
-            'email' => 'i767_' . uniqid(), 'password' => bcrypt('x'), 'name' => 'test admin',
+            'email' => 'i767_' . uniqid(), 'password' => bcrypt('x'), 'name' => 'issue 767',
             'type' => 'employee', 'created_at' => now(), 'updated_at' => now(),
         ]);
         DB::table('admin_role_users')->insert([

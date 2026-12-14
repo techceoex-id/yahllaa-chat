@@ -89,7 +89,7 @@ class MicService
 
     public function upMic2($data)
     {
-        // The seat actor is the authenticated caller, never a user_id from the body.
+        // #929: the seat actor is the authenticated caller, never a user_id from the body.
         $user = request()->user();
 
         if (!$user) throw new Exception(__('voicerooms::api_responses.this_user_not_found'));
@@ -127,7 +127,7 @@ class MicService
             throw new Exception(__('This microphone is closed and cannot be accessed'));
         }
 
-        // An occupied seat is never taken over; only its holder may re-take it.
+        // #929: an occupied seat is never taken over; only its holder may re-take it.
         if ($old_user > 0 && (int) $old_user !== (int) $user->id) {
             throw new Exception(__('voicerooms::api_responses.position_error'));
         }
@@ -293,7 +293,7 @@ class MicService
             : $this->roomRepository->findRoomUserEnableAudio($data['owner_id']);
         if (!$room) throw new Exception(__('voicerooms::api_responses.room_not_found'));
 
-        // Leaving is self-service; pulling someone else off the mic is a
+        // #929: leaving is self-service; pulling someone else off the mic is a
         // moderation act gated by the granular power (owner always allowed).
         $targetId = (int) ($data->input('user_id') ?: $actor->id);
         if ($targetId !== (int) $actor->id) {
@@ -540,6 +540,25 @@ class MicService
 
         if ($data->user()->id != $room->uid && !in_array($data->user()->id, $admins)) {
             return Common::apiResponse(0, __('voicerooms::api_responses.you_dont_have_permission'), null, 408);
+        }
+
+        // Kick protection (VIP privilege 9) covers the mic too, not only the room: the app sends the target as one of
+        // these keys, and when it sends none the occupant of the seat is the target. A protected user stays seated.
+        $target = 0;
+        foreach (['user_id', 'mic_user_id', 'to_uid', 'target_id', 'uid', 'black_id'] as $key) {
+            $value = (int) ($data[$key] ?? 0);
+            if ($value > 0) {
+                $target = $value;
+                break;
+            }
+        }
+        if ($target <= 0 && isset($data['position'])) {
+            $seat = explode(',', (string) $room->microphone)[(int) $data['position']] ?? '0';
+            $target = (int) (str_contains($seat, '#') ? explode('#', $seat)[0] : (is_numeric($seat) ? $seat : 0));
+        }
+        if ($target > 0 && $target != $data->user()->id
+            && \Modules\VoiceRooms\Support\VipRoomPrivileges::kickProtected($target)) {
+            return Common::apiResponse(0, 'cant kick this user', null, 422);
         }
 
         return Common::apiResponse(true, __('success'), []);

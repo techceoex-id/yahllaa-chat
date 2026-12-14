@@ -8,7 +8,6 @@ use Laravel\Sanctum\Sanctum;
 use Modules\Gifts\Entities\Gift;
 use Modules\Gifts\Services\UpdateUserWhenSendGift;
 use Tests\TestCase;
-use PHPUnit\Framework\Attributes\Group;
 
 /**
  * The exp of a gift goes through ONE call, levels.award_exp, and is counted once: the sender is awarded WEALTH exp for what he paid
@@ -18,23 +17,21 @@ use PHPUnit\Framework\Attributes\Group;
  *
  * No DatabaseTransactions: the send commits for real (its after-commit work only runs on a real commit); the trait puts back what it wrote.
  */
-#[Group('needs:VoiceRooms')]
-#[Group('needs:Levels')]
 class GiftSendAwardsExpTest extends TestCase
 {
     use \Modules\Gifts\Tests\Support\CleansCommittedGiftRows;
     use \Modules\Gifts\Tests\Support\FakesLevelsAward;
-    use \Modules\VoiceRooms\Tests\Support\RequiresFeatures;
+    use \Modules\Gifts\Tests\Support\RequiresFeatures;
 
     private const PRICE = 500;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->requireFeatures('VoiceRooms', 'Levels');
+        $this->requireFeatures('VoiceRooms');
 
         if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->fail('The send commits for real: it needs a real DB connection.');
+            $this->markTestSkipped('The send commits for real: it needs a real DB connection.');
         }
 
         DB::table('settings')->updateOrInsert(['key' => 'room_boom'], ['value' => '0']);
@@ -51,7 +48,7 @@ class GiftSendAwardsExpTest extends TestCase
         $owner = User::factory()->create(['notification_id' => null]);
         $to = [];
         for ($i = 0; $i < $receivers; $i++) {
-            $to[] = User::factory()->create(['notification_id' => null, 'total_diamond_send' => 0, 'total_diamond_received' => 0]);
+            $to[] = User::factory()->create(['notification_id' => null, 'agency_id' => 0, 'total_diamond_send' => 0, 'total_diamond_received' => 0]);
         }
         $gift = Gift::factory()->create([
             'name' => 'EXP-SEND-' . uniqid(), 'price' => self::PRICE, 'type' => 1, 'vip_level' => 0,

@@ -10,7 +10,7 @@ use Tests\TestCase;
  * Route guard for the voice-room split (card 2/3): the only route that may reach
  * UtdStreamController is `POST api/stream/token`. Every engine admin operation
  * (close a room, kick, mute, ban, calls, webhooks) is gone from the app-facing API
- * and must stay unreachable.
+ * (voice-room/meow-live-backend#137) and must stay unreachable.
  */
 class UtdStreamRoutesGuardTest extends TestCase
 {

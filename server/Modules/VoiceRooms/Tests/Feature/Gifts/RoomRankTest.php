@@ -287,16 +287,17 @@ class RoomRankTest extends TestCase
         Queue::fake();
 
         try {
-            app(\Modules\VoiceRooms\SpecialMessage\SpecialMessageService::class)->send($owner, ['room_id' => $id, 'message' => 'hello']);
+            (new \Modules\SpecialMessage\Http\Services\SpecialMessageService())->send($owner, ['room_id' => $id, 'message' => 'hello']);
         } finally {
             DB::table('configs')->where('name', 'special_message_coin')->delete();
         }
 
         $frame = null;
-        foreach (Queue::pushed(\Modules\VoiceRooms\Jobs\AllOpeningRoomsZegoRequest::class) as $job) {
-            $frame = json_decode((new \ReflectionProperty($job, 'json'))->getValue($job), true);
+        foreach (Queue::pushedJobs()[\Modules\VoiceRooms\Jobs\SendRoomDataJob::class] ?? [] as $pushed) {
+            $property = new \ReflectionProperty($pushed['job'], 'jsonFrames');
+            $frame = json_decode($property->getValue($pushed['job'])[0], true);
         }
-        $this->assertNotNull($frame, 'the special message went out');
+        $this->assertNotNull($frame, 'the banner reached the room');
         $this->assertSame(1234.0, (float) $frame['messageContent']['room']['gift_price']);
     }
 

@@ -10,10 +10,9 @@ use Modules\VoiceRooms\Entities\Room;
 use Modules\VoiceRooms\Http\Resources\Api\V1\EnterRoomCollection;
 use Modules\VoiceRooms\Support\DefaultRoomBackground;
 use Tests\TestCase;
-use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The background of a room that has none of its own is the rooms' own default: the picture the admin set in the rooms' settings,
+ * The background of a room that has none of its own is the rooms' own default (owner decision 12-02): the picture the admin set in the rooms' settings,
  * else the one that ships with the rooms; the rooms read no catalogue and ask no add-on, so a room always opens with a picture.
  */
 class RoomOpensWithTheDefaultBackgroundOrNoneTest extends TestCase
@@ -52,7 +51,6 @@ class RoomOpensWithTheDefaultBackgroundOrNoneTest extends TestCase
         $this->assertSame('images/zz-default-background.png', $this->background());
     }
 
-    #[Group('needs:RoomBackgrounds')]
     public function test_no_default_set_means_the_picture_that_ships_with_the_rooms_even_when_an_old_catalogue_row_is_enabled(): void
     {
         DB::table('backgrounds')->insert(['img' => 'images/zz-old-catalogue-row.png', 'enable' => 1, 'created_at' => now(), 'updated_at' => now()]);
@@ -61,7 +59,6 @@ class RoomOpensWithTheDefaultBackgroundOrNoneTest extends TestCase
         $this->assertSame(DefaultRoomBackground::shipped(), $this->background(), 'the rooms do not pick the first enabled catalogue row');
     }
 
-    #[Group('needs:RoomBackgrounds')]
     public function test_an_empty_catalogue_and_no_default_still_answers_the_shipped_picture(): void
     {
         DB::table('backgrounds')->delete();

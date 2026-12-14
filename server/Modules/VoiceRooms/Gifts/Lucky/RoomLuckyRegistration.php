@@ -21,6 +21,14 @@ final class RoomLuckyRegistration
         FeatureCalls::register('lucky_place.' . RoomGiftContext::KIND_AUDIO, 'rooms', static fn (): RoomLuckyPlace => new RoomLuckyPlace(GiftRooms::KIND_ROOM));
         FeatureCalls::register('lucky_place.' . RoomGiftContext::KIND_LIVE, 'rooms', static fn (): RoomLuckyPlace => new RoomLuckyPlace(GiftRooms::KIND_LIVE));
 
+        // The lucky cashback asks the place to tell everybody in it about a finished round (`lucky_cashback.announce.<kind>`, with the
+        // place id and the round payload the sender's own phone got as its reply). Without this answer only the sender's phone draws.
+        foreach ([RoomGiftContext::KIND_AUDIO, RoomGiftContext::KIND_LIVE] as $kind) {
+            FeatureCalls::register('lucky_cashback.announce.' . $kind, 'rooms', static function (int $roomId, array $payload): void {
+                self::announceCashbackRound($roomId, $payload);
+            });
+        }
+
         // an old client says `target`: 'stream' for a live, anything else (or nothing) for a room
         FeatureCalls::register('lucky_place.legacy_targets', 'rooms', static fn (): array => [
             'stream' => RoomGiftContext::KIND_LIVE,
@@ -39,6 +47,26 @@ final class RoomLuckyRegistration
         });
         // the report lets the admin type either a room id or its owner's id
         FeatureCalls::register('lucky_report.place_id', 'rooms', static fn (int $number): ?int => app(GiftRooms::class)->resolveId($number));
+    }
+
+    /**
+     * Tells every member of the room about a finished cashback round, as the wire frame `lucky_cashback_round` whose `round` is the
+     * payload itself. The app draws the sender's ball, banner and strip from it. A failure here is logged by the caller and never
+     * fails the paid send.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    public static function announceCashbackRound(int $roomId, array $payload): void
+    {
+        $senderId = (int) ($payload['sender']['id'] ?? 0);
+        $content = ['message' => 'lucky_cashback_round', 'senderId' => (string) $senderId, 'round' => $payload];
+
+        \Modules\VoiceRooms\Support\RoomData::sendToStream(
+            'SendCustomCommand',
+            $roomId,
+            $senderId,
+            json_encode(['messageContent' => $content], JSON_UNESCAPED_UNICODE)
+        );
     }
 
     /**

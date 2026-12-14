@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
+ * voice-room/meow-live-backend#121.
+ *
  * The room line announcing a kick or a ban was built with
  * __('voicerooms::api.blockRoom' | 'api.permanentBanRoom', ..., 'ar'): Arabic on every
  * client, whatever language the room speaks. It now follows the language of

@@ -19,7 +19,7 @@ class RoomCoinCharge
             return;
         }
 
-        // The debit and the ledger write
+        // voice-room/meow-live-backend#376: the debit and the ledger write
         // used to be two independent, separately-committed statements. If
         // UserCoinLogHelper::logByType() threw AFTER the raw UPDATE below had
         // already committed (a DB error writing user_coin_logs, or - for

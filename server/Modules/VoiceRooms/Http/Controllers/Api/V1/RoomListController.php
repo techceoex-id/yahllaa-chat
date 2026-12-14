@@ -20,43 +20,14 @@ use Modules\VoiceRooms\Http\Resources\RoomCountriesResource;
 class RoomListController extends Controller
 {
     protected $reads;
+    protected $roomBoomPresenter;
 
-    public function __construct(RoomReads $reads)
-    {
+    public function __construct(
+        RoomReads $reads,
+        \Modules\RoomBoom\Domain\Services\RoomBoomPresenter $roomBoomPresenter,
+    ) {
         $this->reads = $reads;
-    }
-
-    /**
-     * The boom add-on's presenter, or null when that add-on is not installed: the rooms need only their own requires, so a list must not die with a
-     * missing class. Resolved on use, never in the constructor.
-     */
-    private function boom(): ?object
-    {
-        if (! (\Nwidart\Modules\Facades\Module::has('RoomBoom') && \Nwidart\Modules\Facades\Module::isEnabled('RoomBoom'))) {
-            return null;
-        }
-        $class = '\\Modules\\RoomBoom\\Domain\\Services\\RoomBoomPresenter';
-
-        return class_exists($class) ? app($class) : null;
-    }
-
-    private function openBoomFor(Room $room): ?object
-    {
-        return $this->boom()?->openBoomForRoom($room);
-    }
-
-    /** The owner's picked room medals: the boom presenter answers when it is there, the medals feature itself otherwise (a base without it: nothing to show). */
-    private function achievementLevels(int $ownerId)
-    {
-        if ($presenter = $this->boom()) {
-            return $presenter->achievementLevels($ownerId);
-        }
-        $owner = \App\Models\User::find($ownerId);
-        if (! $owner || ! \App\Support\UserExtensions::hasMethod('pickedRoomMedals')) {
-            return collect();
-        }
-
-        return \App\Support\UserExtensions::call($owner, 'pickedRoomMedals', []);
+        $this->roomBoomPresenter = $roomBoomPresenter;
     }
 
     public function index(Request $request)
@@ -304,12 +275,12 @@ class RoomListController extends Controller
         $room = $this->reads->findAudioRoomUser($owner_id);
         if (!$room) return Common::apiResponse(false, 'No Room Founded');
 
-        $openBoom = $this->openBoomFor($room);
+        $openBoom = $this->roomBoomPresenter->openBoomForRoom($room);
 
         // Charisma is client-side now: it starts at 0 on room open and lives in
         // seat state, so no initial fetch is shipped here.
         $collections = [
-            'achievements'      => $this->achievementLevels((int) $owner_id),
+            'achievements'      => $this->roomBoomPresenter->achievementLevels($owner_id),
             'boxes'             => app(\Modules\VoiceRooms\Contracts\RoomBoxPresence::class)->boxesPayload($room->id, Auth::id()),
             'open_boom'       => $openBoom ? new RoomBoomResource($openBoom) : null,
         ];
@@ -326,12 +297,12 @@ class RoomListController extends Controller
         if (!$room) return Common::apiResponse(false, 'No Room Founded');
         $owner_id = $room->uid;
 
-        $openBoom = $this->openBoomFor($room);
+        $openBoom = $this->roomBoomPresenter->openBoomForRoom($room);
 
         // Charisma is client-side now: it starts at 0 on room open and lives in
         // seat state, so no initial fetch is shipped here.
         $collections = [
-            'achievements'      => $this->achievementLevels((int) $owner_id),
+            'achievements'      => $this->roomBoomPresenter->achievementLevels($owner_id),
             'boxes'             => app(\Modules\VoiceRooms\Contracts\RoomBoxPresence::class)->boxesPayload($room->id, Auth::id()),
             'open_boom'       => $openBoom ? new RoomBoomResource($openBoom) : null,
         ];

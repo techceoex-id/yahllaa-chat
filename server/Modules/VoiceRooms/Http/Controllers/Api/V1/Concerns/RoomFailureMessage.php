@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Log;
 trait RoomFailureMessage
 {
     /**
-     * Every catch in this controller forwarded $e->getMessage() to the
+     * #380: every catch in this controller forwarded $e->getMessage() to the
      * client. RoomRepoService's own refusals are all a bare \Exception or
      * \Modules\VoiceRooms\Exceptions\RoomPermissionDeniedException with a fixed, safe,
      * translated message; RoomBlacklistRepository throws nothing of its own

@@ -13,13 +13,11 @@ use Modules\LuckyGifts\Support\LuckyTarget;
 use Modules\VoiceRooms\Gifts\Lucky\RoomLuckyPlace;
 use Modules\VoiceRooms\Gifts\Support\GiftRoom;
 use Tests\TestCase;
-use PHPUnit\Framework\Attributes\Group;
 
 /**
  * The result of a lucky win in a room or a live is told to the people in it BY THE SERVER, with the numbers the lucky engine worked out:
  * the win frame and, for a win big enough, the sound frame. They go to the stream (the people inside), never to the app-wide ticker.
  */
-#[Group('needs:LuckyGifts')]
 class RoomLuckyPlaceTellsResultTest extends TestCase
 {
     use DatabaseTransactions;

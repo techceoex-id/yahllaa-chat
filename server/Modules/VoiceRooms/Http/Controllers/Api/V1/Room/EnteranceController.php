@@ -76,9 +76,6 @@ class EnteranceController extends Controller
             'profile',
             'UserVip',
         ]), 'roomCardPacks')   // the store's part by name: the bubble packs and the worn bubble
-            // the store dropped roomCardPacks: every card then read its packs and their wares one query at a time;
-            // the packs with their wares in one read each for the whole list, asked by name (nothing registered = the plain list)
-            ->tap(fn ($q) => \App\Support\UserPayload::preload($q, 'user_items'))
             ->whereIn('id', $usersIds)->get();
 
         [$senderLevels, $receivedImage] = \App\Support\FeatureCalls::call('levels.list_badges', [collect(), collect()], $users);
@@ -103,9 +100,6 @@ class EnteranceController extends Controller
             'profile',
             'UserVip',
         ]), 'roomCardPacks')   // the store's part by name: the bubble packs and the worn bubble
-            // the store dropped roomCardPacks: every card then read its packs and their wares one query at a time;
-            // the packs with their wares in one read each for the whole list, asked by name (nothing registered = the plain list)
-            ->tap(fn ($q) => \App\Support\UserPayload::preload($q, 'user_items'))
             ->whereIn('id', $usersIds)->get();
 
         [$senderLevels, $receivedImage] = \App\Support\FeatureCalls::call('levels.list_badges', [collect(), collect()], $users);
@@ -413,7 +407,7 @@ class EnteranceController extends Controller
 
             if ($request->room_class) {
                 if (!RoomCategory::query()->where('id', $request->room_class)->where('enable', 1)->exists()) return Common::apiResponse(0, 'class not found', null, 404);
-                $room->room_class = $request->room_class;   // Was a copy-paste writing room_type
+                $room->room_class = $request->room_class;   // #1009: was a copy-paste writing room_type
             }
             $background_me = '';
 
@@ -427,7 +421,7 @@ class EnteranceController extends Controller
                     app(\Modules\VoiceRooms\Contracts\RoomBackgroundSource::class)->applyToRoom((int) $room->id, null);
                 }
                 if ($request->change == 'me') {
-                    // The room-backgrounds add-on decides what is selectable (the owner's own, still valid, not taken off by an
+                    // #765: the room-backgrounds add-on decides what is selectable (the owner's own, still valid, not taken off by an
                     // administrator); without it nothing is, and the answer is 404
                     $background_me = app(\Modules\VoiceRooms\Contracts\RoomBackgroundSource::class)->applyToRoom((int) $room->id, (int) $request->room_background);
                     if ($background_me === null) {
@@ -468,7 +462,7 @@ class EnteranceController extends Controller
 
             return Common::apiResponse(true, '', $room_info);
         } catch (\Exception $exception) {
-            // The raw exception message was being returned in the
+            // #380: the raw exception message was being returned in the
             // `data` field, which is still part of the JSON response the
             // client receives.
             \Log::error('EnteranceController: enter room handling failed', [

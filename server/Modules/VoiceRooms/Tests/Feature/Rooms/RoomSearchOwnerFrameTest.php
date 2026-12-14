@@ -12,14 +12,12 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\AppliesPanelBans;
 use Tests\TestCase;
-use PHPUnit\Framework\Attributes\Group;
 
 /**
  * The avatar frame the search shows next to a room is the OWNER's worn frame. RoomSearchResource looked for the packs on the
  * Room (which has none), so the frame was empty for everyone; it now reads the owner's packs, the same lookup
  * RoomAdminsResource makes on its user.
  */
-#[Group('needs:Mall')]
 class RoomSearchOwnerFrameTest extends TestCase
 {
     use \Modules\VoiceRooms\Tests\Support\RequiresFeatures;
@@ -32,7 +30,7 @@ class RoomSearchOwnerFrameTest extends TestCase
         parent::setUp();
         $this->requireFeatures('Mall');
         if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->fail('needs the MySQL schema');
+            $this->markTestSkipped('needs the MySQL schema');
         }
     }
 

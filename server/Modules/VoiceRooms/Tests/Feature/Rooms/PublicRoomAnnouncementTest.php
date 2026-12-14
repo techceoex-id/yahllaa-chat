@@ -14,11 +14,10 @@ use Modules\VoiceRooms\Jobs\AllOpeningRoomsZegoRequest;
 use Modules\VoiceRooms\Support\PublicRoomAnnouncement;
 use ReflectionProperty;
 use Tests\TestCase;
-use PHPUnit\Framework\Attributes\Group;
 
 /**
  * The banners everybody can read (the gift banner on the public ticker, the special message ticker) go out for a PUBLIC room only: not one its
- * owner hides, not one with a password.
+ * owner hides, not one with a password. (maryam's review of 2026-11-09: they carried name, cover, owner and password flag of any room.)
  */
 class PublicRoomAnnouncementTest extends TestCase
 {
@@ -191,7 +190,6 @@ class PublicRoomAnnouncementTest extends TestCase
         }
     }
 
-    #[Group('needs:LuckyGifts')]
     public function test_the_lucky_win_ticker_names_a_public_room_only(): void
     {
         Event::fake([Ticker::class]);
@@ -212,7 +210,6 @@ class PublicRoomAnnouncementTest extends TestCase
         }
     }
 
-    #[Group('needs:LuckyGifts')]
     public function test_a_gift_room_whose_model_cannot_be_read_is_not_announced(): void
     {
         Event::fake([Ticker::class]);

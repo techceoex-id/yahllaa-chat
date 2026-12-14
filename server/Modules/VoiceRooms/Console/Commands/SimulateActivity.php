@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Http;
 
 /**
  * sim:activity — keep the test accounts (ids 3..102) realistically active inside
- * the app on a test server: move room-to-room, go up/down on mic, send
+ * the app on the MEOW TEST server: move room-to-room, go up/down on mic, send
  * normal gifts + lucky gifts, and post room messages. ONE orchestrator that keeps
  * per-user state (which room/seat) so leave/mic-down target the right place, with
  * human-like pacing. Drives the REAL API with a per-user Sanctum token so it
@@ -22,7 +22,7 @@ class SimulateActivity extends Command
 {
     protected $signature = 'sim:activity {--rounds=0 : 0 = run forever} {--subset=30 : users acting per round} {--sleep=5 : seconds between rounds} {--verbose-errors : print first error body per action}';
 
-    protected $description = 'Drive test users (3..102) through realistic in-app activity (test servers only).';
+    protected $description = 'Drive test users (3..102) through realistic in-app activity (Meow test only).';
 
     private string $base = 'http://127.0.0.1:8099/api';
     private array $tokens = [];   // userId => plainTextToken

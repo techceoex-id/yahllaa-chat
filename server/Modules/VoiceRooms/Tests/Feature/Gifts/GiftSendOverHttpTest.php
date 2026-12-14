@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Modules\Gifts\Entities\Gift;
 use Tests\TestCase;
-use PHPUnit\Framework\Attributes\Group;
 
 /**
  * One gift sent the way the app sends it - POST /api/gifts/send behind the real middleware stack - and read back every way a reader
@@ -18,12 +17,10 @@ use PHPUnit\Framework\Attributes\Group;
  *
  * No DatabaseTransactions: the send commits for real (its after-commit work only runs on a real commit); the trait puts back what it wrote.
  */
-#[Group('needs:VoiceRooms')]
-#[Group('needs:Levels')]
 class GiftSendOverHttpTest extends TestCase
 {
     use \Modules\Gifts\Tests\Support\CleansCommittedGiftRows;
-    use \Modules\VoiceRooms\Tests\Support\RequiresFeatures;
+    use \Modules\Gifts\Tests\Support\RequiresFeatures;
     use \Modules\Gifts\Tests\Support\FakesLevelsAward;
 
     private const PRICE = 500;
@@ -37,10 +34,10 @@ class GiftSendOverHttpTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->requireFeatures('VoiceRooms', 'Levels');
+        $this->requireFeatures('VoiceRooms');
 
         if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->fail('The send commits for real: it needs a real DB connection.');
+            $this->markTestSkipped('The send commits for real: it needs a real DB connection.');
         }
 
         $this->calls = (new \ReflectionProperty(FeatureCalls::class, 'calls'))->getValue();
@@ -62,7 +59,7 @@ class GiftSendOverHttpTest extends TestCase
     {
         $sender = User::factory()->create(['notification_id' => null, 'coin_balance' => 2000]);
         $owner = User::factory()->create(['notification_id' => null]);
-        $receiver = User::factory()->create(['notification_id' => null]);
+        $receiver = User::factory()->create(['notification_id' => null, 'agency_id' => 0]);
         $gift = Gift::factory()->create([
             'name' => 'HTTP-SEND-' . uniqid(), 'price' => self::PRICE, 'type' => 1, 'vip_level' => 0,
             'img' => 'files/gift.png', 'show_img' => 'files/gift.svga', 'image_type' => 'svga',

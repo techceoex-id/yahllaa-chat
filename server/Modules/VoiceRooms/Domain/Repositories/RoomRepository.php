@@ -17,36 +17,6 @@ use App\Domain\Repositories\AbstractRepository;
 /** @property Room $model*/
 class RoomRepository extends AbstractRepository
 {
-    /**
-     * The unread chat counts of the owner come from the chat feature's relations on the user: asked only when the user model knows them.
-     *
-     * @return array<string, Closure>
-     */
-    private static function ownerChatRelations($authUserId): array
-    {
-        $unread = fn ($column) => fn ($q) => $q->where($column, $authUserId)
-            ->withCount(['messages as unread_messages_count' => function ($query) use ($authUserId) {
-                $query->where('user_id', '<>', $authUserId)->where('status', '<>', 'seen');
-            }]);
-        $known = \App\Support\KnownRelations::of(User::class, ['chatRoomsAsUser' => $unread('user_id2'), 'chatRoomsAsUser2' => $unread('user_id')]);
-
-        return array_combine(array_map(fn ($name) => 'owner.' . $name, array_keys($known)), $known);
-    }
-
-    /**
-     * The owner's medals are another feature's relations on the user (a base without that feature has no `medals` relation, and asking for it
-     * makes every room list answer 500 as soon as one room exists): ask only for the ones the user model knows.
-     *
-     * @return list<string>
-     */
-    private static function medalRelations(string $prefix = ''): array
-    {
-        return array_map(
-            fn ($relation) => $prefix . $relation,
-            \App\Support\KnownRelations::of(User::class, ['enabledMedals', 'medals.achievementLevel.achievement'])
-        );
-    }
-
     public function __construct()
     {
         parent::__construct(new Room);
@@ -192,7 +162,8 @@ class RoomRepository extends AbstractRepository
                 'owner.country',
                 'owner.agency',
                 ...\App\Support\UserPayload::value(null, 'bag_eager', 'owner', [], ['shape' => 'eligible']),
-                ...self::medalRelations('owner.'),
+                'owner.enabledMedals',
+                'owner.medals.achievementLevel.achievement',
             ])
             ->find($roomId);
     }
@@ -252,11 +223,12 @@ class RoomRepository extends AbstractRepository
                 'roomVisitors',                                                   // count_room_socket_v2 (visitors_count) without per-row count query
                 ...app(\Modules\VoiceRooms\Contracts\RoomBoxPresence::class)->eager(\Modules\VoiceRooms\Contracts\RoomBoxPresence::FLAG), // have_luck_box
                 'owner' => [
-                    ...self::medalRelations(),
+                    'enabledMedals',                       // medals
                     'agency:id,name',                      // agency
                     'country',                             // country (relation self-selects its columns)
                     ...\App\Support\UserPayload::value(null, 'bag_eager', '', [], ['shape' => 'eligible']),                  // country_hidden (getPackWithTypeV2)
                     'profile:id,user_id,avatar',           // owner_image
+                    'medals.achievementLevel.achievement', // achievement_images
                 ],
             ])
             ->withCount('roomVisitors')
@@ -274,7 +246,7 @@ class RoomRepository extends AbstractRepository
 
         $result->orderByDesc('pin');
 
-        // every open room is listed, empty ones too: people first, the empty rooms after
+        // every open room is listed, empty ones too (owner, 11-13): people first, the empty rooms after
         $result->orderByRaw('is_top = 1 DESC');
         $result->orderByDesc('room_visitors_count');
 
@@ -369,7 +341,7 @@ class RoomRepository extends AbstractRepository
             $result = $result->whereIn('rooms.uid', $ids);
         }
 
-        // Every branch above orders by
+        // voice-room/meow-live-backend#363: every branch above orders by
         // pin/is_top/room_visitors_count/hour_hot/etc, none of which is unique -
         // a freshly created room ties every other quiet room at zero on all of
         // them. Without a final unique tiebreaker, MySQL is free to return tied
@@ -524,10 +496,11 @@ class RoomRepository extends AbstractRepository
                 'roomCategory:id,type',
                 'myType',
                 ...\App\Support\UserPayload::value(null, 'bag_eager', 'roomVisitors.user', [], ['shape' => 'packs']),
-                ...self::medalRelations('owner.'),
+                'owner.enabledMedals',
                 'owner.country',
                 ...\App\Support\UserPayload::value(null, 'bag_eager', 'owner', [], ['shape' => 'eligible']),
                 'owner.profile',
+                'owner.medals.achievementLevel.achievement',
                 ...app(\Modules\VoiceRooms\Contracts\RoomBoxPresence::class)->eager(),
                 ...\App\Support\KnownRelations::of(Room::class, ['taskStream', 'taskStreamRoom']),
             ])
@@ -579,12 +552,26 @@ class RoomRepository extends AbstractRepository
                 'roomCategory:id,type',
                 'myType',
                 ...\App\Support\UserPayload::value(null, 'bag_eager', 'roomVisitors.user', [], ['shape' => 'packs']),
-                ...self::medalRelations('owner.'),
+                'owner.enabledMedals',
                 'owner.country',
                 ...\App\Support\UserPayload::value(null, 'bag_eager', 'owner', [], ['shape' => 'eligible']),
                 'owner.profile',
+                'owner.medals.achievementLevel.achievement',
                 ...app(\Modules\VoiceRooms\Contracts\RoomBoxPresence::class)->eager(),
-                ...self::ownerChatRelations($authUserId),
+                'owner.chatRoomsAsUser' => function ($q) use ($authUserId) {
+                    $q->where('user_id2', $authUserId)
+                        ->withCount(['messages as unread_messages_count' => function ($query) use ($authUserId) {
+                            $query->where('user_id', '<>', $authUserId)
+                                ->where('status', '<>', 'seen');
+                        }]);
+                },
+                'owner.chatRoomsAsUser2' => function ($q) use ($authUserId) {
+                    $q->where('user_id', $authUserId)
+                        ->withCount(['messages as unread_messages_count' => function ($query) use ($authUserId) {
+                            $query->where('user_id', '<>', $authUserId)
+                                ->where('status', '<>', 'seen');
+                        }]);
+                },
             ])
             ->withCount('roomVisitors')
             ->where('room_status', 1)

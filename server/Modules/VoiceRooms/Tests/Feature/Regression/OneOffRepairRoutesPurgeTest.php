@@ -8,17 +8,17 @@ use Modules\VoiceRooms\Database\Factories\RoomFactory;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Route;
 use Modules\RoomBoom\Entities\TotalRoomGift;
-use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The one-off repair/backfill/migration endpoints that
+ * Phase 1 ground-clearing: the one-off repair/backfill/migration endpoints that
  * lived as closures in routes/web.php, app/Admin/routes.php and
  * app/Admin/preview-routes.php.
  *
  * Why they had to go rather than stay "just in case"
  * -------------------------------------------------
- * They were pinned to events that ended (a bag-gift bug, two RoomCup days, a gift-price window, one country, one
- * user), or they backfilled a column that the live
+ * They were pinned to events that ended (2026-03-19 bag-gift bug, the
+ * 2026-04-05/06 RoomCup days, the 2026-05-01 gift-price window, country id 488,
+ * user uid 1406, "Apr 19, 4:27 PM"), or they backfilled a column that the live
  * write path has since populated on every insert. They were also unmaintained,
  * so the schema moved underneath them:
  *
@@ -33,12 +33,6 @@ use PHPUnit\Framework\Attributes\Group;
  * `/fix-gift-logs/run`), under a different HTTP verb, or nested behind an admin
  * prefix still fails here.
  */
-#[Group('needs:Gifts')]
-#[Group('needs:Levels')]
-#[Group('needs:LuckyGifts')]
-#[Group('needs:Mall')]
-#[Group('needs:RoomBoom')]
-#[Group('needs:Vip')]
 class OneOffRepairRoutesPurgeTest extends RegressionTestCase
 {
     use \Modules\VoiceRooms\Tests\Support\RequiresFeatures;
@@ -98,7 +92,7 @@ class OneOffRepairRoutesPurgeTest extends RegressionTestCase
         'convert-is_gold',              // users.image_color_id backfill ending in dD("goold")
 
         // ---------------------------------------------------------------
-        // The endpoints that were not
+        // Phase 1, second pass (2026-09-02): the endpoints that were not
         // pinned to a date, so they read as "still useful". They are not.
         // ---------------------------------------------------------------
 
@@ -130,12 +124,12 @@ class OneOffRepairRoutesPurgeTest extends RegressionTestCase
 
         // Ran CleanupDuplicateOrdersJob->handle() inline in the web request
         // (DELETE from coin_game_users_archive + coin_balance increments). The job and its only
-        // dispatcher (CoinGameArchiveReportController::triggerCleanup) were deleted:
+        // dispatcher (CoinGameArchiveReportController::triggerCleanup) were deleted in #629:
         // nothing reached either. The URI stays here as the guard against the route coming back.
         'duplicate-cleanup',
 
         // Artisan::call wrapper around the Room Cup rewards command. Room Cup
-        // was deleted and Room Target replaced it; neither the
+        // was deleted (2026-09-06) and Room Target replaced it; neither the
         // route nor the command may come back.
         'run-roomcup-rewards',
 
@@ -156,7 +150,7 @@ class OneOffRepairRoutesPurgeTest extends RegressionTestCase
         // handover; the route only swept up after it.
         'delete_reward_target',
 
-        // Room Cup catch-up settlement. The feature was deleted;
+        // Room Cup catch-up settlement. The feature was deleted (2026-09-06);
         // Room Target distributes manually and has no scheduled settlement.
         'backfill-roomcup-weekly-rewards',
 

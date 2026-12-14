@@ -22,7 +22,7 @@ class MicHoursRaceTest extends TestCase
     {
         parent::setUp();
         if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->fail('needs real row locks (MySQL/MariaDB).');
+            $this->markTestSkipped('needs real row locks (MySQL/MariaDB).');
         }
     }
 

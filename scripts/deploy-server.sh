@@ -527,6 +527,10 @@ echo "=== modul mati (harus kosong) ==="
 docker exec "$C" php artisan module:list 2>/dev/null | grep -E "\[Disabled\]" | head -6 || true
 docker exec "$C" sh -c 'curl -s -o /dev/null -w "rooms-api %{http_code}\n" http://127.0.0.1:8000/api/rooms'
 
+# Modul Vip dari zip user mendaftarkan slug vipcenter yang sama dengan VipCenter, jadi registri fitur menolak
+# keduanya dan VIP mati. Vip dimatikan, VipCenter yang dipakai.
+docker exec "$C" php artisan module:disable Vip >/dev/null 2>&1 || true
+docker exec "$C" php artisan module:enable VipCenter >/dev/null 2>&1 || true
 # NYALAKAN ULANG SAKLAR: sync dan pemeriksaan tanda tangan sempat mematikan VipCenter. Dinyalakan paling akhir
 # supaya status yang tersimpan adalah status final.
 docker exec "$C" php artisan module:enable VipCenter >/dev/null 2>&1 || true

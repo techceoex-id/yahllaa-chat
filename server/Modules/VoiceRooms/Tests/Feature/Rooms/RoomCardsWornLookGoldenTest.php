@@ -13,14 +13,12 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\AppliesPanelBans;
 use Tests\TestCase;
-use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The frame of the mini-user card, the room-admins card and the search row comes from the worn_look_v2
+ * #1303 (B3 of the rooms): the frame of the mini-user card, the room-admins card and the search row comes from the worn_look_v2
  * payload part (one answer for every card), and the coloured name of a room user (18) is a VIP privilege read from the
  * PrivilegeReader. The frame values were pinned on the code that read the packs itself: they must not move.
  */
-#[Group('needs:Vip')]
 class RoomCardsWornLookGoldenTest extends TestCase
 {
     use \Modules\VoiceRooms\Tests\Support\RequiresFeatures;
@@ -34,7 +32,7 @@ class RoomCardsWornLookGoldenTest extends TestCase
         parent::setUp();
         $this->requireFeatures('Vip');
         if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->fail('needs the MySQL schema');
+            $this->markTestSkipped('needs the MySQL schema');
         }
     }
 
@@ -138,7 +136,7 @@ class RoomCardsWornLookGoldenTest extends TestCase
             ['user_id' => $user->id, 'type' => 18, 'target_id' => 987018, 'num' => 1, 'expire' => 0, 'is_used' => 0, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
-        // The coloured name is held through a running VIP; 'owned, not worn' is the same VIP with the user's switch off
+        // #1309 phase 3: the coloured name is held through a running VIP; 'owned, not worn' is the same VIP with the user's switch off
         $this->grantBehaviourByVip($worn->id, [18]);
         $this->grantBehaviourByVip($user->id, [18]);
         DB::table('user_privilege_switches')->insert(['user_id' => $user->id, 'type' => 18, 'is_on' => 0, 'created_at' => now(), 'updated_at' => now()]);

@@ -9,10 +9,9 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
-use PHPUnit\Framework\Attributes\Group;
 
 /**
- * /rooms and /live-rooms exist as the admin
+ * voice-room/meow-live-backend#456, step 4: /rooms and /live-rooms exist as the admin
  * panel's own controllers (RoomController 1280 lines, LiveStreamController 709) next to
  * the traits Region and Country already share (RoomsPortalTrait, LiveStreamsPortalTrait).
  * Before the admin copies move onto those traits this pins - against a fixture written
@@ -23,8 +22,6 @@ use PHPUnit\Framework\Attributes\Group;
  * store/update/destroy do to an own room, a room of another country, and (region) to a
  * read-only screen.
  */
-#[Group('needs:AdminPositions')]
-#[Group('needs:Vip')]
 class RoomScreensCharacterizationTest extends TestCase
 {
     use \Modules\VoiceRooms\Tests\Support\RequiresFeatures;
@@ -58,7 +55,7 @@ class RoomScreensCharacterizationTest extends TestCase
 
         Cache::flush();
 
-        // Other suites commit rooms of their own (QA-NEARBY-..., QA-ROOMBOOM-...) and a grid lists whatever the table holds:
+        // Other suites commit rooms of their own (QA-370-..., QA-ROOMBOOM-...) and a grid lists whatever the table holds:
         // page 1 of the admin grid held those rows in one run and not in the next. Inside this test's transaction the
         // table starts empty (the rollback gives the rows back).
         \Illuminate\Support\Facades\Schema::disableForeignKeyConstraints();
@@ -125,7 +122,7 @@ class RoomScreensCharacterizationTest extends TestCase
         foreach ([972004] as $roomId) {
             DB::table('bans_rooms')->insert(['room_id' => $roomId, 'duration' => 100, 'created_at' => now(), 'updated_at' => now()]);
         }
-        // the owner hides his room (privilege 16): held through a running VIP whose level carries it, a behaviour pack grants nothing any more
+        // the owner hides his room (privilege 16): held through a running VIP whose level carries it, a behaviour pack grants nothing since phase 3 of #1309
         $this->grantBehaviourByVip(971003, [16]);
         foreach ([[971001, 500], [971002, 30]] as [$owner, $price]) {
             DB::table('gift_logs')->insert(['id' => 976000 + $owner % 10, 'giftId' => 1, 'giftName' => 'QA', 'receiver_obtain' => 0, 'roomowner_id' => $owner, 'giftNum' => 1, 'giftPrice' => $price, 'sender_id' => 971101, 'receiver_id' => $owner, 'created_at' => now(), 'updated_at' => now()]);
@@ -353,7 +350,7 @@ class RoomScreensCharacterizationTest extends TestCase
 
     // ------------------------------------------------------------------------------------
     // What changed for region and country (and for the admin's live rooms) when the screens
-    // moved onto one set of traits. Each is asserted here on its own so the
+    // moved onto one set of traits (#456 step 4). Each is asserted here on its own so the
     // difference is a named decision, not just a changed fixture.
     // ------------------------------------------------------------------------------------
 

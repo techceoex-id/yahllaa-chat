@@ -15,16 +15,26 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Modules\Moment\Http\Controllers\MomentUserGiftsController;
 use Modules\Reals\Http\Controllers\RealsUserGiftsController;
-use PHPUnit\Framework\Attributes\Group;
 
 /**
  * A lucky gift is refused everywhere it cannot be drawn.
  *
- * The lucky engine needs a room, so a lucky id is sent on the lucky path only. The ordinary path refuses it in a room, on a moment and on a
- * reel, on the server and not only in the app.
+ * The room has refused type 6 on the normal gift path since the lucky engine
+ * was split out, and says why in GiftLogService::sendGift: this path credits
+ * receivers with normal-gift percentage semantics - no draw, no engine receiver
+ * cut - so a lucky id sent here pays receivers far more than the configured
+ * cut. Lucky goes through sendLuckyGiftV2 only, and that path needs a room.
  *
- * The same questions are asked of all three places. The room case is here on purpose: it is where the message comes from, so the refusals of
- * the moment and the reel are asserted to be the SAME string rather than a look-alike.
+ * A moment and a reel run the same normal path with the same credit semantics
+ * and have no room at all, and neither had the guard. What kept lucky ids off
+ * them was the app: supportsLuckyGifts => false in moment_gift_transport and
+ * reel_gift_transport. That is a client, and a client is not a guard - anybody
+ * can build the request by hand.
+ *
+ * These are the same questions asked of all three places. The room answers them
+ * today; the moment and the reel are what this pins. The room case is here on
+ * purpose: it is where the message comes from, so the two new refusals are
+ * asserted to be the SAME string rather than a look-alike.
  */
 class LuckyGiftIsRefusedOffTheRoomTest extends RegressionTestCase
 {
@@ -157,8 +167,10 @@ class LuckyGiftIsRefusedOffTheRoomTest extends RegressionTestCase
 
     // the moment
 
-    /** A moment refuses a lucky gift with the room's own message, and charges nothing. */
-    #[Group('needs:Moment')]
+    /**
+     * THE HOLE. A lucky id on a moment was accepted, charged and credited at
+     * normal-gift rates - the exact thing the room refuses and says why.
+     */
     public function test_a_moment_refuses_a_lucky_gift_with_the_same_message_the_room_uses(): void
     {
         $sender = $this->makeUser(['coin_balance' => 100000]);
@@ -196,7 +208,6 @@ class LuckyGiftIsRefusedOffTheRoomTest extends RegressionTestCase
      * The guard sits before payment, so it does not matter what the sender
      * claims to be paying with. A lucky gift sitting in the bag is refused too.
      */
-    #[Group('needs:Moment')]
     public function test_a_moment_refuses_a_lucky_gift_even_out_of_the_bag(): void
     {
         $sender = $this->makeUser(['coin_balance' => 100000]);
@@ -230,7 +241,6 @@ class LuckyGiftIsRefusedOffTheRoomTest extends RegressionTestCase
     }
 
     /** The guard is about type 6, not about moments. An ordinary gift still goes. */
-    #[Group('needs:Moment')]
     public function test_a_moment_still_accepts_an_ordinary_gift(): void
     {
         $this->mock(\Modules\Moment\Services\MomentNotifier::class)->shouldReceive('gift')->once();
@@ -254,7 +264,6 @@ class LuckyGiftIsRefusedOffTheRoomTest extends RegressionTestCase
     // the reel
 
     /** A reel is the same kind of place, so it refuses the same way. */
-    #[Group('needs:Reals')]
     public function test_a_reel_refuses_a_lucky_gift_with_the_same_message_the_room_uses(): void
     {
         $sender = $this->makeUser(['coin_balance' => 100000]);
@@ -289,7 +298,6 @@ class LuckyGiftIsRefusedOffTheRoomTest extends RegressionTestCase
     }
 
     /** Same mirror as the moment: the guard is about type 6, not about reels. */
-    #[Group('needs:Reals')]
     public function test_a_reel_still_accepts_an_ordinary_gift(): void
     {
         $this->mock(\Modules\Reals\Services\ReelNotifier::class)->shouldReceive('gift')->once();

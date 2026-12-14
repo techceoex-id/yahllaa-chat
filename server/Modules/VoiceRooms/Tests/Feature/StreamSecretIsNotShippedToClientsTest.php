@@ -5,8 +5,16 @@ namespace Modules\VoiceRooms\Tests\Feature;
 use Tests\TestCase;
 
 /**
- * The engine server secret must never leave this backend: no settings payload an app receives carries it. The kits need the app key, not the
- * secret.
+ * The engine server secret must never leave this backend.
+ *
+ * `utd_stream_server_secret` is what UtdStreamTrait::streamRequest sends as
+ * X-App-Secret. Whoever holds it can mint tokens, kick, ban, manage rooms and
+ * spend the account's quota while presenting as us. It used to be included in
+ * the public settings payload as `utd_stream_app_secret`, which every logged-in
+ * user of every install receives.
+ *
+ * The kits need the app key, not the secret; the app only ever read the secret
+ * as a fallback for a missing key.
  */
 class StreamSecretIsNotShippedToClientsTest extends TestCase
 {

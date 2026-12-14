@@ -18,7 +18,7 @@ use Modules\VoiceRooms\Support\MovedClasses;
 
 /**
  * The voice rooms' own side of the platform: what the room code needs wired, and what its panel screens may run through the
- * panel's shared executors, is declared here and not in the base. The add-ons (Music, Emoji, Room Boom)
+ * panel's shared executors, is declared here and not in the base (#1235). The add-ons (Music, Emoji, Room Boom, Charizma)
  * register their own entries from their own providers under the same 'rooms' slug.
  */
 class VoiceRoomsServiceProvider extends ServiceProvider
@@ -38,8 +38,6 @@ class VoiceRoomsServiceProvider extends ServiceProvider
             }
         }
         $this->app->bind(RoomRepoInterface::class, RoomRepo::class);
-        // the charisma is a setting of the rooms: its Redis connection and the middleware of its levels routes (none while the old add-on module answers)
-        \Modules\VoiceRooms\Charisma\CharismaRegistrar::register($this->app);
         // the box in a room and the PK of the live stream: none until the lucky-box / live-PK add-ons bind the real ones (bindIf: the add-on wins whatever the boot order)
         $this->app->bindIf(\Modules\VoiceRooms\Contracts\RoomBoxPresence::class, \Modules\VoiceRooms\Support\NullPorts\NullRoomBoxPresence::class);
         $this->app->bindIf(\Modules\VoiceRooms\Contracts\StreamPkBattles::class, \Modules\VoiceRooms\Support\NullPorts\NullStreamPkBattles::class);
@@ -47,8 +45,6 @@ class VoiceRoomsServiceProvider extends ServiceProvider
         $this->app->bindIf(\Modules\VoiceRooms\Contracts\RoomBackgroundSource::class, \Modules\VoiceRooms\Services\NullRoomBackgroundSource::class);
         // the seat a room wears: none until the feature that sells seats binds the real source (bindIf: it wins whatever the boot order)
         $this->app->bindIf(\Modules\VoiceRooms\Contracts\RoomSeatSource::class, \Modules\VoiceRooms\Services\NullRoomSeatSource::class);
-        // who sits on which seat: from the real-time kit, the rooms' column only when the engine cannot answer (the room-PK add-on asks this port)
-        $this->app->bind(\Modules\VoiceRooms\Contracts\RoomSeats::class, \Modules\VoiceRooms\Services\KitRoomSeats::class);
         // the PK running in a room: none until the room-PK add-on binds the real one
         $this->app->bindIf(\Modules\VoiceRooms\Contracts\RoomPks::class, \Modules\VoiceRooms\Services\NullRoomPks::class);
         // the engine's secrets are the rooms': a blank write never wipes them and a generic settings writer never writes them
@@ -87,10 +83,6 @@ class VoiceRoomsServiceProvider extends ServiceProvider
         \App\Support\StripPlaces::announce('rooms_list', 'voice_rooms', 'Rooms list', country: true);
         // the price of a paid room is taken under the feature's own ledger type (wallet 1.14: slots.wallet_charge_types)
         \App\Admin\Support\PanelSlots::register('wallet.charge_reason', 'create-room', 'voice_rooms', ['type' => 'create_room', 'title' => 'wallet_reason_create_room', 'sub_type' => 'rooms', 'item_name' => 'rooms']);
-        // the room level rewards are the rooms' (the levels dropped them that day): a room reaching a level pays its owner the
-        // rewards of the room interval that covers it, once; the coins under the rooms' own credit type (slots.wallet_credit_types)
-        \App\Admin\Support\PanelSlots::register('wallet.credit_reason', \Modules\VoiceRooms\Jobs\PayRoomLevelRewards::COIN_REASON, 'voice_rooms', ['type' => 'room_level', 'title' => 'wallet_reason_room_level', 'sub_type' => 'rooms', 'item_name' => 'rooms']);
-        \Illuminate\Support\Facades\Event::listen('rooms.level_up', [\Modules\VoiceRooms\Listeners\PayRoomLevelReward::class, 'handle']);
         if (\Nwidart\Modules\Facades\Module::has('LuckyBox') && \Nwidart\Modules\Facades\Module::isEnabled('LuckyBox')) {
             \Modules\VoiceRooms\Services\RoomBoxVenues::register();
             \Modules\VoiceRooms\Entities\Room::resolveRelationUsing('boxUse', fn (\Illuminate\Database\Eloquent\Model $room) => $room->hasMany(\Modules\LuckyBox\Entities\BoxUse::class, 'venue_id'));
@@ -174,10 +166,6 @@ class VoiceRoomsServiceProvider extends ServiceProvider
         }
         \Modules\VoiceRooms\Support\UserRoomRelations::register();
         self::registerHandleActions();
-        // the charisma (a setting of the rooms): its routes, its listener, its panel card and its app-check flag
-        \Modules\VoiceRooms\Charisma\CharismaRegistrar::boot($this->app);
-        // the paid special message (a part of the rooms): its route, its price and its word-filter field
-        \Modules\VoiceRooms\SpecialMessage\SpecialMessageRegistrar::boot($this->app);
         self::registerFeatureCalls();
         self::registerGiftRelations();
         \Modules\VoiceRooms\Gifts\RoomGifts::register();
@@ -190,7 +178,7 @@ class VoiceRoomsServiceProvider extends ServiceProvider
         self::registerHostingRelations();
         // the rooms' own clock: only a server that runs the voice rooms schedules it (the base's Kernel names none of it)
         $this->callAfterResolving(\Illuminate\Console\Scheduling\Schedule::class, fn (\Illuminate\Console\Scheduling\Schedule $schedule) => self::registerSchedule($schedule));
-        // the cold-start check's room parts: the mode catalogue (name, card image, per-mode mic images; active_mode is derived from it) and the paid room-background upload ("X coins / Y days"; enabled false hides the "+" tile)
+        // the cold-start check's room parts: the mode catalogue (name, card image, per-mode mic images; active_mode is derived from it) and #765 the paid room-background upload ("X coins / Y days"; enabled false hides the "+" tile)
         // the engine's public side for the app (the app id, the app key and the engine host; never the secrets): the flat keys the older apps read,
         // and the same three under `voice_rooms`
         $engine = static fn (): array => [
@@ -303,7 +291,7 @@ class VoiceRoomsServiceProvider extends ServiceProvider
         $schedule->command('rooms:sync-occupancy')
             ->everyThirtySeconds()
             // 2-minute mutex expiry: the default (24h) let ONE hung run (UTD Stream ListRooms stall) block every later run;
-            // stale "live" rooms then accumulated for hours.
+            // stale "live" rooms then accumulated for hours (125 found on 2026-06-11).
             ->withoutOverlapping(2)
             ->appendOutputTo(storage_path('logs/rooms-sync-occupancy.log'))
             ->runInBackground();
@@ -459,23 +447,17 @@ class VoiceRoomsServiceProvider extends ServiceProvider
         }
     }
 
-    /** @param bool|null $ledger whether the gifts feature (its GiftLog) is installed; null asks the class */
-    public static function registerGiftRelations(?bool $ledger = null): void
+    public static function registerGiftRelations(): void
     {
-        $ledger ??= class_exists(\Modules\Gifts\Entities\GiftLog::class);
-
         \App\Support\ModelExtensions::relation('gift_log', 'room', fn ($log) => $log->belongsTo(Room::class, 'room_id'));
         \App\Support\ModelExtensions::relation('gift_log', 'roomOwner', fn ($log) => $log->belongsTo(\App\Models\User::class, 'roomowner_id'));
         // the relations of a room that are the ledger's
-        // only while the gifts feature is installed: without its GiftLog class a query that asked for them would die
-        if ($ledger) {
-            \App\Support\ModelExtensions::relation('room', 'gifts', fn ($room) => $room->hasMany(\Modules\Gifts\Entities\GiftLog::class, 'roomowner_id', 'uid'));
-            \App\Support\ModelExtensions::relation('room', 'topUserGift', fn ($room) => $room->hasOne(\Modules\Gifts\Entities\GiftLog::class, 'roomowner_id', 'id')
-                ->selectRaw('SUM(giftPrice) as exp, sender_id, roomowner_id')
-                ->whereHas('sender')
-                ->groupBy('sender_id', 'roomowner_id')
-                ->orderByDesc('exp'));
-        }
+        \App\Support\ModelExtensions::relation('room', 'gifts', fn ($room) => $room->hasMany(\Modules\Gifts\Entities\GiftLog::class, 'roomowner_id', 'uid'));
+        \App\Support\ModelExtensions::relation('room', 'topUserGift', fn ($room) => $room->hasOne(\Modules\Gifts\Entities\GiftLog::class, 'roomowner_id', 'id')
+            ->selectRaw('SUM(giftPrice) as exp, sender_id, roomowner_id')
+            ->whereHas('sender')
+            ->groupBy('sender_id', 'roomowner_id')
+            ->orderByDesc('exp'));
 
         // the rooms tab of the Gift Summary page (the page draws no room of its own): the gifts feature registers it, asking for this definition
         \App\Support\FeatureCalls::register('rooms.gift_summary_tab', 'rooms', fn (): array => [
@@ -485,7 +467,7 @@ class VoiceRoomsServiceProvider extends ServiceProvider
                 $query->select('room_id', \Illuminate\Support\Facades\DB::raw('SUM(giftPrice) as total'))
                     ->whereNotNull('room_id')
                     ->whereHas('room', function ($q) {})
-                    // Only what the card shows. Loading the whole row also loaded the
+                    // #442: only what the card shows. Loading the whole row also loaded the
                     // `room_visitor` column, whose accessor (Room::getRoomVisitorAttribute) loads
                     // the room's visitors - one extra query per room when the grid builds its rows.
                     ->with('room:id,room_name,room_cover')
@@ -602,7 +584,6 @@ class VoiceRoomsServiceProvider extends ServiceProvider
                 RoomCategory::class => 'categories',
                 RoomTarget::class => 'room-target',
                 \Modules\VoiceRooms\Entities\RoomReport::class => 'room-reports',
-                ...\Modules\VoiceRooms\Charisma\CharismaRegistrar::deletePermissions(),
             ],
         ]);
     }
@@ -621,7 +602,6 @@ class VoiceRoomsServiceProvider extends ServiceProvider
         \App\Support\FeatureRegistrations::settingDefault('voice_rooms', 'audio_room', '1');
         \App\Support\FeatureRegistrations::writeGate('voice_rooms', 'rooms', ['Room', ['create'], ['admin', 'country', 'region']]);
         \App\Support\FeatureRegistrations::settingDefault('voice_rooms', 'show_welcom_enmation', 'on');
-        \Modules\VoiceRooms\Charisma\CharismaRegistrar::settingDefaults();
         // the room keys of the app-check answer (same names and values the base used to put in it)
         \App\Support\VersionPayload::register('zego_feature', 'voice_rooms', fn (): bool => (bool) (\App\Services\SettingsService::getSettingValue('zego_feature') ?? true));
         \App\Support\VersionPayload::register('is_share_with_friends', 'voice_rooms', fn (): bool => (bool) (\App\Services\SettingsService::getSettingValue('share_room_with_friends') ?? true));
@@ -632,7 +612,7 @@ class VoiceRoomsServiceProvider extends ServiceProvider
             return ['open' => $images['open_mic_image'] ?? '', 'close' => $images['close_mic_image'] ?? ''];
         });
         // the default background of the rooms in the app-check: the app draws it behind a room that has none of its own (the app listens for this key).
-        // The rooms own the key, also on a server that still holds the room backgrounds add-on from before it moved here (older than
+        // The rooms own the key (owner decision 12-02), also on a server that still holds the room backgrounds add-on from before it moved here (older than
         // 1.3.21, installed, open or closed): that add-on registered it first, and taking it over after every provider has booted is what keeps the answer
         // coming from the rooms whatever the order and the add-on's switch (an older add-on that is closed would make the key unanswered).
         app()->booted(static function (): void {
@@ -650,7 +630,7 @@ class VoiceRoomsServiceProvider extends ServiceProvider
                 \Illuminate\Support\Facades\Log::warning('voice_rooms: ' . $taken->getMessage() . ' (the base has no VersionPayload::takeOver; update room_backgrounds to 1.3.21 or later together with voice_rooms)');
             }
         });
-        // the app-check flag of the room PK switch (room PK and stream PK are two independent switches)
+        // the app-check flag of the room PK switch (#298: room PK and stream PK are two independent switches)
         \App\Support\VersionPayload::register('is_pk_room_active', 'voice_rooms', fn (): bool => (bool) \App\Services\AppFeatureService::isEnable('pk_room'));
         \App\Support\VersionPayload::register('audio_room_enabled', 'voice_rooms', fn (): array => ['enable' => (bool) (\App\Services\SettingsService::getSettingValue('audio_room') ?? true), 'metadata' => ['default_screen' => \App\Services\SettingsService::getSettingValue('default_screen') ?? 'audio_room']]);
         \Modules\VoiceRooms\Support\RoomBans::register();
