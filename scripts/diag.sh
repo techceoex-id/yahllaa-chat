@@ -187,6 +187,15 @@ echo "DIAG_LUCKY_SELESAI"
 echo "DIAG_KHASBCK_SELESAI"
 
 echo "=== PULIH ROOM ==="
-docker exec -w "$D" "$PHPCT" sh -lc 'f=/app/Modules/VoiceRooms/signature.json; echo "--- kunci signature ---"; head -c 400 $f; echo; echo "--- sign.local? ---"; ls -l /app/Modules/VoiceRooms/signature*.json 2>/dev/null'
-docker exec -w "$D" "$PHPCT" sh -lc 'echo "--- status modul ---"; cat /app/modules_statuses.json 2>/dev/null | head -c 400'
+docker exec -w "$D" "$PHPCT" sh -lc "echo 'PD9waHAKJGYgPSAnL2FwcC9Nb2R1bGVzL1ZvaWNlUm9vbXMvUmVzb3VyY2VzL2xhbmcvZW4vYXBpLnBocCc7CiRhID0gaW5jbHVkZSAkZjsKaWYgKCFpc19hcnJheSgkYSkpIHsgJGEgPSBbXTsgfQokbmV3ID0gWwogICdiYW5fZXhwaXJlZCcgPT4gJ1lvdXIgYmFuIGhhcyBleHBpcmVkJywKICAnYmxvY2snID0+ICdCbG9jaycsCiAgJ2NoYXJpc21hX21pc3Npbmdfb3duZXJfaWQnID0+ICdUaGUgb3duZXIgaWQgaXMgbWlzc2luZycsCiAgJ2NoYXJpc21hX3Jvb21fbm90X2ZvdW5kJyA9PiAnUm9vbSBub3QgZm91bmQnLAogICdjaGFyaXNtYV95b3VfZG9udF9oYXZlX3Blcm1pc3Npb24nID0+ICdZb3UgZG8gbm90IGhhdmUgcGVybWlzc2lvbicsCiAgJ2ZyZWV6X2NoYXJnZScgPT4gJ0ZyZWV6ZSBjaGFyZ2UnLAogICdqb2luZWQnID0+ICdKb2luZWQnLAogICdraWNrZWQnID0+ICdLaWNrZWQnLAogICdwZXJtYW5lbnQnID0+ICdQZXJtYW5lbnQnLAogICdyb29tX2xldmVsJyA9PiAnUm9vbSBsZXZlbCcsCiAgJ3VwZGF0ZWRfc3VjY2Vzc2Z1bGx5JyA9PiAnVXBkYXRlZCBzdWNjZXNzZnVsbHknLAogICd5b3UnID0+ICdZb3UnLApdOwpmb3JlYWNoICgkbmV3IGFzICRrID0+ICR2KSB7IGlmICghaXNzZXQoJGFbJGtdKSkgeyAkYVska10gPSAkdjsgfSB9CmZpbGVfcHV0X2NvbnRlbnRzKCRmLCAiPD9waHBcblxuZGVjbGFyZShzdHJpY3RfdHlwZXM9MSk7XG5cbnJldHVybiAiIC4gdmFyX2V4cG9ydCgkYSwgdHJ1ZSkgLiAiO1xuIik7CmVjaG8gImt1bmNpLWVuLWRpdGFtYmFoPSIgLiBjb3VudCgkbmV3KSAuICJcbiI7Cg==' | base64 -d > /tmp/merge_en.php"
+docker exec -w "$D" "$PHPCT" php /tmp/merge_en.php
+docker exec -w "$D" -e FEATURE_LOCAL_SIGNING_KEY=/var/local/keys/local-signing.key "$PHPCT" php artisan feature:catalogue voice_rooms --sign-local --no-interaction < /dev/null 2>&1 | tail -5
+docker exec -w "$D" "$PHPCT" php artisan module:enable VoiceRooms --no-interaction < /dev/null 2>&1 | tail -1
+docker exec -w "$D" "$PHPCT" php artisan module:enable Emoji --no-interaction < /dev/null 2>&1 | tail -1
+docker exec -w "$D" "$PHPCT" php artisan module:enable Music --no-interaction < /dev/null 2>&1 | tail -1
+docker exec -w "$D" "$PHPCT" php artisan optimize:clear --no-interaction < /dev/null >/dev/null 2>&1 || true
+docker exec -w "$D" "$PHPCT" php artisan feature:cache --no-interaction < /dev/null >/dev/null 2>&1 || true
+docker exec -w "$D" "$PHPCT" php artisan octane:reload < /dev/null >/dev/null 2>&1 || true
+docker exec -w "$D" "$PHPCT" php artisan module:list 2>/dev/null | grep -iE "VoiceRooms|LuckyCashback|SpecialId|Emoji|Music" | head -6
+docker exec -w "$D" "$PHPCT" sh -lc 'curl -s -m 10 -o /dev/null -w "rooms-dalam %{http_code}\n" http://127.0.0.1:8000/api/rooms'
 echo "DIAG_PULIH_ROOM_SELESAI"
