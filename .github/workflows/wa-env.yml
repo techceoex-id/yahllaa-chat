@@ -1,0 +1,29 @@
+name: WA Env
+on:
+  workflow_dispatch:
+    inputs:
+      wa_env_url:
+        description: "URL sementara berisi nilai WHATSAPP_*"
+        required: true
+jobs:
+  setenv:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tulis env WhatsApp
+        env:
+          UNDUH_HOST: ${{ secrets.UNDUH_HOST }}
+          UNDUH_KEY: ${{ secrets.UNDUH_KEY }}
+          UNDUH_PORT: ${{ secrets.UNDUH_PORT }}
+          UNDUH_USER: ${{ secrets.UNDUH_USER }}
+          WA_ENV_URL: ${{ inputs.wa_env_url }}
+        run: |
+          set -e
+          if [ -z "$UNDUH_HOST" ] || [ -z "$UNDUH_KEY" ]; then echo "Secret UNDUH_* belum diisi"; exit 1; fi
+          port="${UNDUH_PORT:-22}"; user="${UNDUH_USER:-root}"
+          mkdir -p ~/.ssh
+          printf '%s\n' "$UNDUH_KEY" > ~/.ssh/unduh
+          chmod 600 ~/.ssh/unduh
+          ssh-keyscan -p "$port" -H "$UNDUH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          scp -q -i ~/.ssh/unduh -P "$port" scripts/wa-env.sh "$user@$UNDUH_HOST:/tmp/wa-env.sh"
+          ssh -i ~/.ssh/unduh -p "$port" "$user@$UNDUH_HOST" "WA_ENV_URL='$WA_ENV_URL' bash /tmp/wa-env.sh"
