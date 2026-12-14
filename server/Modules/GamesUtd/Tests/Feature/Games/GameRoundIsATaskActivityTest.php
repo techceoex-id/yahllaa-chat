@@ -13,9 +13,8 @@ use Modules\GamesUtd\Http\Middleware\VerifyLeaderCCMiddleWare;
 use Tests\TestCase;
 
 /**
- * Daily tasks know no rooms: a game round played is one more activity kind (`games.match_played`) that the games feature declares and raises
- * from the provider's settle call, so a task "play N rounds" counts without any room. One round = one bet = one activity, a replay of the same
- * order counts nothing more, and a win payout is not a round.
+ * A round played is an activity kind (`games.match_played`) that the games declare and raise from the provider's
+ * settle call, so a daily task can count rounds. One bet = one round; a replay and a win count nothing more.
  */
 class GameRoundIsATaskActivityTest extends TestCase
 {

@@ -14,16 +14,11 @@ use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 /**
- * The provider's wallet callbacks are server-to-server: no logged-in user, so the
- * 'api' group's throttle:api (90 a minute, keyed by IP) counted every player of
- * every client as ONE caller, the provider's IP. Past 90 callbacks a minute the
- * whole platform got 429 "Please wait a moment before sending more gifts", and a
- * refused change-balance is a bet the player's app never gets to settle.
- * The signature (verify.game.signature) is the real gate; there is NO ceiling
- * (owner decision 11-01), and these tests fail if one is put back.
+ * The provider's wallet callbacks come from one address for every player, so a limit per address would answer 429 to
+ * the whole platform and leave bets unsettled. The gate is the signature (verify.game.signature) and there is no rate
+ * limit: these tests fail if one is added.
  *
- * Not DatabaseTransactions (same reason as LeaderCcOrderIdempotencyTest): rows
- * are removed in tearDown.
+ * Not DatabaseTransactions: rows are removed in tearDown.
  */
 class LeaderCcCallbackThrottleTest extends TestCase
 {
@@ -124,10 +119,8 @@ class LeaderCcCallbackThrottleTest extends TestCase
     {
         $u = $this->player(1000);
 
-        // 40 + 40 + 40 = 120 callbacks inside one minute, from one IP, across the three endpoints and
-        // both mounts. throttle:api (90) answered 429 from the 91st. Zero-coin amounts: they answer
-        // success before touching the wallet, and (unlike a real credit, which clears caches) leave the
-        // limiter's counter alone, so the count below is the real one.
+        // 120 callbacks inside one minute, from one address, across the three endpoints and both mounts. Zero-coin
+        // amounts answer before the wallet and leave the limiter's counter alone, so the count below is the real one.
         $statuses = [];
         for ($i = 0; $i < 40; $i++) {
             $statuses[] = $this->userInfo($u, $i % 2 ? '' : 'api/')->getStatusCode();
@@ -164,7 +157,7 @@ class LeaderCcCallbackThrottleTest extends TestCase
     {
         $u = $this->player(1000);
 
-        // Fill the per-IP bucket far past any old ceiling (90 and 6000): the callbacks must still go through.
+        // The bucket of the address is filled far past any limit: the callbacks must still go through.
         for ($i = 0; $i < 6100; $i++) {
             RateLimiter::hit($this->ipKey(), 60);
         }

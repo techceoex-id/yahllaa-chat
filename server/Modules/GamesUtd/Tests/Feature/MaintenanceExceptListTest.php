@@ -6,7 +6,8 @@ use Illuminate\Contracts\Foundation\MaintenanceMode;
 use Tests\TestCase;
 
 /**
- * The game provider's callbacks stay behind the 503. DECIDED NOT TO EXEMPT: the provider retries on any answer except 4005, so a 503 is safe, and these handlers' only idempotency guard is Cache::has("order_{orderId}") written after the commit with a 30 minute TTL (no unique index on coin_game_users.order_id): a duplicate delivered while the window is open could credit twice.
+ * The game provider's callbacks stay behind the 503 of maintenance mode: the provider retries on any answer except
+ * 4005, so nothing is lost.
  *
  * @group deploy
  */
@@ -45,7 +46,8 @@ class MaintenanceExceptListTest extends TestCase
         }
 
         foreach (self::EXEMPT as $uri) {
-            // the maintenance page carries Retry-After (the fake driver says 60); a handler of its own may answer 503 too, which is not the maintenance page; an api answer of the maintenance page loses that header in the exception handler, so it is told by its code too
+            // The maintenance page is told by its Retry-After header, or by its code where the exception handler
+            // drops that header; a handler of its own may answer 503 too.
             $response = $this->postJson($uri);
             $this->assertFalse($response->headers->has('Retry-After') || ($response->getStatusCode() === 503 && $response->json('code') === 'common.unavailable'), "{$uri} was answered by the maintenance page; its provider would see a 503 (got {$response->getStatusCode()})");
         }

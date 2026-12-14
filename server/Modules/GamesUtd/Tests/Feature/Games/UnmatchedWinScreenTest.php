@@ -9,7 +9,10 @@ use Illuminate\Support\Facades\DB;
 use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
 
-/** Games > Wins with no matching bet: only the unmatched lines, filters, the over-the-limit ones first, one read per page, the permission gate. */
+/**
+ * Games > Wins with no matching bet: only the unmatched lines, the filters, the over-the-limit ones first, one read
+ * per page, and the permission.
+ */
 final class UnmatchedWinScreenTest extends TestCase
 {
     use DatabaseTransactions;

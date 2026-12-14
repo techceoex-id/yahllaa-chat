@@ -5,19 +5,10 @@ namespace Modules\GamesUtd\Services;
 use Modules\GamesUtd\Entities\GameProviderSetting;
 use Illuminate\Support\Facades\Cache;
 
-/**
- * Extracted from App\Helpers\Common.
- * Moved verbatim.
- */
+/** Reads and saves the settings of a games provider. */
 class GameProviderSettingService
 {
-    /**
-     * Long-lived: provider creds change only on an admin panel save, which is
-     * the moment the cache is invalidated (GameProviderSetting observer +
-     * explicit forget in GameProviderSettingController::save). No time-based TTL,
-     * so no staleness window and no per-read cache miss under high concurrency.
-     * The cached model still carries Phase 1's in-request decrypt memoization.
-     */
+    /** Cached with no expiry: the row changes only on a panel save, and the observer clears the cache then. */
     public static function getByCode($code)
     {
         return Cache::rememberForever(
@@ -29,9 +20,8 @@ class GameProviderSettingService
     }
 
     /**
-     * Validate and persist one provider row from the panel form (the games screen and the app-settings fallback both post
-     * the same fields), then refresh its cache. Returns the saved row, or the redirect carrying the validation error.
-     * Callers keep their own permission check and their own redirect.
+     * Validates and saves one provider row from the panel form, then refreshes its cache. Returns the saved row, or
+     * the redirect with the validation error. Callers check their own permission.
      *
      * @return GameProviderSetting|\Illuminate\Http\RedirectResponse
      */
@@ -50,14 +40,9 @@ class GameProviderSettingService
             'is_active'     => $request->active,
         ];
 
-        // ── Schema-adaptive persistence ─────────────────────────────────────
-        // Legacy DBs still carry the generic key/value shape of this table
-        // (`provider`,`key`,`type` NOT NULL, no default) and may lack the newer
-        // base_url/callback_url/extra_settings columns. A create() there throws
-        // "Field 'provider' doesn't have a default value" and silently blocks
-        // activation for any provider without an existing row. Drop absent
-        // columns and satisfy legacy NOT NULL columns on INSERT so activation
-        // works on ANY schema with no migration required.
+        // An older database may miss some columns of this table, or hold extra NOT NULL ones (`provider`, `key`,
+        // `type`). Missing columns are dropped from the write and the extra ones are filled on INSERT, so a save
+        // works on both.
         $table  = (new GameProviderSetting)->getTable();
         $hasCol = fn (string $c) => \App\Support\SchemaProbe::hasColumn($table, $c);
 
@@ -83,6 +68,11 @@ class GameProviderSettingService
             ['provider_code' => $request->provider_code],
             $attributes
         );
+
+        // The first studio gets its number the first time it is switched on.
+        if ($request->provider_code === \Modules\GamesUtd\Support\Studios\LeaderCcStudio::CODE && $gameSetting->is_active) {
+            \Modules\GamesUtd\Support\Studios\StudioNumbers::activate($request->provider_code);
+        }
 
         Cache::forget('game_provider_' . $request->provider_code);
         Cache::put('game_provider_' . $request->provider_code, $gameSetting, now()->addHours(2));

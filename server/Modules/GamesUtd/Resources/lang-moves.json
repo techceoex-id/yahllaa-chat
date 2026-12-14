@@ -1,0 +1,11 @@
+{
+    "api": [
+        "coin_game_decrease",
+        "coin_game_increase",
+        "coin_game_none"
+    ],
+    "dashboard": [
+        "confirm_enable_can_play",
+        "confirm_disable_can_play"
+    ]
+}

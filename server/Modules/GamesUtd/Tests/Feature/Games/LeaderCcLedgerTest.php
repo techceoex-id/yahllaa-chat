@@ -12,9 +12,9 @@ use Modules\GamesUtd\Support\ProviderFields;
 use Tests\TestCase;
 
 /**
- * The provider's bet and win move coins through the wallet (CoinDebit / CoinCredit), so the coin ledger (f_wallet__coin_ledger) holds exactly one
- * line per movement, written in the same transaction as the balance and the order claim: a replay writes none, a failure after the debit takes
- * everything back (balance, ledger line, history line, claim). Not DatabaseTransactions: the failure tests must see a real rollback.
+ * Each bet and win leaves exactly one line in the coin ledger (f_wallet__coin_ledger), in the same transaction as the
+ * balance and the order claim: a replay writes none, and a failure takes everything back. Not DatabaseTransactions,
+ * because the failure tests need a real rollback.
  */
 class LeaderCcLedgerTest extends TestCase
 {
@@ -94,7 +94,7 @@ class LeaderCcLedgerTest extends TestCase
         return DB::table('user_coin_logs')->where('user_id', $u->id)->where('type', 'coin_game')->count();
     }
 
-    /** the history line of coin_game: the amount and the balance it started from */
+    /** The history line of coin_game: the amount and the balance it started from. */
     private function logRow(User $u): object
     {
         return DB::table('user_coin_logs')->where('user_id', $u->id)->where('type', 'coin_game')->first(['amount', 'amount_before']);

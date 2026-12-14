@@ -13,8 +13,8 @@ use Modules\GamesUtd\Http\Middleware\VerifyLeaderCCMiddleWare;
 use Tests\TestCase;
 
 /**
- * The provider side (API-INVENTORY.md): get-user-info on both mounts, the signature and token gates, and the unknown-path answer of the bare mount.
- * change-balance and make-up-orders are covered request by request in LeaderCcOrderIdempotencyTest.
+ * The provider side (API-INVENTORY.md): get-user-info on both mounts, the signature and token gates, and the
+ * unknown-path answer of the bare mount. The other two calls are covered in LeaderCcOrderIdempotencyTest.
  */
 final class LeaderCcProviderApiTest extends TestCase
 {
@@ -54,6 +54,17 @@ final class LeaderCcProviderApiTest extends TestCase
                 ->assertJsonPath('data.coin', 777)
                 ->assertJsonStructure(['data' => ['avatar', 'vipLevel', 'water']]);
         }
+    }
+
+    /** vip is optional: a player with no VIP gets level 0, and the answer is the same where vip is not installed. */
+    public function test_get_user_info_answers_vip_level_0_for_a_player_without_vip_whether_or_not_vip_is_installed(): void
+    {
+        $u = User::factory()->create(['name' => 'no-vip-player']);
+
+        $this->postJson('/api/leader-cc-game/get-user-info', $this->params($u, null, 'qa-no-vip-token'))->assertOk()
+            ->assertJsonPath('errorCode', 0)
+            ->assertJsonPath('data.uid', $u->id)
+            ->assertJsonPath('data.vipLevel', 0);
     }
 
     public function test_a_wrong_signature_a_missing_parameter_and_a_foreign_token_are_refused(): void

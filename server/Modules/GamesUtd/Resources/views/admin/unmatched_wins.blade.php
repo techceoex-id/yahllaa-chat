@@ -1,4 +1,4 @@
-{{-- Games > Wins with no matching bet (the kit): browse-only, the ones over the Games Settings limit first, then newest first, 30 to a page. --}}
+{{-- Games > Wins with no matching bet: the ones over the limit first, then newest first, 30 to a page. --}}
 @php
     $typeName = fn ($t) => isset($rewardTypes[$t]) ? __($rewardTypes[$t]) . ' (' . $t . ')' : __('Reward type') . ' ' . $t;
     $overBadge = new \Illuminate\Support\HtmlString(\Illuminate\Support\Facades\Blade::render('<x-panel.badge tone="danger">{{ __("Over the limit") }}</x-panel.badge>'));

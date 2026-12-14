@@ -13,6 +13,21 @@ docker inspect "$C" >/dev/null 2>&1 || fail "container $C tidak ada" 10
 # Ambang banner khasbck: pecahan x3/x5 juga harus memunculkan banner (sebelumnya min multiplier 10, jadi hampir tidak pernah tampil).
 docker exec "$C" sh -lc 'cd /app && php artisan tinker --execute="settings()->set(\"lucky_cashback_banner_min_multiplier\", 3); settings()->set(\"lucky_cashback_banner_min_win\", 0); echo \"banner_min_mult=\" . settings()->get(\"lucky_cashback_banner_min_multiplier\") . \" banner_min_win=\" . settings()->get(\"lucky_cashback_banner_min_win\");"' 2>&1 | tail -2 || echo "PERINGATAN: set ambang banner gagal"
 
+# UTD Games 2.3.1: modul diganti utuh dari repo (folder lama disimpan sebagai .old), migrasi dijalankan, baris panel
+# yang baru ditanam, registri fitur dibekukan lagi, lalu octane disegarkan.
+if [ -f /tmp/gamesutd.tgz ]; then
+  docker cp /tmp/gamesutd.tgz "$C:/tmp/gamesutd.tgz" || echo "PERINGATAN: arsip GamesUtd tidak tersalin"
+  docker exec "$C" sh -c 'rm -rf /tmp/gamesutd-x && mkdir -p /tmp/gamesutd-x && tar xzf /tmp/gamesutd.tgz -C /tmp/gamesutd-x && rm -rf /app/Modules/GamesUtd.new && cp -a /tmp/gamesutd-x/GamesUtd /app/Modules/GamesUtd.new && rm -rf /app/Modules/GamesUtd.old && mv /app/Modules/GamesUtd /app/Modules/GamesUtd.old && mv /app/Modules/GamesUtd.new /app/Modules/GamesUtd && echo modul-gamesutd-diganti' || echo "PERINGATAN: ganti GamesUtd gagal"
+  docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
+  docker exec "$C" php artisan migrate --force 2>&1 | tail -8 || echo "PERINGATAN: migrate GamesUtd gagal"
+  docker exec "$C" php artisan feature:upgrade games_utd 2>&1 | tail -8 || echo "PERINGATAN: feature:upgrade games_utd gagal"
+  docker exec "$C" php artisan feature:cache >/dev/null 2>&1 || true
+  docker exec "$C" php artisan module:list 2>/dev/null | grep -iE "games" | head -3
+  docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
+  docker exec "$C" sh -c 'curl -s -o /dev/null -w "games-catalogue %{http_code}\n" http://127.0.0.1:8000/api/v2/catalogue' || true
+  docker exec "$C" php artisan tinker --execute="echo \"games_utd=\".json_encode(\\App\\Services\\AppFeatureService::isEnable(\"games_utd\"));" 2>&1 | tail -2 || true
+fi
+
 # Modul ID Khusus (modul sendiri, tanpa tanda tangan katalog): dipasang utuh dari repo lalu diaktifkan.
 if [ -f /tmp/specialid.tgz ]; then
   docker cp /tmp/specialid.tgz "$C:/tmp/specialid.tgz" || echo "PERINGATAN: arsip SpecialId tidak tersalin"

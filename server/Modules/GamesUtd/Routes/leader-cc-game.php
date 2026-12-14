@@ -3,24 +3,14 @@
 use Modules\GamesUtd\Http\Controllers\LeaderCCgameController;
 
 /**
- * The three provider-to-server wallet callbacks for individual
- * games, in one file because RouteServiceProvider mounts them TWICE: once under
- * /api (the documented path) and once on the bare path, which LeaderCC's
- * servers have been observed to call. They were previously declared twice, in
- * routes/game.php and inline in RouteServiceProvider, and two hand-maintained
- * copies of a money route drift — a parameter added to the signature base on
- * one mount and not the other would reject or, worse, accept the wrong calls.
- * One declaration cannot drift.
+ * The provider's three wallet callbacks. RouteServiceProvider mounts this file twice, under /api and on the bare
+ * path, because the provider calls both; one declaration keeps the two mounts the same.
  *
- * LogApiRequestResponse is dropped because it serialises the whole request and
- * response body, and these carry player tokens.
+ * LogApiRequestResponse is removed because the bodies carry player tokens.
  *
- * No rate limit at all on these three routes (owner decision 11-01: every player plays freely,
- * these apps have very many users). Both throttle:api and the bare `throttle` alias are excluded,
- * so no throttle middleware of any kind runs; every player of every client arrives from the
- * provider's one IP, so any per-IP ceiling would answer 429 to the whole platform and leave bets
- * unsettled. The gate is verify.game.signature (provider app key over the request fields) plus the
- * player-token lookup, both untouched.
+ * There is no rate limit: every player arrives from the provider's one address, so a limit per address would refuse
+ * the whole platform and leave bets unsettled. The gate is the signature (verify.game.signature) and the player's
+ * token.
  */
 Route::prefix('leader-cc-game')
     ->withoutMiddleware([\App\Http\Middleware\LogApiRequestResponse::class, 'throttle:api', 'throttle'])
@@ -32,11 +22,25 @@ Route::prefix('leader-cc-game')
         Route::post('make-up-orders', [LeaderCCgameController::class, 'makeUpOrders']);
     });
 
+/**
+ * The second studio's two calls, on the bare root and under /api. The provider adds `/wave/game/userInfo` and
+ * `/wave/game/submitFlow` to the base address itself, so the paths cannot be renamed. The gate is
+ * VerifyWaveToken: the token this server signed says which player, and the source check (WaveSourceGuard) says the
+ * call is the studio's. The limit of calls is per player, inside the wallet,
+ * because every player arrives from the provider's addresses. No body log, because the calls carry tokens and
+ * amounts.
+ */
+Route::prefix('wave/game')
+    ->withoutMiddleware([\App\Http\Middleware\LogApiRequestResponse::class, 'throttle:api', 'throttle'])
+    ->middleware([\Modules\GamesUtd\Http\Middleware\VerifyWaveToken::class])
+    ->group(function () {
+        Route::get('userInfo', [\Modules\GamesUtd\Http\Controllers\WaveGameController::class, 'userInfo']);
+        Route::post('submitFlow', [\Modules\GamesUtd\Http\Controllers\WaveGameController::class, 'submitFlow']);
+    });
+
 /*
- * Performance fix: LeaderCC spam - 10.5% of all requests (1,047 out of 10K) hit /leader-cc-game/* without the /api/ prefix on a path
- * that is none of the three above. HTTP 200 stops the provider's retry storm, but the application code must be an ERROR: anything
- * landing here is an unknown path, and answering errorCode 0 would fake-success a wallet operation (balance divergence). Bare mount
- * only (it was routes/web.php's catch-all, the base's until 2026-10-23), after the three real callbacks so they always win.
+ * Any other path under the bare /leader-cc-game. HTTP 200 stops the provider's retries, but the body is an ERROR:
+ * errorCode 0 would read as a wallet operation that succeeded. Declared after the real callbacks, so they always win.
  */
 if (trim((string) Route::getLastGroupPrefix(), '/') === '') {
     Route::prefix('leader-cc-game')

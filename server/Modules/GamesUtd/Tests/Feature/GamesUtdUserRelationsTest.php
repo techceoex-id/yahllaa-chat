@@ -6,7 +6,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Tests\TestCase;
 
-/** The user's games percentage row is a relation this add-on registers on the base User (the base model names none); moved from Games' GamesSeparationPortsTest (2026-11-23). */
+/** The user's games percentage row is a relation this feature registers on the base User. */
 final class GamesUtdUserRelationsTest extends TestCase
 {
     public function test_the_add_on_registers_the_game_percentage_relation(): void

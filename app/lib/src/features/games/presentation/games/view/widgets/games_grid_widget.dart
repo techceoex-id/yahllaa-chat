@@ -3,11 +3,8 @@ import 'package:general/src/features/games/games.dart';
 import 'package:general/src/core/base/places.dart';
 import 'game_card_item.dart';
 
-/// Renders the "outer" games grid and centralizes the open-game flow
-/// (OpenGameBloc + Leader CC web-view routing).
-///
-/// The games page draws it; the launch logic lives here, in exactly one place. Visibility is gated server-side via
-/// [GamesAccess.canPlay] (`game_available`), never recomputed on the client.
+/// The grid of games, and the one place that opens a game from it (OpenGameBloc and the web view). Whether the user
+/// may play comes from [GamesAccess.canPlay].
 class GamesGridWidget extends StatelessWidget {
   const GamesGridWidget({
     super.key,
@@ -21,12 +18,11 @@ class GamesGridWidget extends StatelessWidget {
   final bool shrinkWrap;
   final ScrollPhysics? physics;
 
-  /// Caps the number of cards rendered (a compact preview).
-  /// Null shows the full list.
+  /// Caps the number of cards drawn; null shows the full list.
   final int? maxItems;
 
-  /// [mini]: the game is opened over another screen, so it plays in the mini sheet and that screen stays in sight, unless the panel set
-  /// the game to full screen. The games page opens it on a page of its own.
+  /// [mini]: the game opens over another screen, so it plays in the mini sheet unless the panel set it to full
+  /// screen.
   static void openGame(BuildContext context, GameDataEntity game, {bool mini = false}) {
     final inSheet = mini && !game.playsFullScreen;
     final miniUrl = game.miniUrl ?? '';
@@ -40,7 +36,7 @@ class GamesGridWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Opening a game is the UTD Games add-on's job: without it there is nothing to launch, so no game is drawn.
+    // Without `games.launch` nothing can open a game, so no game is drawn.
     if (Places.entries('games.launch').isEmpty) return const SizedBox.shrink();
     final List<GameDataEntity> games = [
       ...bloc.state.catalogue?.fullGames ?? [],

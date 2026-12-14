@@ -42,8 +42,8 @@ class _GamesTabViewBodyState extends State<_GamesTabViewBody> {
       child: _OneHeader(
         child: Stack(
           children: [
-            // the background video and the fade into the page: the video is a dark picture made for the dark look; on the light page it fades
-            // through a grey band at the card's sides, so the light page stays plain. Drawn once the video has a frame.
+            // The video is a dark picture, so on a light page it fades out at the card's sides. Drawn once it has a
+            // frame.
             ValueListenableBuilder<VideoPlayerValue>(
               valueListenable: controller,
               builder: (_, video, __) => !video.isInitialized || Theme.of(context).brightness != Brightness.dark
@@ -243,14 +243,13 @@ class _AutoScrollGamersState extends State<AutoScrollGamers> {
 
     final nextIndex = currentIndex + 1;
     if (nextIndex >= gamers.length) {
-      // either stop auto-scroll or loop back to 0 if you prefer
       _autoScrollTimer.cancel();
       return;
     }
 
     final double targetOffset = nextIndex * itemWidth;
 
-    // Guard to avoid overlapping animate calls
+    // Avoids overlapping animate calls.
     _isAnimating = true;
     try {
       await _scrollController.animateTo(
@@ -262,15 +261,14 @@ class _AutoScrollGamersState extends State<AutoScrollGamers> {
         curve: Curves.easeInOut,
       );
     } catch (e) {
-      // animateTo can throw if controller disposed while animating
+      // animateTo can throw when the controller is disposed while animating.
     } finally {
       _isAnimating = false;
     }
 
-    // update index AFTER animation finished
     currentIndex = nextIndex;
 
-    // trigger pagination load if nearing the end
+    // Loads the next page near the end of the list.
     if (nextIndex >= gamers.length - 2) {
       widget.bloc.add(const FetchMoreGamersEvent());
     }
@@ -278,7 +276,7 @@ class _AutoScrollGamersState extends State<AutoScrollGamers> {
 
   @override
   Widget build(BuildContext context) {
-    // both calls refused: the games card above already says so once, with the retry
+    // Both calls failed: the games card above already shows the error and the retry.
     if (widget.bloc.state.reqStateGamers.isError && widget.bloc.state.reqStateCatalogue.isError) {
       return const SizedBox.shrink();
     }
@@ -293,7 +291,7 @@ class _AutoScrollGamersState extends State<AutoScrollGamers> {
         child: ListView.builder(
           controller: _scrollController,
           scrollDirection: Axis.horizontal,
-          // use a non-snapping physics — this avoids conflicts with animateTo
+          // Non-snapping physics, so a drag does not fight animateTo.
           physics: const BouncingScrollPhysics(),
           itemCount: widget.bloc.state.gamers.length,
           itemExtent: itemWidth,
@@ -306,10 +304,8 @@ class _AutoScrollGamersState extends State<AutoScrollGamers> {
                   Methods().userProfileNavigator(
                     context: context,
                     userId: gamer.id.toString(),
-                    // user_: gamer,
                   );
                 },
-                // ensure avatar width uses .w so it's consistent with itemWidth
                 child: UserImage(
                   image: gamer.profile?.image ?? '',
                   displayName: gamer.name ?? '',
@@ -324,8 +320,8 @@ class _AutoScrollGamersState extends State<AutoScrollGamers> {
   }
 }
 
-/// The top bar of the games page: the one every page draws (the theme's header gradient and ink, no colour of its own); the back arrow, the player's picture and
-/// the coins sit on it, the ranking entry at its end. The video and the list start under it.
+/// The top bar of the games page: the header every page draws, with the back arrow, the player's picture, the coins
+/// and the ranking entry.
 class GamesTopBar extends StatelessWidget implements PreferredSizeWidget {
   const GamesTopBar({super.key});
 
@@ -376,8 +372,8 @@ class GamesTopBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-/// The page's [AppScaffold] already paints the one header when the buyer chose a header band; only without one does the body's shell paint the default one (never both,
-/// two big headers stacked under each other).
+/// The page's [AppScaffold] already paints the header band; the body paints the default one only when there is no
+/// band.
 class _OneHeader extends StatelessWidget {
   const _OneHeader({required this.child});
 

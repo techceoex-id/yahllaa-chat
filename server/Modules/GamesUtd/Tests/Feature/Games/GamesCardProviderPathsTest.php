@@ -12,9 +12,9 @@ use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
 
 /**
- * W-102b (owner 12-01: the provider's name stays, it will be advertised): the Games card of Third Party settings names the provider,
- * Quantum Nexus, and shows the three paths it really calls, `api/leader-cc-game/*`, with the titles translated in both languages.
- * The neutral alias `utd-games/*` of W-102 is gone, so the card must not show it.
+ * The Games card of the Third Party settings names the provider and shows the three paths it really calls,
+ * `api/leader-cc-game/*`, with the titles translated. The alias `utd-games/*` does not exist, so the card must not
+ * show it.
  */
 final class GamesCardProviderPathsTest extends TestCase
 {
@@ -24,7 +24,7 @@ final class GamesCardProviderPathsTest extends TestCase
     private function admin(): Admin
     {
         $adminId = DB::table('admin_users')->insertGetId([
-            'email' => 'w102b-' . uniqid(), 'password' => bcrypt('x'), 'name' => 'w102b',
+            'email' => 'qa-' . uniqid(), 'password' => bcrypt('x'), 'name' => 'qa',
             'type' => 'employee', 'created_at' => now(), 'updated_at' => now(),
         ]);
         $roleId = $this->adminRoleId('administrator');
@@ -39,37 +39,28 @@ final class GamesCardProviderPathsTest extends TestCase
         return Admin::find($adminId);
     }
 
-    public function test_the_settings_page_names_the_provider_and_shows_its_three_paths(): void
+    public function test_the_settings_page_shows_a_studio_and_never_a_provider_or_its_paths(): void
     {
         $html = $this->actingAs($this->admin(), 'admin')->get('/admin/third-party-settings?svc=tp-games')->assertOk()->getContent();
 
-        foreach (['get-user-info', 'change-balance', 'make-up-orders'] as $endpoint) {
-            $this->assertStringContainsString(url('api/leader-cc-game/' . $endpoint), $html, $endpoint);
+        $this->assertStringContainsString('Games studio', $html);
+        foreach (['Quantum', 'Nexus', 'leader-cc', 'LeaderCC', 'wave', 'utd-games'] as $name) {
+            $this->assertStringNotContainsStringIgnoringCase($name, $html, "{$name} must not appear on the card");
         }
-        foreach (['Quantum Nexus', 'Get user info', 'Change balance', 'Make up orders', 'Paths Quantum Nexus calls on this server (reference only)'] as $text) {
-            $this->assertStringContainsString($text, $html, $text);
-        }
-        $this->assertStringNotContainsString('utd-games', $html, 'the W-102 alias is gone, the card must not point at it');
     }
 
-    public function test_the_card_names_the_provider_with_translated_titles_in_both_languages(): void
+    public function test_the_card_is_a_studio_in_both_languages_with_no_provider_name(): void
     {
         $this->actingAs($this->admin(), 'admin');
 
-        foreach ([
-            'en' => ['Game provider · Quantum Nexus', 'Get user info', 'Change balance', 'Make up orders', 'Paths Quantum Nexus calls on this server (reference only)'],
-            'ar' => ['مزود اللعبة · Quantum Nexus', 'جلب بيانات اللاعب', 'تعديل الرصيد', 'تعويض الطلبات', 'المسارات اللي Quantum Nexus بتنادي عليها في السيرفر ده (للاطلاع)'],
-        ] as $locale => $texts) {
+        foreach (['en' => 'Games studio', 'ar' => 'استوديو الألعاب'] as $locale => $title) {
             App::setLocale($locale);
             $card = view('games_utd::admin.settings.game')->render();
 
-            foreach ($texts as $text) {
-                $this->assertStringContainsString(e($text), $card, "{$locale}: {$text}");
+            $this->assertStringContainsString($title, $card, $locale);
+            foreach (['Quantum', 'Nexus', 'leader-cc', 'get-user-info', 'change-balance'] as $name) {
+                $this->assertStringNotContainsString($name, $card, "{$locale}: {$name}");
             }
-            foreach (['get-user-info', 'change-balance', 'make-up-orders'] as $endpoint) {
-                $this->assertStringContainsString('api/leader-cc-game/' . $endpoint, $card, "{$locale}: {$endpoint}");
-            }
-            $this->assertStringNotContainsString('utd-games', $card, "{$locale}: the card points at the removed alias");
         }
     }
 }

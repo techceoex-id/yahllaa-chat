@@ -13,16 +13,19 @@ use Modules\GamesUtd\Support\WorldLaunchToken;
 use Tests\TestCase;
 
 /**
- * A purchase in the virtual world comes through change-balance with the game id utd_world. It moves the wallet like a bet does, but it is not a bet:
- * no row in the games' record (so no ranking and no profit). It is accepted only with the world's own launch token (WorldLaunchToken: not a Sanctum
- * token, checked in the database every time): a session token, a Sanctum token with any ability, an expired, replaced or removed token and another
- * player's token all get 10003 and move nothing. The world only charges (type 2 is refused) and never uses make-up-orders.
+ * A purchase in the virtual world comes through change-balance with the game id utd_world. It moves the wallet but is
+ * not a bet: no row in the games' record. Only the world's own launch token proves the player; a session token, an
+ * expired, replaced or removed token and another player's token get 10003 and move nothing. The world only charges
+ * (type 2 is refused) and never uses make-up-orders.
  */
 class WorldPurchaseTest extends TestCase
 {
     private const KEY = 'qa-provider-key';
 
-    /** the world's own key (config games_world.key): the provider's key does not sign the world's game id, and this one signs nothing else */
+    /**
+     * The world's own key (config games_world.key): valid for the world's game id only, where the provider's key is
+     * not valid.
+     */
     private const WORLD_KEY = 'qa-world-key-0123456789';
 
     /** @var int[] */
@@ -78,13 +81,13 @@ class WorldPurchaseTest extends TestCase
         DB::table('f_games_utd__world_launch_tokens')->where('token_hash', WorldLaunchToken::hash($plain))->update(['expires_at' => now()->subMinute()]);
     }
 
-    /** the world's signature: the fields joined with a bar, the world's key last */
+    /** The world's signature: the fields joined with a bar, the world's key last. */
     private static function worldSign(array $p, ?string $key = null): string
     {
         return md5(implode('|', [$p['orderId'], $p['gameId'], $p['roundId'], $p['uid'], $p['coin'], $p['type'], $p['rewardType'], $p['token'], $p['winId'], $p[ProviderFields::SESSION_REF], $key ?? self::WORLD_KEY]));
     }
 
-    /** an order id the way the world's server makes it: W + a uuid (here a fixed one per label, so a test can repeat an order) */
+    /** An order id as the world makes it, W + a uuid; a fixed one per label, so a test can repeat an order. */
     private static function oid(string $label): string
     {
         $h = md5($label);
@@ -111,6 +114,7 @@ class WorldPurchaseTest extends TestCase
         return (int) DB::table('users')->where('id', $u->id)->value('coin_balance');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:GamesWorld')]
     public function test_a_world_purchase_with_a_launch_token_moves_the_wallet_and_leaves_the_games_record_alone(): void
     {
         $u = $this->player(1000);
@@ -125,6 +129,7 @@ class WorldPurchaseTest extends TestCase
         $this->assertSame(1, DB::table('f_games_utd__world_purchases')->where('user_id', $u->id)->where('order_hash', hash('sha256', self::oid('w-ok')))->count());
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:GamesWorld')]
     public function test_the_same_order_twice_charges_once(): void
     {
         $u = $this->player(1000);
@@ -137,6 +142,7 @@ class WorldPurchaseTest extends TestCase
         $this->assertSame(1, DB::table('f_games_utd__world_purchases')->where('user_id', $u->id)->count());
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:GamesWorld')]
     public function test_a_short_balance_is_refused_with_4004_and_nothing_is_kept(): void
     {
         $u = $this->player(300);
@@ -146,7 +152,7 @@ class WorldPurchaseTest extends TestCase
         $this->assertSame(300, $this->balance($u));
         $this->assertSame(0, DB::table('f_games_utd__world_purchases')->where('user_id', $u->id)->count());
         $this->assertSame(0, DB::table('user_coin_logs')->where('user_id', $u->id)->where('type', 'games_world_purchase')->count());
-        // the refused order is not claimed: the same order can still be paid once the balance is there
+        // The refused order is not claimed: it can still be paid once the balance is there.
         DB::table('users')->where('id', $u->id)->update(['coin_balance' => 1000]);
         $this->purchase($u, $this->launchToken($u), 'w-short', 400)->assertJsonPath('errorCode', 0)->assertJsonPath('data.coins', 600);
     }
@@ -164,13 +170,14 @@ class WorldPurchaseTest extends TestCase
         $this->assertSame(0, DB::table('f_games_utd__world_purchases')->where('user_id', $u->id)->count());
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:GamesWorld')]
     public function test_the_wallet_key_alone_stops_a_second_charge_and_a_replay_is_a_success(): void
     {
         $u = $this->player(1000);
         $token = $this->launchToken($u);
         $this->purchase($u, $token, 'w-key', 400)->assertJsonPath('errorCode', 0);
 
-        // the order claim and the world's own line are gone (a lost claim); the wallet's key still holds the one charge
+        // The order claim and the world's line are gone; the wallet's key still holds the one charge.
         DB::table('game_processed_orders')->where('order_id', hash('sha256', 'world|' . self::oid('w-key')))->delete();
         DB::table('f_games_utd__world_purchases')->where('order_hash', hash('sha256', self::oid('w-key')))->delete();
         $this->purchase($u, $token, 'w-key', 400)->assertJsonPath('errorCode', 0)->assertJsonPath('data.coins', 600);
@@ -179,6 +186,7 @@ class WorldPurchaseTest extends TestCase
         $this->assertSame(1, DB::table('user_coin_logs')->where('user_id', $u->id)->where('type', 'games_world_purchase')->count());
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:GamesWorld')]
     public function test_the_world_never_pays_a_player_and_has_no_way_to_refund(): void
     {
         $u = $this->player(1000);
@@ -189,7 +197,7 @@ class WorldPurchaseTest extends TestCase
         $this->assertSame(600, $this->balance($u));
         $this->assertSame(0, DB::table('user_coin_logs')->where('user_id', $u->id)->where('type', '!=', 'games_world_purchase')->where('type', '!=', 'coin_game')->count(), 'the only line is the purchase');
 
-        // no code of the world or of its door credits the wallet (v1 pays nothing: no refunds, no land sales between players)
+        // No code of the world credits the wallet.
         $files = array_merge(glob(base_path('Modules/GamesWorld/{Http/Controllers,Providers,Routes}/*.php'), GLOB_BRACE) ?: [], [base_path('Modules/GamesUtd/Support/WorldGame.php'), base_path('Modules/GamesUtd/Support/WorldLaunchToken.php')]);
         foreach ($files as $file) {
             $this->assertStringNotContainsString('credit_coins', (string) file_get_contents($file), $file);
@@ -210,13 +218,14 @@ class WorldPurchaseTest extends TestCase
         $this->assertSame(0, DB::table('f_games_utd__world_purchases')->where('user_id', $u->id)->count());
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:GamesWorld')]
     public function test_a_key_that_already_holds_another_amount_is_a_refusal_not_a_success(): void
     {
         $u = $this->player(1000);
         $token = $this->launchToken($u);
         $this->purchase($u, $token, 'w-conflict', 400)->assertJsonPath('errorCode', 0);
 
-        // the same order again with another amount, after the games' own claim and line are gone: the wallet's key holds a 400 charge
+        // The same order with another amount, after its claim and line are gone: the wallet's key holds a 400 charge.
         DB::table('game_processed_orders')->where('order_id', hash('sha256', 'world|' . self::oid('w-conflict')))->delete();
         DB::table('f_games_utd__world_purchases')->where('order_hash', hash('sha256', self::oid('w-conflict')))->delete();
         $this->purchase($u, $token, 'w-conflict', 900)->assertJsonPath('errorCode', 4005);
@@ -231,7 +240,7 @@ class WorldPurchaseTest extends TestCase
         Cache::forget('app_feature_status_' . $slug);
     }
 
-    /** a call signed the way a plain provider signs (no bars), with the given key, for any endpoint */
+    /** A call signed the way a provider signs (no bars), with the given key, for any endpoint. */
     private function providerCall(string $path, array $p, string $key = self::KEY)
     {
         $this->orderIds[] = $p['orderId'];
@@ -241,6 +250,7 @@ class WorldPurchaseTest extends TestCase
         return $this->postJson('/api/leader-cc-game/' . $path, $p);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:GamesWorld')]
     public function test_an_order_paid_by_one_player_is_not_a_success_for_another_player_with_a_live_token(): void
     {
         $a = $this->player(1000);
@@ -253,6 +263,7 @@ class WorldPurchaseTest extends TestCase
         $this->assertSame(600, $this->balance($a));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:GamesWorld')]
     public function test_a_replay_with_another_amount_is_a_refusal_not_a_success(): void
     {
         $a = $this->player(1000);
@@ -264,19 +275,20 @@ class WorldPurchaseTest extends TestCase
         $this->assertSame(600, $this->balance($a));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:GamesWorld')]
     public function test_a_paid_order_is_confirmed_after_the_player_enters_again_and_with_no_token_at_all(): void
     {
         $a = $this->player(1000);
         $old = $this->launchToken($a);
         $this->purchase($a, $old, 'z-order', 400)->assertJsonPath('errorCode', 0);
-        $this->launchToken($a); // the player enters the world again: the old token is deleted
+        $this->launchToken($a); // a new entry deletes the old token
 
         $this->purchase($a, $old, 'z-order', 400)->assertJsonPath('errorCode', 0)->assertJsonPath('data.coins', 600);
         $this->purchase($a, 'not-a-launch-token', 'z-order', 400)->assertJsonPath('errorCode', 0)->assertJsonPath('data.coins', 600);
 
         $this->assertSame(600, $this->balance($a), 'no second charge');
         $this->assertSame(1, DB::table('user_coin_logs')->where('user_id', $a->id)->where('type', 'games_world_purchase')->count());
-        // a different amount, or a new order, still needs a live token
+        // A different amount, or a new order, still needs a live token.
         $this->purchase($a, 'not-a-launch-token', 'z-order', 399)->assertJsonPath('errorCode', 10003);
         $this->purchase($a, 'not-a-launch-token', 'z-new', 400)->assertJsonPath('errorCode', 10003);
     }
@@ -289,15 +301,15 @@ class WorldPurchaseTest extends TestCase
         $this->orderIds[] = $order;
         $p = ['orderId' => $order, 'gameId' => WorldGame::GAME_ID, 'roundId' => 'p', 'uid' => $a->id, 'coin' => 400, 'type' => 1, 'rewardType' => 1, 'token' => $token, 'winId' => '', ProviderFields::SESSION_REF => '0'];
 
-        // the world's game id signed with the provider's key (the old way and the new way) is refused
+        // The world's game id signed with the provider's key is refused.
         $old = $p + ['sign' => md5($order . WorldGame::GAME_ID . 'p' . $a->id . '400' . '1' . '1' . $token . '' . '0' . self::KEY)];
         $this->postJson('/api/leader-cc-game/change-balance', $old)->assertJsonPath('errorCode', 10004);
         $this->postJson('/api/leader-cc-game/change-balance', $p + ['sign' => self::worldSign($p, self::KEY)])->assertJsonPath('errorCode', 10004);
-        // the old way with the WORLD's key (no bars) is refused too
+        // A signature without bars is refused even with the world's key.
         $this->postJson('/api/leader-cc-game/change-balance', $p + ['sign' => md5($order . WorldGame::GAME_ID . 'p' . $a->id . '400' . '1' . '1' . $token . '' . '0' . self::WORLD_KEY)])->assertJsonPath('errorCode', 10004);
         $this->assertSame(1000, $this->balance($a));
 
-        // the world's key on a make-up order for any other game: refused, nothing credited, nothing claimed
+        // The world's key on a make-up order for any other game: refused, nothing credited, nothing claimed.
         $m = ['orderId' => self::oid('m-order'), 'gameId' => 'anygame', 'roundId' => 'r', 'uid' => $a->id, 'coin' => 5000000, 'rewardType' => 1, 'winId' => '', ProviderFields::SESSION_REF => ''];
         $this->orderIds[] = $m['orderId'];
         $m['sign'] = md5($m['orderId'] . $m['gameId'] . $m['roundId'] . $m['uid'] . $m['coin'] . $m['rewardType'] . $m['winId'] . $m[ProviderFields::SESSION_REF] . self::WORLD_KEY);
@@ -306,6 +318,7 @@ class WorldPurchaseTest extends TestCase
         $this->assertSame(0, DB::table('game_processed_orders')->where('order_id', hash('sha256', $m['orderId']))->count());
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:GamesWorld')]
     public function test_a_make_up_order_cannot_take_a_world_order_id_first(): void
     {
         $a = $this->player(1000);
@@ -318,6 +331,7 @@ class WorldPurchaseTest extends TestCase
         $this->assertSame(1, DB::table('user_coin_logs')->where('user_id', $a->id)->where('type', 'games_world_purchase')->count());
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:GamesWorld')]
     public function test_with_the_games_utd_switch_closed_the_whole_add_on_answers_404_and_nothing_moves(): void
     {
         $a = $this->player(1000);
@@ -325,8 +339,9 @@ class WorldPurchaseTest extends TestCase
         $this->purchase($a, $token, 'g-order', 400)->assertJsonPath('errorCode', 0);
         $this->setSwitch('games_utd', false);
         try {
-            // W-109 (2.1.26): games_utd has no parent, so its own switch is the one that closes it at the route (it used to close with its parent `games`): the answer is the platform's not-found, with no errorCode (the guards inside the
-            // controller are never reached), for a repeat of a paid order and for a new one alike. For the world a first attempt answered this is a refusal (nothing was charged); an order that is already unknown stays unknown and is repeated with the same id once games opens.
+            // The switch of games_utd closes the route: the answer is the platform's not-found with no errorCode, for
+            // a paid order and for a new one alike. Nothing is charged, and the world repeats an unknown order with
+            // the same id.
             foreach (['g-order' => 400, 'g-new' => 100] as $label => $coin) {
                 $res = $this->purchase($a, $token, $label, $coin);
                 $res->assertStatus(404)->assertJsonPath('success', false)->assertJsonPath('code', 'common.not_found');
@@ -337,11 +352,12 @@ class WorldPurchaseTest extends TestCase
         }
         $this->assertSame(600, $this->balance($a), 'nothing was charged while it was closed');
         $this->assertSame(1, DB::table('user_coin_logs')->where('user_id', $a->id)->where('type', 'games_world_purchase')->count());
-        // open again: the same paid order is answered as a success and the new one is charged
+        // Open again: the paid order is answered as a success and the new one is charged.
         $this->purchase($a, $token, 'g-order', 400)->assertJsonPath('errorCode', 0)->assertJsonPath('data.coins', 600);
         $this->purchase($a, $token, 'g-new', 100)->assertJsonPath('errorCode', 0)->assertJsonPath('data.coins', 500);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:GamesWorld')]
     public function test_with_the_inner_games_switch_closed_a_new_world_order_is_refused_and_a_paid_repeat_still_answers(): void
     {
         $a = $this->player(1000);
@@ -349,8 +365,8 @@ class WorldPurchaseTest extends TestCase
         $this->purchase($a, $token, 'i-order', 400)->assertJsonPath('errorCode', 0);
         $this->setSwitch('games', false);
         try {
-            // W-109: `games` is an inner unit now, not the add-on's parent, so closing it no longer closes the route (the provider's settlement calls stay reachable, #434);
-            // a NEW world order is still refused (4004, nothing charged) and a repeat of an order already paid is still a success.
+            // Closing `games` does not close the route, so the provider can settle. A NEW world order is refused
+            // (4004, nothing charged), and a repeat of a paid order is still a success.
             $this->purchase($a, $token, 'i-new', 100)->assertJsonPath('errorCode', 4004);
             $this->purchase($a, $token, 'i-order', 400)->assertJsonPath('errorCode', 0)->assertJsonPath('data.coins', 600);
         } finally {
@@ -360,6 +376,7 @@ class WorldPurchaseTest extends TestCase
         $this->assertSame(1, DB::table('user_coin_logs')->where('user_id', $a->id)->where('type', 'games_world_purchase')->count());
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:GamesWorld')]
     public function test_with_games_world_closed_a_world_purchase_is_a_clear_refusal_not_a_server_error(): void
     {
         $a = $this->player(1000);
@@ -373,8 +390,27 @@ class WorldPurchaseTest extends TestCase
         }
         $this->assertSame(1000, $this->balance($a));
         $this->assertSame(0, DB::table('f_games_utd__world_purchases')->where('user_id', $a->id)->count());
-        // the refused order is not claimed: it can be paid once the world is open
+        // The refused order is not claimed: it can be paid once the world is open.
         $this->purchase($a, $token, 'c-order', 100)->assertJsonPath('errorCode', 0);
+    }
+
+    /**
+     * Without the world add-on the wallet does not know the charge reason: the answer is a clear refusal (4004),
+     * nothing is charged and the order is not taken.
+     */
+    #[\PHPUnit\Framework\Attributes\Group('without:GamesWorld')]
+    public function test_without_the_world_installed_a_signed_world_purchase_is_a_clear_refusal_and_moves_nothing(): void
+    {
+        $this->assertArrayNotHasKey('games_world', \App\Support\FeatureSwitch::manifests(), 'this test is the server without the world');
+        $u = $this->player(1000);
+        $token = $this->launchToken($u);
+
+        $this->purchase($u, $token, 'no-world', 100)->assertOk()->assertJsonPath('errorCode', 4004);
+
+        $this->assertSame(1000, $this->balance($u));
+        $this->assertSame(0, DB::table('user_coin_logs')->where('user_id', $u->id)->count(), 'no ledger line');
+        $this->assertSame(0, DB::table('f_games_utd__world_purchases')->where('user_id', $u->id)->count(), 'no purchase line');
+        $this->assertSame(0, DB::table('game_processed_orders')->where('order_id', hash('sha256', 'world|' . self::oid('no-world')))->count(), 'the order is not taken');
     }
 
     public function test_the_player_must_be_a_plain_whole_number_in_the_world_call(): void
@@ -438,6 +474,7 @@ class WorldPurchaseTest extends TestCase
         $this->assertSame(1000, $this->balance($other));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:GamesWorld')]
     public function test_a_replaced_launch_token_stops_working_at_once(): void
     {
         $u = $this->player(1000);
@@ -451,6 +488,7 @@ class WorldPurchaseTest extends TestCase
         $this->assertSame(800, $this->balance($u));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:GamesWorld')]
     public function test_a_removed_launch_token_is_not_kept_alive_by_a_cache(): void
     {
         $u = $this->player(1000);
@@ -477,14 +515,14 @@ class WorldPurchaseTest extends TestCase
         $this->assertFalse(WorldGame::is('UTD_WORLD'));
         $this->assertFalse(WorldGame::is('Utd_World'));
 
-        // an ordinary game: a session token is what proves the player, and the bet goes into the games' record like any other
+        // An ordinary game: a session token proves the player, and the bet goes into the games' record.
         $u = $this->player(1000);
         $this->purchase($u, $u->createToken('session')->plainTextToken, 'w-caps', 100, 'UTD_WORLD')->assertJsonPath('errorCode', 0);
         $this->assertSame(900, $this->balance($u));
         $this->assertSame(1, DB::table('coin_game_users')->where('user_id', $u->id)->count(), 'a capitalised id is not the world: it is in the ranking');
         $this->assertSame(0, DB::table('f_games_utd__world_purchases')->where('user_id', $u->id)->count());
 
-        // and the world's launch token does not open it
+        // The world's launch token does not open it.
         $v = $this->player(1000);
         $this->purchase($v, $this->launchToken($v), 'w-caps-token', 100, 'UTD_WORLD')->assertJsonPath('errorCode', 10003);
         $this->assertSame(1000, $this->balance($v));
@@ -515,6 +553,7 @@ class WorldPurchaseTest extends TestCase
         $this->assertSame(0, DB::table('coin_game_users')->where('user_id', $u->id)->count());
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:GamesWorld')]
     public function test_a_retry_of_a_paid_order_with_an_expired_token_answers_the_balance_and_moves_nothing(): void
     {
         $u = $this->player(1000);
@@ -525,11 +564,12 @@ class WorldPurchaseTest extends TestCase
         $this->purchase($u, $token, 'w-retry', 400)->assertJsonPath('errorCode', 0)->assertJsonPath('data.coins', 600);
 
         $this->assertSame(600, $this->balance($u));
-        // a NEW order with the same expired token is still refused
+        // A NEW order with the same expired token is still refused.
         $this->purchase($u, $token, 'w-retry-new', 400)->assertJsonPath('errorCode', 10003);
         $this->assertSame(600, $this->balance($u));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:GamesWorld')]
     public function test_a_retry_of_an_order_paid_by_someone_else_is_refused_even_with_an_expired_token(): void
     {
         $a = $this->player(1000);
@@ -543,7 +583,11 @@ class WorldPurchaseTest extends TestCase
         $this->assertSame(1000, $this->balance($b));
     }
 
-    /** an empty GAMES_WORLD_KEY (the default) or one under 16 characters is no key: a call signed with it is refused and moves nothing */
+    /**
+     * An empty GAMES_WORLD_KEY (the default), or one under 16 characters, is no key: a call signed with it is refused
+     * and moves nothing.
+     */
+    #[\PHPUnit\Framework\Attributes\Group('needs:GamesWorld')]
     public function test_an_empty_or_short_world_key_is_no_key_so_a_call_signed_with_it_moves_nothing(): void
     {
         foreach (['', str_repeat('k', 15)] as $i => $key) {
@@ -558,7 +602,7 @@ class WorldPurchaseTest extends TestCase
             $this->assertSame(0, DB::table('f_games_utd__world_purchases')->where('user_id', $u->id)->count(), 'key of ' . strlen($key) . ' characters: no world purchase line');
         }
 
-        // 16 characters is the shortest key that counts
+        // 16 characters is the shortest key that counts.
         $key = str_repeat('k', 16);
         config(['games_world.key' => $key]);
         $u = $this->player(1000);
@@ -566,7 +610,11 @@ class WorldPurchaseTest extends TestCase
         $this->assertSame(600, $this->balance($u));
     }
 
-    /** the world's signature is checked before its token and before the paid-order lookup: without the key a caller learns nothing about either */
+    /**
+     * The world's signature is checked before its token and before the paid-order lookup, so a caller without the key
+     * learns nothing about either.
+     */
+    #[\PHPUnit\Framework\Attributes\Group('needs:GamesWorld')]
     public function test_the_world_signature_is_checked_before_the_token_and_the_paid_order_lookup(): void
     {
         $u = $this->player(1000);
@@ -575,14 +623,14 @@ class WorldPurchaseTest extends TestCase
         $this->expire($token);
         $wrong = 'not-the-world-key-0123';
 
-        // a dead or made-up token with a wrong signature: 10004, not 10003
+        // A made-up token with a wrong signature: 10004, not 10003.
         $this->purchase($u, $token, 'w-sign-new', 400, signKey: $wrong)->assertJsonPath('errorCode', 10004);
         $this->purchase($u, 'not-a-launch-token', 'w-sign-new', 400, signKey: $wrong)->assertJsonPath('errorCode', 10004);
-        // a repeat of the paid order, or another amount on it, with a wrong signature: 10004 either way
+        // A repeat of the paid order, or another amount on it, with a wrong signature: 10004 either way.
         $this->purchase($u, $token, 'w-sign-first', 400, signKey: $wrong)->assertJsonPath('errorCode', 10004);
         $this->purchase($u, $token, 'w-sign-first', 399, signKey: $wrong)->assertJsonPath('errorCode', 10004);
 
-        // signed with the world's key the same calls answer as before
+        // Signed with the world's key the same calls answer as before.
         $this->purchase($u, $token, 'w-sign-new', 400)->assertJsonPath('errorCode', 10003);
         $this->purchase($u, $token, 'w-sign-first', 399)->assertJsonPath('errorCode', 10003);
         $this->purchase($u, $token, 'w-sign-first', 400)->assertJsonPath('errorCode', 0)->assertJsonPath('data.coins', 600);

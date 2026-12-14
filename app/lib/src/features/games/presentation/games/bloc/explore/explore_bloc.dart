@@ -123,7 +123,7 @@ class ExploreBloc extends Bloc<ExploreEvent, ExploreState> {
       } else {
         emit(
           state.copyWith(
-            lastGamersPage: nextPage, // ✅ نقفل التحميل عند هذه الصفحة
+            lastGamersPage: nextPage,
           ),
         );
       }

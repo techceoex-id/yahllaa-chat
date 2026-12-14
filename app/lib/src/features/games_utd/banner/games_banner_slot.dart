@@ -4,8 +4,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:general/src/core/base/slots.dart';
 import 'package:general/src/features/games_utd/banner/normal_games_banner.dart';
 
-/// A game win announced to everyone, drawn in the shell's banner layer from the shared banner queue. The banner owns its
-/// data: it draws nothing while the queue's current banner is not a game one.
+/// A game win announced to everyone, drawn in the shell's banner layer from the shared banner queue. It draws nothing
+/// while the current banner of the queue is not a game one.
 final StripRenderer gamesWinBannerSlot = StripRenderer(
   id: 'game',
   order: 20,

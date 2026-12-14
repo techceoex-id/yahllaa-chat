@@ -7,7 +7,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
-/** The provider's middleware name, its callback routes (both mounts) and its route file are this add-on's; the base names none of them. Moved from Games' GamesModuleTest (2026-11-23). */
+/**
+ * The provider's middleware name, its callback routes (both mounts) and its route file are this feature's; the base
+ * names none of them.
+ */
 final class GamesUtdModuleWiringTest extends TestCase
 {
     public function test_the_provider_middleware_name_comes_from_the_games_provider_not_the_kernel(): void

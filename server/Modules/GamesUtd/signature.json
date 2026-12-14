@@ -2,8 +2,8 @@
     "version": 1,
     "slug": "games_utd",
     "module": "GamesUtd",
-    "feature_version": "2.1.26",
-    "sha256": "d014680aadb796de199d9c7b6b780cedf526040fbc0117c63d951a02fff03023",
+    "feature_version": "2.3.1",
+    "sha256": "d6e380378dbd58f050ee36d5423c313c52a01c8d5c566dba6f2b5d8cbd74f4a4",
     "releases": {
         "1.0.1": "a15ba107de1e5a53fbc3f08d5d2172a4e7e525fdb2dde0dd5cab179c798bd606",
         "2.0.0": "fbb2cab204ac2b3658ce8ad3fb761fa39d168d866e959f38916e8d309436c80c",
@@ -71,7 +71,10 @@
         "2.1.23": "13a36745f95e31c15d2a530e6e29366f1fd651341710843beb60971c0c7c1c79",
         "2.1.24": "686c8f5d73431b5c3be6d39d148f59dbff890e77359c5a04aa31579e393d9632",
         "2.1.25": "5331cb6eabae9df3100de687fc0406a02f5bc00e3991b6a41c4ae1815b253719",
-        "2.1.26": "d014680aadb796de199d9c7b6b780cedf526040fbc0117c63d951a02fff03023"
+        "2.1.26": "d014680aadb796de199d9c7b6b780cedf526040fbc0117c63d951a02fff03023",
+        "2.2.1": "38dec2ae71d0bef90354a1773a7e21b7cb48587791615c675dc657d9a48cd4a5",
+        "2.3.0": "9014691dd082df15c598ed6c59c57087df2c966acf326577805a97288cb9142d",
+        "2.3.1": "d6e380378dbd58f050ee36d5423c313c52a01c8d5c566dba6f2b5d8cbd74f4a4"
     },
     "changelog": {
         "1.0.1": "b6e4f1b0f163493c804938287a3ef6d6a6cf32b6bf6a3cd6ff04acb572eb3738",
@@ -140,8 +143,11 @@
         "2.1.23": "ad9a227db1e653bfca4c9d985cd4652f57227a1a2a1f6d342527bdd9a7eb5e9a",
         "2.1.24": "e1954377bbed2e171f1a00a3033e135d2b6e6eb766f6f928ef5cd189711b4a50",
         "2.1.25": "794caff24e4d4143996d2c8ffffcf28b3ae3651180dc452adc444f08423c8f3b",
-        "2.1.26": "702774e5239be05f5ef63f9b09c03caff854539986fcda5ce00a8ffe505aa050"
+        "2.1.26": "702774e5239be05f5ef63f9b09c03caff854539986fcda5ce00a8ffe505aa050",
+        "2.2.1": "3240c113775f13852f541fac42d608cfc1d4e80dc41ad6e74f88f5149f9ab5f4",
+        "2.3.0": "832809b44c6b5724a177b4d43241de56b31dc9169b56c3882ba632d58ccb19ca",
+        "2.3.1": "e2e6014ab9be3ee079949fd0ce70aef32aa98150911ec247073fb67dd6bee85d"
     },
     "key_id": "ce76393fa901c372",
-    "signature": "AmIpJbh9O8jrYtmGEN91duSaembvXf0WghxFZyG0ic4sWviJdv2qwFSf6FoWnFzfBE/+nt25p7HhAIXSaFCbAg=="
+    "signature": "KK/6TAH9sOoJzokcxqKgr+fTIO7K6Pl7XpvoLFZQP3hXWNSDaDAk78GWKOLUb9nIciWwlay91GIWGQOVoYMKBA=="
 }

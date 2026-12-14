@@ -10,15 +10,13 @@ import 'package:general/src/features/games/games_access.dart';
 import 'package:general/src/features/games/games_assets.dart';
 import 'package:general/src/features/games/games_routes.dart';
 
-/// The floating games button on the home page. The mounted builder is the
-/// gate: it follows `game_available` live (the server flips it mid-session,
-/// e.g. when the user joins an agency), so the button must never be decided
-/// once at first build.
-///
-/// The button is the games icon itself ([gamesIconKey], the one picture of the feature), the same in every home look: no frame, no tint.
+/// The floating games button of the home page, drawn as the games icon ([gamesIconKey]) with no frame and no tint. It
+/// listens to `game_available`, which can change during a session, so its visibility is never decided once at first
+/// build.
 const String gamesActionId = 'games';
 
-/// The button's side: 60 on the design screen, never under [gamesHomeButtonMinSide] on a small one (the touch target is the whole square).
+/// The button's side: 60 on the design screen, never under [gamesHomeButtonMinSide], because the whole square is the
+/// touch target.
 double get gamesHomeButtonSize => 60.r < gamesHomeButtonMinSide ? gamesHomeButtonMinSide : 60.r;
 
 const double gamesHomeButtonMinSide = 48;
@@ -48,7 +46,7 @@ final HomeAction gamesHomeAction = HomeAction(
   },
 );
 
-/// The games icon as every place draws it: the panel's upload of [gamesIconKey], else the bundled 3D picture, full colour.
+/// The games icon: the panel's upload of [gamesIconKey], else the bundled picture, in full colour.
 class GamesIcon extends StatelessWidget {
   const GamesIcon({super.key, required this.size});
 

@@ -3,8 +3,8 @@ import 'package:general/src/features/games_utd/web_view/game_loading_screen.dart
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
-/// The provider's game in a web view, filling what it is given: a page of its own, or the mini sheet (the launcher decides). The
-/// controller is made once, so the game keeps its state while the sheet around it is rebuilt or resized.
+/// The provider's game in a web view, filling the space it is given. The controller is made once, so the game keeps
+/// its state while the sheet around it is rebuilt or resized.
 class LeaderCCGameWebViewScreen extends StatefulWidget {
   final String gameUrl;
 
@@ -33,9 +33,9 @@ class _LeaderCCGameWebViewScreenState extends State<LeaderCCGameWebViewScreen> {
     _isLoading.dispose();
     di<ExploreBloc>().add(const StopGameEvent());
 
-    // The web cache is kept: the provider serves the engine (about 1 MB), the scripts and the pictures of a game as immutable for 30
-    // days and gives a new game version a new url (?v=), so the second opening loads from the device. Clearing it here (since 2025)
-    // made every opening download the whole game again, and on Android it emptied the cache of every web view of the app.
+    // The web cache is kept on purpose: the provider serves a game's files as immutable and changes the url for a new
+    // version, so the second opening loads from the device. Clearing it would also empty the cache of every other web
+    // view of the app.
     if (!ActiveSessions.any) WakelockPlus.disable();
     super.dispose();
   }
@@ -88,7 +88,6 @@ class _LeaderCCGameWebViewScreenState extends State<LeaderCCGameWebViewScreen> {
     }
   }
 
-  /// call updateCoin
   void updateCoin() {
     try {
       _controller.runJavaScript('updateCoin();');
@@ -107,7 +106,6 @@ class _LeaderCCGameWebViewScreenState extends State<LeaderCCGameWebViewScreen> {
         children: [
           WebViewWidget(controller: _controller),
 
-          /// 🔥 Reactive Loader (no setState)
           ValueListenableBuilder<bool>(
             valueListenable: _isLoading,
             builder: (_, value, __) {

@@ -1,75 +1,138 @@
-# ألعاب UTD Games بالكوينز (ميزة لوحدها)
+# UTD Games
 
-## بتعمل إيه
-- **المزوّد:** Quantum Nexus (هو نفسه LeaderCC، وعلشان كده أسامي الكود `leader-cc-game` و`LeaderCCgameController` و`VerifyLeaderCCMiddleWare`). اسمه بيظهر في كارت الإعدادات وفي عمود النوع في كتالوج الألعاب، ومفيش مزوّد تاني دلوقتي.
-- **نداءات المزوّد على المحفظة** للعبة الفردية: `POST leader-cc-game/get-user-info` (بيانات اللاعب ونسبته `water`)، `POST leader-cc-game/change-balance` (الخصم والربح، وبيطلّع بانر الفوز الكبير `game.win.event` للتطبيق)، `POST leader-cc-game/make-up-orders` (تعويض أوردرات فاتت). متركّبين تحت `/api` وعلى المسار العاري `/leader-cc-game/*` (المزوّد بينادي الاتنين)، بتوقيع إجباري (`verify.game.signature`) وسقف 6000 نداء في الدقيقة، ومفتاح تكرار الأوردر في `game_processed_orders` (نفس الأوردر مرتين = رد واحد).
-- **إعدادات المزوّد من اللوحة:** كارت المزوّد في صفحة الإعدادات بيحفظ في `game_provider_settings` (`POST admin/game-provider-setting`): `app_key` مشفّر والتفعيل (واسم المزوّد). المفتاح مابيتعرضش تاني في الواجهة (مفتاح فاضي = يفضل القديم).
-- **علامة على كل كسب (2.1.14):** كل كسب بيدفعه المزوّد (`change-balance` نوع 2 و`make-up-orders`) بيتسجّل في `f_games_utd__game_win_marks` في نفس معاملة قفل الأوردر: اللاعب والأوردر واللعبة والجولة و`rewardType` والمبلغ، و«مطابق» لو للاعب نفسه رهان في نفس الجولة واللعبة (في `coin_game_users` أو في الأرشيف اليومي)، و«فوق الحد» لو المبلغ أكبر من حد التنبيه. الكسب من غير رهان بيتدفع زي الأول (التوثيق الرسمي فيه كسب من غير رهان: `rewardType` من 3 لـ6 و`make-up-orders` لرهان ماوصلناش) بس بيتعلّم، والرصيد والرد على المزوّد مابيتغيّروش، وفشل العلامة (savepoint) بيتسجّل ومايوقّعش الكسب. **الـsavepoint متجرّب على MySQL/MariaDB بس** (مش على PostgreSQL). صفحة **Games > Wins with no matching bet** (`unmatched-game-wins`، صلاحية `games_utd.browse-unmatched-wins`) بتعرض غير المطابق بفلتر التاريخ واللاعب والنوع والمبلغ، وفوق الحد فوق، 30 صف بقراية واحدة. حد التنبيه رقم في إعدادات الألعاب (`games_utd_unmatched_win_limit`، فاضي أو 0 = مفيش حد وده الافتراضي).
-- **نسبة اللاعب:** `percentage_game_users` → `percentage_games` (الـ`water` في `get-user-info`).
-- **اتشال في 2.0.0 (2026-10-21):** ألعاب المقاعد بالكامل (webhooks `api/webhook/*` وجداولها)؛ كانت 0 صف ومفيش نداء ولا منصة مفعّلاها. للرجوع لها: الكوميت `0102244e5`.
+Web games inside your app, played with the user's coins. The admin picks the games, decides who sees them and follows every bet and win.
 
-## إضافاتها
-`games_world` (العالم الافتراضي، `parent: games_utd`). وهي مش معتمدة على `games` مباشرة.
+Slug `games_utd` · server `Modules/GamesUtd` · app `lib/src/features/games`, `lib/src/features/games_utd`, `lib/src/components/payload_flag` · needs `wallet@^1`, `profile@^2`, the app feature `animated_media`, and Pusher · works better with `ranking`, `ranking_rewards`, `payment_gateways`
 
-## بتعتمد على إيه
-- **ميزة لوحدها من 2.1.26 (مالهاش أب):** `games` (كتالوج `all_games` وسجل اللعب `coin_game_users` وشروط الظهور ونقاط ظهور الألعاب في التطبيق: الهوم والبروفايل وغيرهم) بقت **وحدة داخلية متشحنة جوه UTD Games** (`"bundles": ["games"]` في `feature.json`، وبتتحط في الـZIP تحت `bundled/games`). المشتري مايشوفهاش في الماركت ومايجيبهاش لوحده. الاعتماد عليها حقيقي (`requires: games@^1`) علشان الجداول، فلازم تتركّب معاها. ماتتغيّرش ولا بتتنقل داتا.
-- ميزة Profile (`profile@^2`، مجانًا على الماركت): وحدة `games` الداخلية بتطلبها، فلازم تكون متركّبة.
-- المحفظة (`CoinCredit` وخصم raw على `users.coin_balance` عن طريق `UserCoinLogHelper`)، وحدث البانر `App\Events\Ticker` من البيس (الوظيفة `BroadcastGameWin`). **مفيش اعتماد على ميزة تانية** (ولا أي ميزة تانية).
+## What it does
+- A games page with the catalogue you fill from the panel, opened from the bottom bar, the home screen and the Me menu.
+- A game opens in a web view: on a full page, or in a small sheet over the screen that asked for it.
+- Bets and wins move the user's coins through the wallet. An order the provider sends again is paid once.
+- A big win shows a banner to everyone in the app.
+- The admin decides who sees the games: always, never, or by rules such as a VIP level.
+- Reports for each player, game and round, and a list of wins that have no matching bet.
+- Two game studios, each with its own switch. The second one plays only with a check of where its calls come from, and has limits on wins: a win above a limit is held until an admin decides.
 
-## الربط بالبيس
-- **الراوتات بتتركّب من `RouteServiceProvider` مش من الـprovider:** `Routes/leader-cc-game.php` (مرتين: `api` والجذر) بيتحمّل من نفس مكانه في `app/Providers/RouteServiceProvider.php`، **قبل** `routes/web.php`، لأن الـprovider بتاع الموديول بيبوت بعد الـcallback ده فراوتاته كانت هتقع ورا الـcatch-all `/leader-cc-game/{any}` اللي بيرد 4005 ويغطّي نداءات المحفظة. من غير الموديول الملف مش موجود والـ`is_file` بيتخطّاه.
-- **اسم الـmiddleware:** `verify.game.signature` بيتسجّل من الـprovider.
-- **اللي الإضافة بتسجّله في أماكن البيس الفاضية:** كارت المزوّد في تاب الألعاب بصفحة Third Party (`PanelSlots` المكان `settings.third_party`، وأرقامه بتجيبها الإضافة نفسها بـview composer)، وسطر «كتالوج ألعاب من غير مزوّد مفعّل» في تقرير `appgo:watch-disk` (`WatchChecks` المفتاح `game_providers`). حفظ الكارت بيروح لشاشة الإضافة `game-provider-setting`، وقاعدة `SettingsGuard` (`ProviderFormRule`) بترفض حقول الكارت لو وصلت لحفظ الإعدادات العام (مفيش صف settings بمفتاح المزوّد)؛ البيس مابقاش يعرف المزوّد ولا بيحفظ بيانات له.
-- **علاقة:** `User::gamePercentage` بتتسجّل من الـprovider.
-- **Observer:** `GameProviderSettingObserver` (مسح الكاش).
-- **اللوحة (feature.json):** شاشة `game-provider-setting` (حفظ الكارت، بتستعمل `edit-games`) وشاشة `unmatched-game-wins` (منيو تحت Games وصلاحية `games_utd.browse-unmatched-wins`).
-- **صف المفتاح:** `app_features.games_utd`؛ ميجريشن `2026_10_20_100000` بتعمل الصف يتبع مفتاح `games` يوم إنشائه (مفتوح لو الألعاب مفتوحة، مقفول غير كده).
-- **صيانة:** نداءات `leader-cc-game/*` مش مستثناة من وضع الصيانة عن قصد.
+## Settings
+**Open or close it:** panel > App Features, or `php artisan feature:open games_utd` / `feature:close games_utd`. While it is closed its routes answer 404, its menu rows and app screens disappear, its jobs and schedules do not run, and its data stays. The provider's calls are refused too, so close it only when no round is running.
 
-## الملفات
-- `Modules/GamesUtd/**`: Entities (`GameProviderSetting`, `PercentageGame`, `PercentageGameUsers`)، Http (`LeaderCCgameController`, `Web/GameProviderSettingController`, `Middleware/VerifyLeaderCCMiddleWare`)، Jobs (`BroadcastGameWin`)، Services (`GameProviderSettingService`)، Support (`ProviderSettingsSaver`, `ProviderStatus`)، Observers، Routes، Database/Migrations (القديمة + `2026_10_21_100000_*` (شيل ألعاب المقاعد)).
-- جداول: `f_games_utd__game_win_marks` (جديد), `game_provider_settings`, `game_processed_orders`, `percentage_games`, `percentage_game_users`. (النسخة الاحتياطية `game_provider_settings_backup_20261021` فيها قيم الأعمدة اللي اتشالت.)
-- تطبيق: `lib/src/features/games_utd/**`.
-- تستات: `tests/Feature/LeaderCcOrderIdempotency…`, `tests/Feature/Games/*`, `tests/Feature/LeaderCcGameRouteContractTest`.
+The inner switch `games` closes the games tab only: the app stops showing the games and a new bet is refused, but a win of a round that already started is still paid.
 
-## إزاي تتشال
-1. `php artisan feature:remove games_utd --apply`.
-2. **مسارات المزوّد `leader-cc-game/*` بتفضل بترد على المزوّد** برد الـcatch-all (`errorCode 4005`، وده بينبّه مراقبتهم بدل ما يبان إن المحفظة اشتغلت)؛ أي لعبة شغّالة وقت الإزالة مش هتقدر تسوّي. شيل الإضافة بعد ما الجولات تخلص (آخر 15 دقيقة من `game_processed_orders`).
-3. الجداول والإعدادات المشفّرة والأسرار بتفضل. `games` (الوحدة الداخلية) بتفضل شغّالة بكتالوج الألعاب من غير ما تفتح لعبة.
+| Panel page | Address | Permission | What you do there |
+|---|---|---|---|
+| Games > All Games | `all-games` | `browse-games`, `create-games`, `edit-games`, `delete-games` | add, edit, import (JSON) and switch off games |
+| Games > Player Reports | `coin-game-users-reports` | `browse-coin-game-users-report` | bets and wins by player, game and round |
+| Games > Visibility Rules | `games-access-settings` | `browse-games-access-settings`, `edit-games-access-settings` | which conditions open the games for a user |
+| Games > Games Settings | `game-settings` | `browse-game-settings`, `edit-game-settings` | the smallest win of the banner, the alert limit of unmatched wins |
+| Games > Wins with no matching bet | `unmatched-game-wins` | `games_utd.browse-unmatched-wins` | wins with no bet of the same player in the same round |
+| Games > Held studio wins | `game-studio-held` | `edit-games` | pay or leave unpaid a held win, and lift a full hold |
+| Third Party Settings > Games | `third-party-settings` | `edit-games` | first studio: switch, app key, the base address to hand over |
+| Third Party Settings > Games studio | `third-party-settings` | `edit-games` | second studio: switch, environment, keys, limits, allowed addresses |
 
-## يتراجع وقت التركيب
-- (اتحل 10-22) كارت إعدادات المزوّد بقى في الإضافة نفسها: `Resources/views/admin/settings/game.blade.php` (`games_utd::admin.settings.game`).
-- **أكواد الرد 4004/4005** مرتبطة بتوقعات مراقبة المزوّد (يتراجع معاهم قبل أي تغيير).
+**Each game:** `custom_id` is the game id at the provider. The display mode picks the link the app loads: Half Screen, Full Screen or HD Half Screen.
+**Each user:** the can-play field of the user form is always, never, or by the rules. Once a user meets a rule the games stay open for that user.
 
-## قيم مخزّنة محتاجة قراية
-- صف المزوّد `utd` في `game_provider_settings`: `app_key` فاضي عند عميل = كل نداء 4005؛ ده شغل تشغيل مش كود.
+**The second studio:** its provider sends no transaction id, so these protect the coins: every call must come from the studio (its addresses, or a signature of its calls), a win needs a bet behind it, an equal win with no new bet is held for you to review, the limits of the card hold what is above them, and the admins get an alert.
 
-## للمطورين
-**الخلاصة بصراحة:** إضافة المزوّد مابتقدّمش port ولا حدث سيرفر للغير. هي **بتحط** كارتها وسطرها في أماكن البيس الفاضية وبتطلّع **حدث لحظي واحد** (`game.win.event`). اللي تقدر تعمله من ميزتك: **تسمع** البانر في التطبيق، و**تفتح لعبة** بـ`GameLaunchers`، و**تقرا** سجل اللعب بالمنفذ (من الأم).
+### Set it up (once)
+1. Third Party Settings > Games: paste the app key the provider gave you and switch the studio on.
+2. Copy the base address from the same card and give it to the provider. It is the address of the server only, with no path.
+3. Games > All Games: add the games, or import the provider's JSON. Each item needs `gameId`, `name` and `full_url`; `half_url` and `hd_url` are optional.
+4. Games > Visibility Rules: choose who sees the games.
+5. If your server is behind a proxy with a public address, set `TRUSTED_PROXIES` in `.env` before the next step.
+6. Only for the second studio: before you open it, get the addresses of its servers or a signing secret from the provider. Save one of them in Third Party Settings > Games studio, then switch the studio on. If it was open before 2.3.1 without one of them, its games stop after the update until you add it. Save only the addresses of the studio: the card refuses a list that contains your own address.
 
-### 1) استخدم الميزة من ميزتك
-- **اللي الإضافة بتقدّمه للغير: مفيش port ولا فعل سيرفر.** بتحط كارتها في `settings.third_party` وسطرها في `WatchChecks`، وبس. **اقرا بالجدول ممنوع:** `game_provider_settings` فيها أسرار مشفّرة.
-**في التطبيق (Dart):** الإضافة بتسجّل `GameLaunchers.provide(GamesLauncher())`، وأي ميزة تفتح لعبة من الأم:
-```dart
-if (GameLaunchers.available) {
-  GameLaunchers.current.launch(context, GameLaunch(url: url, gameId: gameId));
-}
+## Server
+**API** (under `api/`, for a signed-in user)
+
+| Route | What it does |
+|---|---|
+| `GET all-games1/v2/catalogue` | the enabled games of the open studios |
+| `POST all-games1/update-game` | `game_id`: marks the game the user is playing |
+| `GET users/play` | who is playing now, by page |
+| `GET users/stop-play` | the user left the game |
+| `GET games-utd/studios` | the open studios and the ids of their games |
+| `POST games-utd/studios/launch` | `game_id`, `embed` (`full` or `half`): the launch link of a game of the second studio |
+| `GET games-utd/studios/held` | the user's own held wins |
+
+The provider's calls (`leader-cc-game/*` and `wave/game/*`) are described in `API-INVENTORY.md`. They answer both under `/api` and on the bare path, and have no rate limit by address.
+
+**Tables:** games and play log: `all_games`, `coin_game_users`, `coin_game_users_archive`, `coin_game_users_daily_aggregated`, `f_games__unlocks`. Studios and orders: `game_provider_settings`, `game_processed_orders`, `percentage_games`, `percentage_game_users`, `f_games_utd__studios`, `f_games_utd__wave_sessions`, `f_games_utd__wave_flows`, `f_games_utd__game_win_marks`, `f_games_utd__world_launch_tokens`, `f_games_utd__world_purchases`. Old data only: `questions`, `f_games__names_backup_20261108`, `f_games__screen_flag_backup_20261106`.
+**Schedules, queues, commands:** every day at 07:00 `coin_game:archive` moves old rounds to the archive and `coin-game:aggregate` builds the daily totals. The banner goes out from the queue, so a queue worker must run. By hand: `aggregate:old-coin-game-users`, `games:unlock-backfill` (add `--dry-run` to see the count first).
+**Notifications:** the panel bell tells the admins about a held win, a full hold and refused calls of the second studio. The app gets the realtime event `game.win.event`.
+
+## App
+| Screen | Route | File |
+|---|---|---|
+| Games page | `/gamesPage` | `games/presentation/games/view/games_page.dart` |
+| Games picker (bottom sheet) | opened by `games.picker` | `games/presentation/picker/games_picker.dart` |
+| A game, full page | opened by `games.launch` | `games_utd/web_view/leader_cc_game_web_view_screen.dart` |
+| A game, small sheet | opened by `games.launch` with `mini` | `games_utd/web_view/mini_game_sheet.dart` |
+| Loading screen of a game | none | `games_utd/web_view/game_loading_screen.dart` |
+
+**Shows inside other screens:** a button on the home screen, a tab in the bottom bar, a row in the Me menu, and the big-win banner (`games_utd/banner/normal_games_banner.dart`).
+**Places others can fill:** `games.world_entry`, under the header of the games page, empty by default.
+**Pictures and icons:** icon key `games_utd.menu.icon`; `games/assets/` (icons and the page background) and `games_utd/assets/images/banner_game_win_screen.svga` (the banner).
+**Words:** `games/games_strings.dart` and `games_utd/games_utd_strings.dart`. The English text is the key; translations come from the server (`Modules/GamesUtd/Resources/i18n/app/ar.json`).
+
+## Change the look
+Files under `Modules/GamesUtd` are signed: if you edit one, the server stops loading the feature. You do not need to edit them.
+
+| You want | Do this |
+|---|---|
+| Colours | Settings > App colors. The screens use colour roles, so they follow. The game itself is drawn by its provider |
+| Icon | Settings > App icons, key `games_utd.menu.icon` (192 px, webp or png, up to 64 KB) |
+| Words, any language | panel > Translations. Your edits survive updates |
+| Name, picture and size of a game | Games > All Games > edit |
+| Fewer or more banners | Games > Games Settings > "Games bar: the smallest win shown" |
+| An entry of your own on the games page | register a widget in `games.world_entry` from your own app feature folder |
+| A whole screen of your own | your own app feature folder with a `FeatureModule` that answers `/gamesPage` and an `order` lower than 260 in its `feature.yaml`. The first module that answers a route wins |
+
+Keep your code in a folder of your own (`lib/src/features/<yours>/`), never inside this feature's folder: an update replaces it.
+
+## Common problems
+| What you see | Why, and what to do |
+|---|---|
+| No games in the app | the switch `games` is closed, the user meets no visibility rule, the user is set to never, or no game is enabled |
+| The games of one studio are missing | the studio is switched off in Third Party Settings |
+| A game opens and stops at loading | the provider cannot reach your server, or the base address it has is wrong. It must be the address only, with no path |
+| The provider gets `errorCode` 4005 | a field is missing, the studio is off, or no app key is saved |
+| The provider gets `errorCode` 10004 | the app key in the panel is not the key the provider signs with |
+| The provider gets `errorCode` 4004 | the balance does not cover the bet, or the games are closed |
+| A user won and got no coins | look in Games > Held studio wins: the win is above a limit, or has no bet left (a possible repeat) |
+| Every win of the second studio is held | the studio is in full hold. Review the wins, then lift it on the same page |
+| No banner after a big win | the queue worker or Pusher is not running, or the win is under the smallest win |
+| The second studio does not open, or its games disappeared | no check of its calls is set. Save its addresses or its signing secret on its card |
+| The card refuses the list: "the address you are connected from" | the list has your own address or the address of your proxy. Set `TRUSTED_PROXIES`, then save only the addresses of the studio |
+| The second studio gets 403 | the address it calls from is not in the list, or the signature is wrong. The alert in the panel bell says which |
+
+## For developers
+**`FeatureCalls` it answers**
+
+| Call | Answer |
+|---|---|
+| `games.top_gamers()` | rows of the top players, or `[]` |
+| `games.bet_total(int $userId, $from, $to)` | coins the user bet in the period (the end is not included) |
+| `games.bettors_over($from, $to, int $min, int $afterUserId, int $limit)` | `[userId => coins]`, by user id, one page |
+| `games.enabled_icons(int $limit = 8)` | `[{id, name, icon, order}]`, up to 50, cached about 10 minutes |
+
+**Open the games by a condition of yours,** from your service provider. It gets its own switch on the Visibility Rules page:
+
+```php
+\Modules\GamesUtd\Support\UnlockConditions::register('my_rule', 'my_feature', [
+    'label' => 'Has my badge',
+    'hint'  => 'A user who has the badge sees the games.',
+    'check' => fn (int $userId, ?int $threshold): bool => MyBadge::has($userId),
+]);
 ```
 
-### 2) الأحداث والأماكن (events / slots)
-- **بتطلّع:** `game.win.event` على قناة `banner:games` (الفوز الكبير، لما الكسب `>= game_map_win_coins`). الـpayload: `messageContent` (`bannerType: game`, `uName`, `uImage`, `gImage`, `coins`, `speed`). ده حدث بث للتطبيق مش حدث سيرفر تسمعه. **بتسمع:** مفيش.
-- **Slots التطبيق اللي الإضافة بتسجّلها:** `globalBanners` (بانر فوز الألعاب `game`)، و`realtimeEventHandlers` (`game.win.event`).
-- **اللي تقدر تستخدمه:** `GameLaunchers.current.launch(...)` من وحدة `games` الداخلية، وتسجّل `globalBanners` / `realtimeEventHandlers` خاصتك بنفس الشكل. مفيش panel slots جديدة في اللوحة.
+- **A field on Games Settings:** `Modules\GamesUtd\Support\SettingFields::register`.
+- **Another provider:** a class that implements `Modules\GamesUtd\Support\Studios\Studio` and one line in `StudioRegistry`. Both are signed files, so this is done in a release of the feature.
+- **Open the picker from your screen:** fire the app place `games.picker` with `context`. To open one game, fire `games.launch` with `context`, `url`, and optionally `gameId` and `mini`.
+- **Daily tasks:** a bet raises the activity `games.match_played` once for each order.
 
-### 3) اعمل إضافة جوّه الميزة دي
-`games_utd` ميزة (`"kind": "feature"`) من غير أب، وإضافتها الوحيدة `games_world` (`"parent": "games_utd"` و`"requires": ["games_utd@^2"]`، وفي التطبيق `of: games_utd`). لو عايز إضافة جوّه UTD Games، اتبع مثال `games_world` وخلّي الأب `games_utd` مش `games` (`games` وحدة داخلية مش للتعليق عليها بإضافات). التفاصيل الكاملة في قسم «للمطورين» في FEATURE.md بتاعة `games`.
-- **تركيب وشيل:** `php artisan feature:install games_utd --apply` (وحدة `games` الداخلية بتتركّب معاها من الـZIP) ثم `php artisan feature:open games_utd`، والشيل `php artisan feature:remove games_utd --apply` (الجداول بتفضل، ووحدة `games` شغّالة).
-
-### 4) الإعدادات والصلاحيات والمنيو
-- **إعدادات المزوّد:** كارت في صفحة الإعدادات بيحفظ في `game_provider_settings` (`POST admin/game-provider-setting`): `app_key` (مشفّر) والتفعيل. مفتاح فاضي = يفضل القديم. `app_key` فاضي عند عميل = كل نداء 4005.
-- **`game_map_win_coins`** (في `configs`، `Common::getConfig`): أقل كسب في الجولة يطلّع بانر الفوز الكبير، الافتراضي 10000. مفيش شاشة له في اللوحة.
-- **الصلاحيات والمنيو:** مفيش صلاحيات ولا صفوف منيو جديدة. الكارت بيستعمل صلاحية `edit-games` من الأم، وشاشته `game-provider-setting` بس.
-
-## سجل التغييرات
-- **2.0.0 (2026-10-21):** فصل نضيف: اتشالت ألعاب المقاعد (كنترولر `NewLeaderCCGameController` و7 راوتات `api/webhook/*` وميدل وير `verify.utdgames.webhook` و`UtdGamesClient` وجداولها) وأعمدة `game_provider_settings` الميتة؛ بانر الفوز بقى وظيفة الإضافة `BroadcastGameWin` من غير اعتماد على ميزة تانية.
-- **1.0.0 (فصل الدفعة 3):** أول نسخة كإضافة للألعاب (كانت جزء من الأم): نداءات المحفظة والـwebhooks والإعدادات والموديلات والـmiddleware والـobservers والميجريشن (17) جوه `Modules/GamesUtd`. صف مفتاح `games_utd`. شاشة حفظ كارت المزوّد بقت كنترولر الإضافة (`Web/GameProviderSettingController`) بدل `gameSettings` في كنترولر الكتالوج. موديلات `PercentageGame*` رجعت مع علاقة `User::gamePercentage` من الـprovider.
+## Install, update, remove
+- Install: `php artisan feature:install games_utd` shows the plan, `--apply` installs it closed, then `feature:open games_utd`. The wallet and the profile must be installed first.
+- Update: replace the module and the app folders, then `php artisan feature:upgrade games_utd` (shows the plan) and again with `--apply`. If the server has an old `Modules/Games`, the update switches it off and you can delete its folder after it. `feature:remove games` is refused: the coin history lives in this feature.
+- Remove: switch the studios off, wait until running rounds end and settle the held wins, then `php artisan feature:remove games_utd --apply`. The tables and the coin history stay.
+- App: run `python3 tools/apply_features.py` after adding or removing the app folders, then build a new version.

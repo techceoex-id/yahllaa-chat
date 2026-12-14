@@ -8,15 +8,14 @@ use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 /**
- * W-109 (games_utd 2.1.26, owner 12-02): UTD Games is a feature of its own. It has no parent and its market page names no other feature;
- * `games` is an inner unit shipped inside it (`bundles`), so it stays a real `requires` (the tables are games'), and an old buyer's data is
- * never touched by the upgrade.
+ * UTD Games is a feature of its own: it has no parent, its market page names no other games feature, `games` is no
+ * requirement and the wallet is. The upgrade never touches the data of an older server.
  */
 final class GamesUtdIsAFeatureOfItsOwnTest extends TestCase
 {
     use DatabaseTransactions;
 
-    /** the words that name the games feature or its catalogue, per language: none may be in the page's `deps` (it needs Profile and the wallet only) */
+    /** The words that name the games feature or its catalogue, per language: none may be in the page's `deps`. */
     private const GAMES_FEATURE_WORDS = [
         'en' => ['Games', 'catalogue'],
         'ar' => ['الألعاب', 'الكتالوج'],
@@ -43,20 +42,21 @@ final class GamesUtdIsAFeatureOfItsOwnTest extends TestCase
         return $data;
     }
 
-    public function test_the_manifest_is_a_feature_without_a_parent_that_bundles_games(): void
+    public function test_the_manifest_is_a_feature_without_a_parent_that_holds_the_games_and_needs_the_wallet(): void
     {
         $m = $this->readJson('feature.json');
 
         $this->assertSame('feature', $m['kind']);
         $this->assertArrayNotHasKey('parent', $m);
-        $this->assertSame(['games'], $m['bundles']);
-        $this->assertContains('games@^1', $m['requires'], 'the dependency on games is real (the tables are games\'): bundled, not dropped');
-        $this->assertContains('profile@^2', $m['requires'], 'the bundled games unit asks for Profile (free on the market): the package is refused without it');
-        $this->assertContains('base:features@1', $m['requires'], 'a feature with bundles needs the base level that can install a bundle');
-        $this->assertNotContains($m['slug'], $m['bundles']);
-        $this->assertGreaterThanOrEqual(0, version_compare($m['version'], '2.1.26'));
+        $this->assertArrayNotHasKey('bundles', $m, 'the games are in this module since 2.3.0: nothing is bundled');
+        $this->assertSame([], array_values(array_filter($m['requires'], fn (string $r) => explode('@', $r)[0] === 'games')), 'games is no requirement: it is this feature');
+        $this->assertContains('wallet@^1', $m['requires'], 'UTD Games needs the wallet');
+        $this->assertContains('profile@^2', $m['requires'], 'the games ask for Profile (free on the market): the package is refused without it');
+        $this->assertSame(['games'], $m['legacy_switches'], 'the games tab switch of a server from before the fold stays the games tab switch');
+        $this->assertGreaterThanOrEqual(0, version_compare($m['version'], '2.3.0'));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:GamesWorld')]
     public function test_the_world_stays_an_addon_of_games_utd_and_never_of_games(): void
     {
         $w = $this->readJson('../GamesWorld/feature.json');
@@ -64,7 +64,7 @@ final class GamesUtdIsAFeatureOfItsOwnTest extends TestCase
         $this->assertSame('games_utd', $w['parent']);
         $this->assertNotContains('games@^1', $w['requires']);
         $this->assertNotContains('games', $w['requires']);
-        $this->assertSame('1.0.4', $w['version'], 'the world is not touched by W-109');
+        $this->assertSame('1.0.4', $w['version'], 'the world is not touched');
     }
 
     public function test_the_market_page_has_no_parent_requires_only_profile_and_no_games_feature_text_in_any_language(): void
@@ -84,10 +84,10 @@ final class GamesUtdIsAFeatureOfItsOwnTest extends TestCase
             $this->assertStringNotContainsString('Quantum Nexus', $t['deps'], $lang);
             $this->assertStringContainsString('Profile', $t['deps'], "$lang: the page names the Profile feature the buyer needs");
             $this->assertStringContainsString('2026-12-02', $t['deps'], "$lang: the page says which App Go base the buyer needs");
-            $this->assertStringContainsString('Quantum Nexus', implode(' ', $t['what']), "$lang: the provider's name stays visible");
+            $this->assertStringNotContainsString('Quantum', implode(' ', $t['what']), "$lang: the provider's name is never shown");
             $this->assertCount(4, $t['what'], $lang);
             $text = json_encode($t, JSON_UNESCAPED_UNICODE);
-            // the engine's name is built from two parts here: this file ships with the package and no shipped file may spell it
+            // The engine's name is built from two parts, because no shipped file may spell it.
             $this->assertStringNotContainsStringIgnoringCase('live' . 'kit', $text, $lang);
             $this->assertStringNotContainsString("\u{0628}\u{0628}\u{0644}\u{0627}\u{0634}", $text, $lang);
             $this->assertStringNotContainsStringIgnoringCase('keeps the catalogue', $text, $lang);
@@ -98,12 +98,20 @@ final class GamesUtdIsAFeatureOfItsOwnTest extends TestCase
         $this->assertStringNotContainsStringIgnoringCase('live', $l['t']['en']['what'][3], 'the live stream entry is not built yet: not promised');
     }
 
-    public function test_the_upgrade_adds_no_migration_and_moves_no_data(): void
+    public function test_the_upgrade_keeps_every_older_migration_and_adds_only_the_studio_tables(): void
     {
         $files = array_map('basename', glob(base_path('Modules/GamesUtd/Database/Migrations/*.php')) ?: []);
         sort($files);
 
-        $this->assertSame('2026_11_26_100000_create_the_world_launch_token_and_purchase_tables.php', end($files), '2.1.26 is code and texts only');
+        $this->assertContains('2026_11_26_100000_create_the_world_launch_token_and_purchase_tables.php', $files, 'the world tables of 2.1.26 are still there, unchanged');
+        $newer = array_values(array_filter($files, fn ($f) => $f > '2026_11_26_100000_create_the_world_launch_token_and_purchase_tables.php'));
+        $this->assertSame([
+            '2026_12_03_100000_create_the_studios_and_wave_sessions_tables.php',
+            '2026_12_03_110000_create_the_wave_flows_table.php',
+            '2026_12_03_130000_add_the_held_resolution_and_the_app_session_to_the_studio_tables.php',
+            '2026_12_12_100000_move_the_games_icon_to_the_games_utd_key.php',
+            '2026_12_12_110000_the_games_panel_rows_belong_to_games_utd.php',
+        ], $newer, '2.2.1 adds the studio tables and two columns on them, 2.3.0 the icon key and the panel records of the folded games (a migration already recorded is never edited), and nothing else');
     }
 
     public function test_an_old_buyers_switch_row_is_left_as_it_is(): void

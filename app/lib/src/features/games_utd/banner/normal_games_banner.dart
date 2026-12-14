@@ -18,7 +18,7 @@ class NormalGamesBanner extends StatefulWidget {
   });
   final String userImage, username, coins, gameImage, speed;
 
-  /// Tests only: how the banner's animation and its two pictures (a local file path, or '' when none) are loaded.
+  /// For tests: how the animation and the two pictures (a local path, or '' when none) are loaded.
   @visibleForTesting
   static Future<MovieEntity?> Function(String asset)? animationLoader;
   @visibleForTesting
@@ -55,16 +55,14 @@ class _NormalGamesBannerState extends State<NormalGamesBanner>
     return assetFile?.path ?? "";
   }
 
-  // After every wait the banner may be gone (the queue moved on, the screen closed): its controller is disposed then, and
-  // the queue's head is another banner, so a gone banner touches neither. A picture that finishes after the banner went
-  // lands on no animation (disposing the controller drops it), so one check after each picture is enough.
+  // After every wait the banner may be gone and its controller disposed, and the head of the queue is then another
+  // banner, so a gone banner touches neither.
   void loadAnimation() async {
     final videoItem = await (NormalGamesBanner.animationLoader ??
         SvgaMovieCache.instance.loadFromAsset)(GamesUtdAssets.bannerGameWinSVGA);
     if (!mounted) return;
     if (videoItem == null) {
-      // Asset missing: never leave this entry stuck at the head — it would
-      // freeze the whole queue (only the animation teardown advances it).
+      // A banner that cannot load must leave the head of the queue, or the whole queue freezes.
       _skipAndAdvanceQueue();
       return;
     }
@@ -84,7 +82,6 @@ class _NormalGamesBannerState extends State<NormalGamesBanner>
         : "";
     if (!mounted) return;
 
-    // --- Game Image ---
     if (gameImage.isNotEmpty) {
       try {
         final Uint8List imageBytes = await File(gameImage).readAsBytes();
@@ -104,7 +101,6 @@ class _NormalGamesBannerState extends State<NormalGamesBanner>
     }
     if (!mounted) return;
 
-    // --- User Image ---
     if (userImage.isNotEmpty) {
       try {
         final Uint8List imageBytes = await File(userImage).readAsBytes();
@@ -125,7 +121,6 @@ class _NormalGamesBannerState extends State<NormalGamesBanner>
     }
     if (!mounted) return;
 
-    // --- Coins Text ---
     animationController.videoItem?.dynamicItem.setText(
       TextPainter(
         text: TextSpan(
@@ -142,7 +137,6 @@ class _NormalGamesBannerState extends State<NormalGamesBanner>
       'font_ffffff_108_28_26',
     );
 
-    // --- Username Text ---
     animationController.videoItem?.dynamicItem.setText(
       TextPainter(
         text: TextSpan(
@@ -159,7 +153,6 @@ class _NormalGamesBannerState extends State<NormalGamesBanner>
       'sendfont_ffffff_330_30_24',
     );
 
-    // --- Start Animation ---
     try {
       animationController.forward().whenComplete(
         () {
@@ -172,8 +165,7 @@ class _NormalGamesBannerState extends State<NormalGamesBanner>
     }
   }
 
-  /// Drop the head and advance when this banner cannot animate, so a failed
-  /// game banner never freezes the shared queue.
+  /// Drops the head and moves on when this banner cannot animate, so it never freezes the shared queue.
   void _skipAndAdvanceQueue() {
     Places.read<void Function()>('strip.queue', 'dismiss')?.call();
   }

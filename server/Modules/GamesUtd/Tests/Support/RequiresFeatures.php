@@ -5,8 +5,8 @@ namespace Modules\GamesUtd\Tests\Support;
 use Nwidart\Modules\Facades\Module;
 
 /**
- * A few tests read what ANOTHER feature keeps: such a test calls `requireFeatures()` and runs when that feature is installed and open,
- * and says so when it is not, so the games alone are judged by their own behaviour.
+ * For tests that read what ANOTHER feature keeps: they run when that feature is installed and open, and say so when
+ * it is not.
  */
 trait RequiresFeatures
 {

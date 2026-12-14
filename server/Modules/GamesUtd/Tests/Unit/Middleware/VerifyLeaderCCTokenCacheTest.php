@@ -6,11 +6,7 @@ use Modules\GamesUtd\Http\Middleware\VerifyLeaderCCMiddleWare;
 use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
-/**
- * Verifies that VerifyLeaderCCMiddleWare::findUserByToken consults the cache
- * (so the game client's repeated same-token batches don't re-query Sanctum on
- * every request) and that the miss-sentinel is mapped back to null.
- */
+/** VerifyLeaderCCMiddleWare::findUserByToken reads the cache first, and the cached miss is mapped back to null. */
 class VerifyLeaderCCTokenCacheTest extends TestCase
 {
     private function cacheKeyFor(string $plainToken): string
@@ -24,7 +20,7 @@ class VerifyLeaderCCTokenCacheTest extends TestCase
         parent::tearDown();
     }
 
-    /** A cached resolution is returned without touching the DB/Sanctum. */
+    /** A cached resolution is returned without the database. */
     public function test_cached_token_resolution_is_returned()
     {
         $plain = 'plainabc123';
@@ -35,11 +31,11 @@ class VerifyLeaderCCTokenCacheTest extends TestCase
         $this->assertSame(4242, $userId);
     }
 
-    /** The pipe-prefixed token form is split correctly before hashing/caching. */
+    /** The pipe-prefixed token is split before hashing and caching. */
     public function test_token_with_pipe_prefix_uses_plain_part()
     {
         $plain = 'plainwithpipe';
-        // findUserByToken extracts the part AFTER the pipe as the plain token.
+        // findUserByToken takes the part AFTER the pipe as the plain token.
         Cache::put($this->cacheKeyFor($plain), 777, 60);
 
         $userId = (new VerifyLeaderCCMiddleWare())->findUserByToken('99|' . $plain);
@@ -47,7 +43,7 @@ class VerifyLeaderCCTokenCacheTest extends TestCase
         $this->assertSame(777, $userId);
     }
 
-    /** The 0 sentinel (cached "no such token") is mapped back to null. */
+    /** The cached 0 ("no such token") is mapped back to null. */
     public function test_miss_sentinel_maps_to_null()
     {
         $plain = 'missingtoken';

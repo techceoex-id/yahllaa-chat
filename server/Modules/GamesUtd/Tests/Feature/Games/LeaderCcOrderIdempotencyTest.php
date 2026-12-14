@@ -13,18 +13,12 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * #521: leader-cc-game change-balance / make-up-orders must credit an order
- * ONCE. The old guard was Cache::has("order_{id}") written after the commit
- * with a TTL: not atomic, and gone after 30 minutes. The claim is now a row in
- * game_processed_orders (unique endpoint+order_id) inserted inside the same DB
- * transaction as the balance change.
+ * change-balance and make-up-orders credit an order ONCE: the claim is a row of game_processed_orders (unique
+ * endpoint + order_id) inserted in the transaction of the balance change.
  *
- * Deliberately NOT DatabaseTransactions: the concurrency test needs two real
- * connections, and a second connection cannot see rows the first one has not
- * committed. Every row this class creates is removed in tearDown.
+ * Not DatabaseTransactions: the concurrency test needs two real connections. Every row is removed in tearDown.
  *
- * The provider retries on every answer except 4005, so a replay must answer
- * errorCode 0 (with the current balance), never 4005.
+ * The provider retries on every answer except 4005, so a replay must answer errorCode 0 with the current balance.
  */
 class LeaderCcOrderIdempotencyTest extends TestCase
 {
@@ -122,8 +116,6 @@ class LeaderCcOrderIdempotencyTest extends TestCase
         return $this->postJson('/api/leader-cc-game/make-up-orders', $p);
     }
 
-    // ---- sequential duplicate ----
-
     public function test_a_duplicate_win_delivery_credits_once_and_answers_success(): void
     {
         $u = $this->player(1000);
@@ -168,15 +160,13 @@ class LeaderCcOrderIdempotencyTest extends TestCase
         $this->assertSame(1050, $this->coinBalance($u), 'make-up re-credited an order change-balance had settled');
     }
 
-    // ---- 30 minutes later ----
-
     public function test_a_duplicate_after_the_old_cache_ttl_still_credits_once(): void
     {
         $u = $this->player(1000);
 
         $this->changeBalance($u, 'late-dup', 2, 50)->assertJsonPath('data.coins', 1050);
 
-        // 31 minutes later, and the cache is gone altogether (restart / eviction / TTL).
+        // 31 minutes later, with the cache gone.
         $this->travel(31)->minutes();
         Cache::flush();
         $this->primeProvider();
@@ -186,8 +176,6 @@ class LeaderCcOrderIdempotencyTest extends TestCase
         $this->assertSame(1050, $this->coinBalance($u), 'a delivery after the cache TTL credited again');
         $this->assertSame(1, $this->rows('late-dup'));
     }
-
-    // ---- a refusal must not burn the order ----
 
     public function test_an_insufficient_balance_refusal_does_not_consume_the_order(): void
     {
@@ -200,13 +188,9 @@ class LeaderCcOrderIdempotencyTest extends TestCase
         $this->changeBalance($u, 'retry-bet', 1, 100)->assertOk()->assertJsonPath('errorCode', 0)->assertJsonPath('data.coins', 400);
     }
 
-    // ---- a real database error is not a duplicate ----
-
     /**
-     * The claim's duplicate-key check must tell 1062 apart from every other
-     * QueryException. If the claim table is missing or locked, the delivery has
-     * to fail loudly (errorCode 500, which the provider retries) with the balance
-     * untouched - never be answered as an already-processed order.
+     * Only a duplicate key means a replay. If the claim table is missing or locked, the delivery must fail loudly
+     * (errorCode 500, which the provider retries) with the balance untouched.
      */
     public function test_a_claim_insert_failing_for_another_reason_is_an_error_not_a_duplicate(): void
     {
@@ -224,8 +208,6 @@ class LeaderCcOrderIdempotencyTest extends TestCase
         $this->assertSame(1000, $this->coinBalance($u), 'the balance moved although the claim could not be taken');
         $this->assertSame(0, $this->rows('claim-table-down'));
     }
-
-    // ---- ids are case-sensitive and unbounded ----
 
     public function test_order_ids_differing_only_by_case_are_different_orders(): void
     {
@@ -248,15 +230,9 @@ class LeaderCcOrderIdempotencyTest extends TestCase
         $this->changeBalance($u, $a, 2, 50)->assertJsonPath('data.coins', 1100);
     }
 
-    // ---- concurrent delivery ----
-
     /**
-     * Forced interleave on two REAL connections. While request A is running -
-     * after its "does the user exist" read, before its transaction - an identical
-     * delivery B is run to completion on a second connection and commits. That is
-     * exactly the window the old post-commit Cache::put left open: A's guard had
-     * already passed and B's Cache::put had not been needed yet. With the claim
-     * inside A's transaction, A hits the unique key B committed and credits nothing.
+     * A forced interleave on two REAL connections: while request A runs, before its transaction, an identical
+     * delivery B completes and commits on a second connection. A then hits the unique key and credits nothing.
      */
     public function test_a_twin_delivery_committing_inside_the_race_window_credits_once(): void
     {

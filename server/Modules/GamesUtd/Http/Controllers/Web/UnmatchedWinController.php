@@ -10,8 +10,8 @@ use Illuminate\Support\Facades\DB;
 use Modules\GamesUtd\Support\WinMarker;
 
 /**
- * Games > Wins with no matching bet: the wins the provider paid with no bet of the same player in the same round (f_games_utd__game_win_marks, matched = 0).
- * Browse only. The ones over the limit set in Games Settings come first. One page is one read of 30 lines (the player's name comes in the same query).
+ * Games > Wins with no matching bet: the wins the provider paid with no bet of the same player in the same round
+ * (f_games_utd__game_win_marks, matched = 0). Browse only, those over the limit first.
  */
 class UnmatchedWinController extends MainController
 {
@@ -21,7 +21,10 @@ class UnmatchedWinController extends MainController
 
     public const PER_PAGE = 30;
 
-    /** the reward types the provider documents (3 to 6 come with no bet before them); any other number is shown as a number */
+    /**
+     * The reward types the provider documents (3 to 6 have no bet before them); any other number is shown as a
+     * number.
+     */
     public const REWARD_TYPES = [
         3 => 'Piggy bank',
         4 => 'Daily board',

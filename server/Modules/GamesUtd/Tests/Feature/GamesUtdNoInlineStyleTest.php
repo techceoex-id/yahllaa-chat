@@ -4,7 +4,7 @@ namespace Modules\GamesUtd\Tests\Feature;
 
 use Tests\TestCase;
 
-/** The add-on's code draws no inline style or colour (the panel kit's classes), as Games' GameCellsTest asks of the games; moved from it (2026-11-23). */
+/** The code draws no inline style or colour, only the panel kit's classes. */
 final class GamesUtdNoInlineStyleTest extends TestCase
 {
     public function test_the_add_ons_code_has_no_inline_style_or_colour(): void

@@ -8,13 +8,13 @@ import 'package:general/src/features/games/games_strings.dart';
 import 'package:general/src/features/games/presentation/games/view/widgets/game_card_item.dart';
 import 'package:general/src/features/games/presentation/games/view/widgets/games_grid_widget.dart';
 
-/// The place any screen opens to let the user pick a UTD game: a bottom sheet with the catalogue (the cards of the games page). A tap
-/// closes the sheet and opens the game through `games.launch` in the mini sheet over the screen that asked (a game the panel set to full
-/// screen opens on a page). The caller passes `context` (a BuildContext) and
-/// gets `{'opened': bool}`: false when the user may not play (the panel's switch or `game_available`) or nobody answers `games.launch`, so nothing is drawn.
+/// The place any screen calls to let the user pick a game: a bottom sheet with the catalogue. A tap closes the sheet
+/// and opens the game through `games.launch`, in the mini sheet over the screen that asked, or on a page when the
+/// panel set the game to full screen.
 ///
-/// `available` (a `bool Function()`) is the live answer to "may this user play now": it flips mid-session (joining an agency unlocks
-/// games), so a screen that draws an entry reads it when it builds instead of deciding once.
+/// The caller passes `context` (a BuildContext) and gets `{'opened': bool}`: false when the user may not play or
+/// nothing answers `games.launch`. `available` (a `bool Function()`) is the live answer to "may this user play now";
+/// read it on every build, because it can change during a session.
 const String gamesPickerPlace = 'games.picker';
 
 abstract final class GamesPicker {
@@ -34,7 +34,7 @@ abstract final class GamesPicker {
     },
   );
 
-  /// The user may play and something answers `games.launch`: a card is drawn only when a tap on it can open a game (as the games page's grid).
+  /// The user may play and something answers `games.launch`, so a tap on a card can open a game.
   static bool get _ready => GamesAccess.canPlay && Places.entries('games.launch').isNotEmpty;
 
   static Future<void> show(BuildContext context, {ExploreBloc? bloc}) =>

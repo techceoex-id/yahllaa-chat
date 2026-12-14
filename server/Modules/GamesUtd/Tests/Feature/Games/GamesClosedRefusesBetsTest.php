@@ -12,10 +12,8 @@ use Modules\GamesUtd\Support\ProviderFields;
 use Tests\TestCase;
 
 /**
- * W-109 (games_utd 2.1.26, Youssef's review): the inner `games` switch closed refuses an ORDINARY game's new bet (gameId 101, type 1) with 4004 and moves
- * nothing, while a win (type 2) and a make-up order still settle (#434). With no parent the platform no longer closes games_utd when `games` is closed, so
- * this guard on the bet path is what keeps a closed games switch meaning "no new bets". The last test records that the world's route stays open in that
- * state (see the CHANGELOG: the world must check `games` itself before it comes back).
+ * With the `games` switch closed a new bet is refused (4004) and moves nothing, while a win and a make-up order still
+ * settle. The last test records that the world's route stays open in that state.
  */
 final class GamesClosedRefusesBetsTest extends TestCase
 {
@@ -95,7 +93,7 @@ final class GamesClosedRefusesBetsTest extends TestCase
         $this->assertSame(1000, $this->bal($u));
         $this->assertSame(0, DB::table('coin_game_users')->where('user_id', $u->id)->count());
         $this->assertSame(0, DB::table('user_coin_logs')->where('user_id', $u->id)->count());
-        // the refused order was not claimed: with games open the same order id works
+        // The refused order was not claimed: with games open the same order id works.
         $this->sw('games', true);
         $this->bet($u, 'y-bet', 1, 300)->assertJsonPath('errorCode', 0)->assertJsonPath('data.coins', 700);
     }
@@ -109,6 +107,7 @@ final class GamesClosedRefusesBetsTest extends TestCase
         $this->assertSame(1500, $this->bal($u));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:GamesWorld')]
     public function test_with_only_games_closed_the_addon_and_the_world_route_stay_on_until_the_world_checks_games(): void
     {
         $this->sw('games_world', true);

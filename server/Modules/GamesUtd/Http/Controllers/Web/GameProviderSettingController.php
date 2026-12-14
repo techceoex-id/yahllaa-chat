@@ -9,10 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Redirect;
 use Modules\GamesUtd\Services\GameProviderSettingService;
 
-/**
- * The games provider's settings form (the card on the settings page posts here). It was `gameSettings` on the games catalogue
- * controller; the provider is the add-on's, so the form is too. The permission is the catalogue's (`edit-games`).
- */
+/** Saves the settings form of the games provider. The permission is the catalogue's (`edit-games`). */
 class GameProviderSettingController extends MainController
 {
     public $permission_name = 'games';

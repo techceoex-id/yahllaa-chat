@@ -12,13 +12,12 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * W-101 (Youssef): the world's key guard, worldKey() in VerifyLeaderCCMiddleWare (empty by default, nothing under 16 characters is a key).
- * Every other world test sets a good key in setUp, so nothing pinned the guard. Each test asserts the SAFE behaviour: red = hole.
- * Mutants this file kills: `>= 16` -> `>= 15` (15-character key), the length check dropped (empty key), `>= 16` -> `>= 17` (16-character key).
+ * The world's key guard, worldKey() in VerifyLeaderCCMiddleWare: empty by default, and nothing under 16 characters is
+ * a key.
  */
-class YoussefW101WorldKeyTest extends TestCase
+class WorldKeyTest extends TestCase
 {
-    private const PROVIDER_KEY = 'qa-provider-key-w101';
+    private const PROVIDER_KEY = 'qa-provider-key-world';
 
     private array $userIds = [];
 
@@ -60,7 +59,7 @@ class YoussefW101WorldKeyTest extends TestCase
 
     private static function oid(string $l): string
     {
-        $h = md5('w101-' . $l);
+        $h = md5('world-' . $l);
 
         return 'W' . substr($h, 0, 8) . '-' . substr($h, 8, 4) . '-' . substr($h, 12, 4) . '-' . substr($h, 16, 4) . '-' . substr($h, 20, 12);
     }
@@ -70,7 +69,7 @@ class YoussefW101WorldKeyTest extends TestCase
         return (int) DB::table('users')->where('id', $u->id)->value('coin_balance');
     }
 
-    /** a world purchase of 400, signed the world's way (bars, key last) with exactly $key */
+    /** A world purchase of 400, signed the world's way with exactly $key. */
     private function buy(User $u, string $token, string $orderId, string $key)
     {
         $p = ['orderId' => $orderId, 'gameId' => 'utd_world', 'roundId' => 'r', 'uid' => $u->id, 'coin' => 400, 'type' => 1, 'rewardType' => 1,
@@ -159,6 +158,7 @@ class YoussefW101WorldKeyTest extends TestCase
         $this->assertNothingMoved($a, $o);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:GamesWorld')]
     public function test_a_16_character_key_is_the_floor_and_charges_once(): void
     {
         $key = str_repeat('k', 16);
@@ -169,7 +169,7 @@ class YoussefW101WorldKeyTest extends TestCase
 
         $this->buy($a, $t, $o, $key)->assertJsonPath('errorCode', 0);
         $this->assertSame(600, $this->bal($a));
-        // signed with one character less of the same key: refused, nothing more moves
+        // One character less of the same key: refused, nothing more moves.
         $this->buy($a, $t, self::oid('floor-2'), substr($key, 0, 15))->assertJsonPath('errorCode', 10004);
         $this->assertSame(600, $this->bal($a));
     }

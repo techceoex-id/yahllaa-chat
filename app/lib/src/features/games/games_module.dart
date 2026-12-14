@@ -28,15 +28,14 @@ import 'package:general/src/features/games/games_routes.dart';
 import 'package:general/src/features/games/presentation/picker/games_picker.dart';
 import 'package:general/src/core/base/places.dart';
 
-/// Games: the games tab (the catalogue, who is playing), the home entry, the nav tab, its row in the Me menu and the
-/// `game_available` signal. Playing a game (the launcher, the win banner) is the `games_utd` add-on.
-/// Ranking lives in features/ranking.
+/// The games tab (the catalogue and who is playing), the home entry, the nav tab, the row of the Me menu and the
+/// `game_available` signal. Playing a game is the job of `games_utd`.
 class GamesModule implements FeatureModule {
   @override
   void registerDependencies(GetIt di) {
     gamesSwitch.listen();
     GamesAccess.panelSwitchOn = () => gamesSwitch.value;
-    // The games gate reads the live flag from the signed-in user's data (see GamesAccess).
+    // The games gate reads the live flag of the signed-in user (see GamesAccess).
     GamesAccess.liveFlag ??=
         () => di<FetchUserDataBloc>().state.userEntity?.extras.flag('game_available');
     homeActions.register(gamesHomeAction);
@@ -51,14 +50,12 @@ class GamesModule implements FeatureModule {
       () => GamesRepositoryImp(di()),
     );
 
-    // Use cases
     di.registerLazySingleton(() => FetchUsersGamersUC(di()));
     di.registerLazySingleton(() => StopGamersUc(di()));
     di.registerLazySingleton(() => OpenGameUseCase(di()));
     di.registerLazySingleton(() => OpenGameBloc(openGameUseCase: di()));
     di.registerLazySingleton<FetchGamesUC>(() => FetchGamesUC(di()));
 
-    // Blocs
     di.registerLazySingleton<ExploreBloc>(
         () => ExploreBloc(di(), di(), di()));
   }

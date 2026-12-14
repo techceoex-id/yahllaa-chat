@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\GamesUtd\Entities\GameProviderSetting;
 
-/** What the provider's card on the Third Party page shows, and the games line of the appgo:watch-disk report. Plain values, no secret. */
+/** What the provider's card shows, and the games line of the appgo:watch-disk report. No secret. */
 final class ProviderStatus
 {
     /** @return array{is_active:bool,app_key_saved:bool}|null the two form facts of the utd provider row; null = no row */
@@ -19,7 +19,10 @@ final class ProviderStatus
         return $row === null ? null : ['is_active' => (int) $row->is_active === 1, 'app_key_saved' => ! empty($row->app_key)];
     }
 
-    /** active providers that hold a key (counted in PHP: the key is stored encrypted, so a SQL emptiness test passes an empty key) */
+    /**
+     * The active providers that hold a key. Counted in PHP, because the key is encrypted and SQL cannot tell an empty
+     * one.
+     */
     public static function activeWithKeyCount(): int
     {
         return GameProviderSetting::where('is_active', true)
@@ -29,9 +32,8 @@ final class ProviderStatus
     }
 
     /**
-     * A client once had ten games live and ZERO rows in game_provider_settings (2026-09-13). Nothing was broken only because
-     * Common::getByCode caches the row with rememberForever; the first cache flush would have answered every provider callback with
-     * 4005, indistinguishable from the games being switched off on purpose. So this reads the TABLE, never the cache.
+     * Reports a games catalogue with no active provider. It reads the table, not the cached row: the cache can hide a
+     * missing row until it is cleared, and then every callback answers 4005.
      *
      * @return list<array{problem:bool,line:string}>
      */

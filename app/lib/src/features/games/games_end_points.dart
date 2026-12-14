@@ -1,6 +1,6 @@
 import 'package:general/src/core/index.dart';
 
-/// Endpoints owned by the games feature (moved out of the base constants).
+/// The endpoints of the games.
 abstract final class GamesEndPoints {
   static const String usersPlay = "${EndPoints.baseURL}/users/play";
   static const String stopPlay = "${EndPoints.baseURL}/users/stop-play";

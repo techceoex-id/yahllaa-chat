@@ -33,19 +33,12 @@ class LeaderCCgameController extends Controller
     }
 
     /**
-     * #521: durable once-only claim for a provider order, taken INSIDE the same
-     * DB transaction as the balance change. The (endpoint, order_id) unique
-     * index of game_processed_orders is the source of truth: two concurrent
-     * deliveries serialise on the index, the loser sees a duplicate key after
-     * the winner commits (or takes the claim itself if the winner rolled back).
-     * One claim is shared by change-balance and make-up-orders, as the old
-     * Cache key was, so a make-up for an order change-balance already settled
-     * is a duplicate too.
+     * Claims a provider order once, in the SAME transaction as the balance change. The unique index (endpoint,
+     * order_id) of game_processed_orders decides: of two concurrent deliveries, the second sees a duplicate key after
+     * the first commits. change-balance and make-up-orders share one claim.
      *
-     * The order id is stored as its sha256: the column is 191 chars and
-     * case-insensitive (utf8mb4_unicode_ci), while the provider's ids are
-     * case-sensitive and may exceed 191 chars. A raw insert would either
-     * truncate/fail or treat "AbC" and "abc" as the same order and drop a credit.
+     * The order id is stored as its sha256, because the provider's ids are case-sensitive and may be longer than the
+     * column, which is case-insensitive.
      *
      * @return bool true when THIS call claimed the order, false on a replay
      */
@@ -60,8 +53,7 @@ class LeaderCCgameController extends Controller
 
             return true;
         } catch (QueryException $e) {
-            // MySQL/MariaDB 1062 = duplicate entry. Anything else (a NOT NULL or
-            // FK failure, a lost connection) is a real error, not a replay.
+            // MySQL/MariaDB 1062 = duplicate entry. Any other error is real, not a replay.
             if ((int) ($e->errorInfo[1] ?? 0) === 1062) {
                 return false;
             }
@@ -71,9 +63,9 @@ class LeaderCCgameController extends Controller
     }
 
     /**
-     * The player's bet, taken through the wallet's debit of a merged type (CoinDebit::chargeMerged: the conditional UPDATE, the history line and the
-     * coin ledger line together, inside the caller's transaction, so they leave with the coins or not at all). COIN_GAME is merged, so there is no
-     * per-row key: the once-only guard is the order claim the caller took in the same transaction.
+     * Takes the player's bet through the wallet's merged debit: the balance, the history line and the ledger line
+     * change together in the caller's transaction. The order claim of the same transaction is what makes it happen
+     * once.
      *
      * @return int the balance after the bet
      * @throws HttpResponseException 4004 when the balance does not cover it
@@ -81,7 +73,8 @@ class LeaderCCgameController extends Controller
     private function takeBet(int $uid, int $coin): int
     {
         $user = User::withoutProfileAppends()->find($uid);
-        // A bet above what one wallet call may move (LedgerKey::MAX_COINS_PER_CALL) can never be covered by a balance: the provider's own "cannot pay" refusal, not a server error it would retry.
+        // An amount above the limit of one wallet call can never be covered: the provider's "cannot pay" answer, not
+        // a server error it would retry.
         if ($user === null || $coin > LedgerKey::MAX_COINS_PER_CALL) {
             throw new HttpResponseException($this->json(4004, 'Insufficient game coins'));
         }
@@ -93,7 +86,7 @@ class LeaderCCgameController extends Controller
         }
     }
 
-    /** Whether the world's own line says this order was paid by this player for exactly this amount. */
+    /** Whether this order was paid by this player for exactly this amount. */
     private function worldOrderIsPaidBy(int $uid, int $coin, string $orderId): bool
     {
         return $orderId !== '' && DB::table('f_games_utd__world_purchases')
@@ -104,15 +97,16 @@ class LeaderCCgameController extends Controller
     }
 
     /**
-     * A world purchase, charged through the wallet's keyed debit (`wallet.charge_coins`) under the reason `games-world-purchase` that the
-     * games_world feature registers; the key is the world's order id, so a repeat of the order never charges twice. A balance that is short, a
-     * world that is off (no owner answers) and an amount above what one wallet call may move are the provider's own "cannot pay" refusal; an order id that is not W + a uuid, or a key that already holds another operation, is refused (4005).
+     * Charges a purchase of the virtual world through `wallet.charge_coins` with the reason `games-world-purchase`,
+     * which the games_world add-on registers. The key is the order id, so a repeat never charges twice. A short
+     * balance, a closed world and an amount over the limit of one wallet call get the "cannot pay" refusal; a wrong
+     * order id and a key that holds another operation answer 4005.
      *
      * @return int the balance after the charge
      */
     private function takeWorldPurchase(int $uid, int $coin, string $orderId): int
     {
-        // the world's server makes the order id (W + a uuid); one that comes in any other shape is not its order
+        // An order id of the world is always W + a uuid.
         if (preg_match('/^W[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/D', $orderId) !== 1) {
             throw new HttpResponseException($this->json(4005, 'Invalid params'));
         }
@@ -121,14 +115,16 @@ class LeaderCCgameController extends Controller
         if ($user === null || $coin > LedgerKey::MAX_COINS_PER_CALL) {
             throw new HttpResponseException($this->json(4004, 'Insufficient game coins'));
         }
-        // the reason is registered by games_world: with it closed the wallet does not know the reason, which is a clear refusal and not a server error
-        if (!\App\Services\AppFeatureService::isEnable('games_world')) {
+        // The games_world add-on registers the reason. Without it, or with it closed, the wallet does not know the
+        // reason: the answer is a clear refusal and nothing is charged.
+        if (! isset(\App\Support\FeatureSwitch::manifests()['games_world']) || ! \App\Services\AppFeatureService::isEnable('games_world')) {
             throw new HttpResponseException($this->json(4004, 'World purchases are closed'));
         }
         try {
             $charged = \App\Support\FeatureCalls::call('wallet.charge_coins', null, $user, $coin, 'games-world-purchase', $key);
         } catch (\Modules\Wallet\Services\Ledger\IdempotencyKeyConflict) {
-            // the wallet's key (kept per payer) already holds another operation of this player, e.g. another amount: a refusal, never a success
+            // The key already holds another operation of this player, such as another amount: a refusal, never a
+            // success.
             throw new HttpResponseException($this->json(4005, 'Invalid params'));
         }
         if ($charged === null) {
@@ -139,8 +135,8 @@ class LeaderCCgameController extends Controller
     }
 
     /**
-     * The provider's payout, added through CoinCredit (the addition by the database, the history line and the ledger line in the caller's
-     * transaction, the caches and new_gift after commit).
+     * Adds the provider's payout through CoinCredit: the balance, the history line and the ledger line change in the
+     * caller's transaction.
      *
      * @return int the balance after the win
      * @throws HttpResponseException 10003 when the player is gone
@@ -175,7 +171,12 @@ class LeaderCCgameController extends Controller
                 return $this->json(4005, 'Missing parameters');
             }
 
-            $user = User::with(['profile:id,user_id,avatar', 'UserVip:id,user_id,level'])
+            // `UserVip` belongs to the vip feature, which is optional: without it the relation does not exist.
+            $with = ['profile:id,user_id,avatar'];
+            if ((new User())->isRelation('UserVip')) {
+                $with[] = 'UserVip:id,user_id,level';
+            }
+            $user = User::with($with)
                 ->select('id', 'name', 'coin_balance')
                 ->find($request->uid);
 
@@ -188,7 +189,7 @@ class LeaderCCgameController extends Controller
                 'nickname' => $user->name,
                 'avatar'   => getImagePath(\App\Support\Avatar::of($user)),
                 'coin'     => $user->coin_balance,
-                'vipLevel' => $user->UserVip->level ?? 0,
+                'vipLevel' => $user->relationLoaded('UserVip') ? ($user->UserVip->level ?? 0) : 0,
                 'water' => @$user->gamePercentage->percentageGame->percentage_game ?? 2.00,
 
 
@@ -210,13 +211,14 @@ class LeaderCCgameController extends Controller
                 return $this->json(4005, 'Invalid type');
             }
 
-            // the world's amount is a whole positive number written as such: read before any cast, so "400.5", "1e3", "-5" and an array are never rounded into a charge
+            // The amount must be written as a whole positive number; it is checked before any cast, so "400.5" or
+            // "1e3" is never rounded into a charge.
             if (WorldGame::is($request->input('gameId')) && (! is_scalar($request->input('coin')) || preg_match('/^[1-9][0-9]{0,17}$/', (string) $request->input('coin')) !== 1)) {
                 return $this->json(4005, 'Invalid params');
             }
 
-            // The world only charges: a win (type 2) on its game id would put coins in a wallet with no charge behind them and no trace in the
-            // games' record, so it is refused before anything else.
+            // The world only charges. A win (type 2) on its game id would add coins with no charge behind them, so it
+            // is refused first.
             if (WorldGame::is($request->input('gameId')) && $type !== 1) {
                 return $this->json(4005, 'Invalid type');
             }
@@ -224,56 +226,49 @@ class LeaderCCgameController extends Controller
             $uid      = (int) $request->uid;
             $coin     = abs((int) $request->coin);
 
-            // Existence is settled here, before any amount logic, so a zero-row
-            // update below can only ever mean one thing.
+            // The player is checked first, so a zero-row update below can only mean a short balance.
             $current = DB::table('users')->where('id', $uid)->value('coin_balance');
             if ($current === null) {
                 return $this->json(10003, 'User not found');
             }
 
-            // A zero-value call must change nothing and still succeed with the
-            // current balance. It has to be answered BEFORE the sufficiency
-            // check: `coin_balance - 0` matches the row but updates no columns, and MySQL
-            // reports 0 affected rows — which the check below would otherwise
-            // read as an empty wallet and reject with 4004.
+            // A zero amount changes nothing and succeeds with the current balance. It is answered before the
+            // sufficiency check: the update would report 0 affected rows, which reads as an empty wallet.
             if ($coin === 0) {
                 return $this->json(0, 'success', ['coins' => (int) $current]);
             }
 
-            // a repeat of a world order this player already paid (same payer, same amount) is answered before any switch: it moves nothing, and a
-            // closed games switch must not turn a paid order into a refusal the world would read as "not paid"
+            // A repeat of an order this player already paid is answered before any switch: a closed games switch must
+            // not turn a paid order into a refusal.
             if (WorldGame::is($request->input('gameId')) && $this->worldOrderIsPaidBy($uid, $coin, (string) $request->orderId)) {
                 return $this->json(0, 'success', ['coins' => (int) $current]);
             }
 
-            // #434: games switch closed = no new bets. Only the debit (type 1) is
-            // refused; winnings (type 2) and make-up-orders still settle. 4004 is
-            // the provider's own "cannot pay" refusal.
+            // A closed games switch stops new bets only (type 1, answered 4004). Wins and make-up orders still
+            // settle.
             if ($type === 1 && !\App\Services\AppFeatureService::isEnable('games')) {
                 return $this->json(4004, 'Games are closed');
             }
 
-            // Atomic claim + balance change + ledger insert in a short transaction
-            // (no row lock held across I/O). The claim comes first so a replay
-            // touches nothing; every refusal throws so the claim rolls back with
-            // the rest and the provider's retry can still succeed (a plain
-            // `return` inside DB::transaction would COMMIT the claim).
+            // The claim, the balance and the record change in one short transaction. The claim comes first, so a
+            // replay touches nothing. Every refusal throws, so the claim rolls back and a retry can still succeed (a
+            // plain `return` would commit the claim).
             try {
                 $result = DB::transaction(function () use ($uid, $coin, $type, $request) {
-                    // a world order is claimed in its own namespace: no other call (a make-up order, another game) can take a world order id first
+                    // A world order is claimed in its own namespace, so no other call can take its id first.
                     if (!$this->claimOrder(WorldGame::is($request->input('gameId')) ? 'world|' . $request->orderId : (string) $request->orderId)) {
                         return ['dup' => true];
                     }
 
-                    // the world's purchase is charged under the world's own ledger type (declared by games_world), not as a game bet
+                    // Charged under the world's own ledger type, not as a game bet.
                     $after = WorldGame::is($request->input('gameId'))
                         ? $this->takeWorldPurchase($uid, $coin, (string) $request->orderId)
                         : ($type == 1 ? $this->takeBet($uid, $coin) : $this->payWin($uid, $coin));
 
-                    // a world purchase is not a bet: the wallet moved and the order is claimed, but nothing is written to the games' own
-                    // record, so the ranking, the profit and the win marks never see it
+                    // A world purchase is not a bet: it is not written to the games' record, so the ranking, the
+                    // profit and the win marks never see it.
                     if (WorldGame::is($request->input('gameId'))) {
-                        // the line that ties this order to its payer (a retry of it is answered only for the same player)
+                        // Ties the order to its payer: a retry is answered only for the same player.
                         DB::table('f_games_utd__world_purchases')->insert([
                             'user_id'    => $uid,
                             'order_hash' => hash('sha256', (string) $request->orderId),
@@ -296,7 +291,7 @@ class LeaderCCgameController extends Controller
                         'updated_at'       => now()
                     ]);
 
-                    // the win is described for the admin (a win with no bet before it is paid all the same); the balance and the answer do not depend on it
+                    // The mark describes the win for the admin; the balance and the answer do not depend on it.
                     if ($type == 2) {
                         WinMarker::record($uid, (string) $request->orderId, $request->gameId, $request->roundId, (int) $request->rewardType, $coin, WinMarker::SOURCE_CHANGE_BALANCE);
                     }
@@ -308,15 +303,13 @@ class LeaderCCgameController extends Controller
             }
 
             if (isset($result['dup']) && WorldGame::is($request->input('gameId')) && !$this->worldOrderIsPaidBy($uid, $coin, (string) $request->orderId)) {
-                // the order id is claimed, but not by this payer for this amount (or by no world line at all): never a success, nothing moves
+                // The order is claimed, but not by this payer for this amount: never a success, nothing moves.
                 return $this->json(4005, 'Invalid params');
             }
 
             if (isset($result['dup'])) {
-                // Replay of an order already settled (a retry of a 504'd-but-committed
-                // call, a concurrent twin, or a delivery after any delay): answer
-                // success with the current balance and move nothing. Never 4005 --
-                // the provider retries on every answer except 4005.
+                // An order already settled: answer success with the current balance and move nothing. Never 4005,
+                // because the provider retries on every answer except 4005.
                 $coinBalance = DB::table('users')->where('id', $uid)->value('coin_balance');
                 return $coinBalance === null
                     ? $this->json(10003, 'User not found')
@@ -325,7 +318,7 @@ class LeaderCCgameController extends Controller
 
             $amountAfter = $result['after'];
 
-            // a round played: the bet of a game round settled (the debit; the provider calls nothing for a lost round's end), counted once per order
+            // One settled bet is one round played, counted once per order.
             if (WorldGame::is($request->input('gameId'))) {
                 return $this->json(0, 'success', ['coins' => $amountAfter]);
             }
@@ -334,9 +327,8 @@ class LeaderCCgameController extends Controller
                 \App\Events\Users\UserActivity::dispatchAfterCommit($uid, 'games.match_played', 'games', 1, null, 'games.' . $request->orderId);
             }
 
-            // Feed the real-time Redis leaderboard on wins (request type == 2 ->
-            // coin_game_users.type == 1). Never let ranking bookkeeping fail the
-            // wallet path; game:backfill-ranking reconciles any miss within 15 min.
+            // Feeds the live ranking on a win (request type 2 is stored as type 1). A ranking failure never fails the
+            // wallet call; game:backfill-ranking repairs a miss within 15 minutes.
             if ($type == 2) {
                 try {
                     \App\Support\FeatureCalls::call('ranking_feed.game_played', null, $uid, $coin);
@@ -345,7 +337,7 @@ class LeaderCCgameController extends Controller
                 }
             }
 
-            // Broadcast big wins (rare) — eager loads only here, outside the critical path
+            // The relations are loaded here only, because a big win is rare.
             $gameMapWinCoins = Common::getConfig('game_map_win_coins') ?? 10000;
             if ($type == 2 && $coin >= $gameMapWinCoins) {
                 $user = User::with([
@@ -394,8 +386,8 @@ class LeaderCCgameController extends Controller
                 return $this->json(4005, 'Missing or invalid parameters', $validator->errors());
             }
 
-            // The world never uses make-up-orders (its server repeats change-balance with the same order id), and this call carries no
-            // token to prove the world ability with: refused with a fixed answer, so a signed provider cannot move coins outside the games' record.
+            // The world never uses make-up-orders, and this call carries no token to prove the player, so it is
+            // refused.
             if (WorldGame::is($request->input('gameId'))) {
                 return $this->json(4005, 'Invalid params');
             }
@@ -403,9 +395,7 @@ class LeaderCCgameController extends Controller
             $uid      = (int) $request->uid;
             $coin     = abs((int) $request->coin);
 
-            // make-up-orders carries no token by design, so the player is found by
-            // uid alone. Resolve them here rather than inferring absence from an
-            // update that changed no columns (coin=0, or new_gift already 1).
+            // make-up-orders carries no token by design, so the player is found by uid alone.
             $current = DB::table('users')->where('id', $uid)->value('coin_balance');
             if ($current === null) {
                 return $this->json(10003, 'user not found');
@@ -444,15 +434,14 @@ class LeaderCCgameController extends Controller
             }
 
             if (isset($result['dup'])) {
-                // Replay: already settled, move nothing, answer success (never 4005).
+                // Already settled: move nothing and answer success (never 4005).
                 $coinBalance = DB::table('users')->where('id', $uid)->value('coin_balance');
                 return $this->json(0, 'success', ['coin' => (int) ($coinBalance ?? 0)]);
             }
 
             $amountAfter = $result['after'];
-            // makeUpOrders always inserts a coin_game_users row with type=1 (win) —
-            // feed the real-time Redis leaderboard (failure here must never fail
-            // the wallet path; the 15-min reconcile covers any miss).
+            // A make-up order is always stored as a win (type 1), so it feeds the live ranking. A ranking failure
+            // never fails the wallet call.
             try {
                 \App\Support\FeatureCalls::call('ranking_feed.game_played', null, $uid, $coin);
             } catch (\Throwable $e) {

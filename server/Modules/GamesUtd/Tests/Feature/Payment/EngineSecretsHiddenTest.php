@@ -8,8 +8,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\Regression\RegressionTestCase;
 
 /**
- * #673: the UTD Games app_key never reaches the panel HTML,
- * a blank box never wipes a stored value, and a new value is applied. Values are throwaway fixtures.
+ * The provider's app_key never reaches the panel HTML, a blank box never wipes a stored value, and a new value is
+ * applied. The values are throwaway fixtures.
  */
 class EngineSecretsHiddenTest extends RegressionTestCase
 {
@@ -65,7 +65,7 @@ class EngineSecretsHiddenTest extends RegressionTestCase
         $this->assertSame('SECOND-673', GameProviderSetting::where('provider_code', 'utd')->value('app_key'), 'new value not applied');
     }
 
-    /** the app-settings form is not a second way to write a provider: nothing of the card reaches the settings table either (the key would be a plain row) */
+    /** The app-settings form is not a second way to write a provider: nothing of the card reaches the settings table. */
     public function test_the_base_settings_save_writes_nothing_of_the_provider_card_anywhere(): void
     {
         $this->loginAsPanelAdmin();

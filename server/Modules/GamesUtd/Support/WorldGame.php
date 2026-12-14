@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Modules\GamesUtd\Support;
 
 /**
- * The virtual world's place on the provider wire. The world server calls the same wallet callbacks a games provider does, with this
- * as the game id: a call with it is a world purchase, not a bet, so it never reaches the games ranking or profit, and it is accepted
- * only with the world's own launch token (WorldLaunchToken), never with a Sanctum token.
+ * The virtual world on the provider's wire. It calls the same wallet callbacks with this game id: such a call is a
+ * purchase, not a bet, so it never reaches the games ranking or profit. It needs the world's own launch token
+ * (WorldLaunchToken).
  */
 final class WorldGame
 {

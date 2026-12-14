@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Crypt;
 use Modules\GamesUtd\Entities\GameProviderSetting;
 use Tests\TestCase;
 
-/** The provider's app_key is a signing key: what cannot be opened is null, never the ciphertext used as the key. */
+/** The provider's app_key is a signing key: what cannot be opened is null, never the ciphertext. */
 class GameProviderSecretTest extends TestCase
 {
     private function read(?string $stored): ?string

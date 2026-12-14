@@ -8,14 +8,12 @@ use App\Models\Setting;
 use App\Support\SettingsGuardRule;
 
 /**
- * What the games provider says about the generic settings saver: its card posts to its own screen (game-provider-setting), never to the
- * app-settings save. Fields of that card that reach the generic saver anyway (the card's inputs folded into an outer form) are refused
- * before anything is written, so the provider key is never stored as a plain settings row. Registered by the provider:
- * SettingsGuard::register('games_utd', new ProviderFormRule()).
+ * Refuses the fields of the provider's card in the generic settings saver, so the provider key is never stored as a
+ * plain settings row. The card posts to its own screen (game-provider-setting).
  */
 final class ProviderFormRule implements SettingsGuardRule
 {
-    /** the fields only the provider's card posts */
+    /** The fields only the provider's card posts. */
     private const CARD_FIELDS = ['provider_code', 'provider_name', 'app_key'];
 
     public function normalize(array $data): array

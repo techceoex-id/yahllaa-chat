@@ -11,9 +11,9 @@ use Modules\GamesUtd\Jobs\BroadcastGameWin;
 use Tests\TestCase;
 
 /**
- * The add-on's side of the clean separation (2026-10-21), moved from Games' GamesStandsAloneTest (2026-11-23):
- *  - no file of Modules/GamesUtd imports or names a class of another module but its parent (Games) and what its feature.json declares;
- *  - the big-win banner is the add-on's own job and fires the base banner event;
+ * The feature stands alone:
+ *  - no file imports or names a class of a module its feature.json does not declare;
+ *  - the big-win banner is its own job and fires the base banner event;
  *  - the removed webhooks, tables, columns and classes of the provider are gone.
  */
 final class GamesUtdStandsAloneTest extends TestCase
@@ -39,8 +39,9 @@ final class GamesUtdStandsAloneTest extends TestCase
     public function test_no_class_of_another_module_is_named_by_the_addon(): void
     {
         $leaks = [];
-        // a feature names the features it declares in `requires` / `optional` of its feature.json (nothing else), the add-on also its parent
-        $folders = [];
+        // The modules of the optional features, for a server where they are not on disk and give no feature.json to
+        // read the folder from.
+        $folders = ['ranking' => 'Ranking', 'ranking_rewards' => 'RankingReward', 'payment_gateways' => 'PaymentGateways'];
         foreach (glob(base_path('Modules/*/feature.json')) ?: [] as $manifestFile) {
             $folders[(string) (json_decode((string) file_get_contents($manifestFile), true)['slug'] ?? '')] = basename(dirname($manifestFile));
         }
@@ -56,14 +57,15 @@ final class GamesUtdStandsAloneTest extends TestCase
 
             return $names;
         };
-        foreach (['GamesUtd' => array_merge($declared('GamesUtd'), ['Games'])] as $module => $allowed) {
+        foreach (['GamesUtd' => $declared('GamesUtd')] as $module => $allowed) {
             foreach ($this->phpAndViewFiles($module) as $path) {
                 $source = (string) file_get_contents($path);
                 if (str_ends_with($path, 'feature.json')) {
                     $source = preg_replace('/"namespace"\s*:\s*"[^"]*"/', '', $source) ?? $source;
                 }
-                // `Modules\Name\` as written in PHP (single backslash) or in a JSON string (doubled)
-                preg_match_all('/Modules\\\\{1,2}([A-Za-z0-9]+)\\\\{1,2}/', $source, $m);
+                // `Modules\Name\` as written in PHP (single backslash) or in a JSON string (doubled);
+                // `Nwidart\Modules\Facades\` is the module loader, not a module.
+                preg_match_all('/(?<!Nwidart\\\\)(?<!Nwidart\\\\\\\\)Modules\\\\{1,2}([A-Za-z0-9]+)\\\\{1,2}/', $source, $m);
                 foreach (array_unique($m[1]) as $name) {
                     if (! in_array($name, $allowed, true)) {
                         $leaks[] = str_replace(base_path() . '/', '', $path) . ' names Modules\\' . $name;

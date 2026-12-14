@@ -10,9 +10,8 @@ import 'package:general/src/features/games/presentation/games/view/games_page.da
 
 const String gamesNavTabId = 'games';
 
-/// The games tab of the bottom bar. It takes the same place as reels (order 10):
-/// the bar shows reels when the panel opens them, otherwise games for a user who
-/// may play. The icon is the one games icon.
+/// The games tab of the bottom bar. It shares its place with reels (order 10): the bar shows reels when the panel
+/// opens them, else games for a user who may play.
 final NavTab gamesNavTab = NavTab(
   id: gamesNavTabId,
   order: 10,
@@ -24,8 +23,8 @@ final NavTab gamesNavTab = NavTab(
   iconBuilder: (context, {required bool active}) => _GamesTabIcon(active: active),
 );
 
-/// The games icon (the one key, [gamesIconKey]) in the bar: full strength and a touch larger when selected, dimmed and smaller when not (the
-/// same for every full-colour tab icon, see [NavBarIcon]). It never reads the panel's positional nav list: the icon is the games icon.
+/// The games icon in the bar: full strength and slightly larger when selected, dimmed and smaller when not (see
+/// [NavBarIcon]).
 class _GamesTabIcon extends StatelessWidget {
   const _GamesTabIcon({required this.active});
 

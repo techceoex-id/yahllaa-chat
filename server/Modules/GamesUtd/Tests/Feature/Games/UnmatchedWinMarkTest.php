@@ -14,9 +14,9 @@ use Modules\GamesUtd\Support\WinMarker;
 use Tests\TestCase;
 
 /**
- * Every win the provider pays is described in f_games_utd__game_win_marks: matched (the same player had a bet in the same round of the same game) or not,
- * its rewardType, its amount, over the alert limit or not. The mark only describes: the balance and the answer to the provider are the same
- * with or without it, and a failure of the mark never fails the win. Not DatabaseTransactions: the failure test renames a table.
+ * Every win the provider pays is described in f_games_utd__game_win_marks: matched or not, its rewardType, its
+ * amount, over the limit or not. The balance and the answer are the same with or without the mark, and a failure of
+ * the mark never fails the win. Not DatabaseTransactions: the failure test renames a table.
  */
 class UnmatchedWinMarkTest extends TestCase
 {

@@ -7,8 +7,8 @@ namespace Modules\GamesUtd\Tests\Feature;
 use Tests\TestCase;
 
 /**
- * The provider add-on knows no room either (owner 2026-11-06), with the same words and the same exceptions as Games' GamesKnowNoRoomTest;
- * the provider's own wire name for the session lives once, in Support/ProviderFields.php. Moved from Games' GamesKnowNoRoomTest (2026-11-23).
+ * No file of the module names a room or a seat; the provider's own wire name for the session lives once, in
+ * Support/ProviderFields.php.
  */
 final class GamesUtdKnowNoRoomTest extends TestCase
 {
@@ -32,7 +32,7 @@ final class GamesUtdKnowNoRoomTest extends TestCase
                 $text = (string) json_encode($json, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             }
             if (str_ends_with($path, '/market/listing.json')) {
-                // owner 2026-12-02: the market page says UTD Games works on the home screen, in the profile and inside rooms (the fourth `what` line only)
+                // The market page may say where UTD Games works, in the fourth `what` line only.
                 $json = json_decode($text, true);
                 foreach ($json['t'] as $lang => $t) {
                     unset($json['t'][$lang]['what'][3]);

@@ -55,7 +55,6 @@ class _GameLoadingScreenState extends State<GameLoadingScreen>
             Stack(
               alignment: Alignment.center,
               children: [
-                // 🔵 Rotating circular light ring
                 AnimatedBuilder(
                   animation: rotateController,
                   builder: (context, _) {
@@ -69,7 +68,6 @@ class _GameLoadingScreenState extends State<GameLoadingScreen>
                   },
                 ),
 
-                // ✨ Glowing inner pulse
                 AnimatedBuilder(
                   animation: glowController,
                   builder: (context, _) {
@@ -99,7 +97,6 @@ class _GameLoadingScreenState extends State<GameLoadingScreen>
             ),
             AppSpace.section.hBox,
 
-            // 🎯 Text: Loading Game
             FadeTransition(
               opacity: Tween<double>(
                 begin: 0.8,
@@ -112,14 +109,13 @@ class _GameLoadingScreenState extends State<GameLoadingScreen>
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 1.5,
-                  // no glow: a blurred shadow made the letters look smudged on the light look (Khaled 2026-11-23)
+                  // No glow: a blurred shadow makes the letters look smudged on a light page.
                 ),
               ),
             ),
 
             AppSpace.xl.hBox,
 
-            // ⏳ Please wait...
             AnimatedBuilder(
               animation: pulseController,
               builder: (context, _) {
@@ -138,7 +134,7 @@ class _GameLoadingScreenState extends State<GameLoadingScreen>
   }
 }
 
-/// 🎨 Painter for glowing rotating ring
+/// Paints the rotating ring.
 class _CircularArcPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {

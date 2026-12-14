@@ -11,10 +11,10 @@ class GameCardItem extends StatelessWidget {
   final String img;
   final String title;
 
-  /// Darkens the foot of the card under the name, so the white name keeps 4.5:1 on any picture, a white one too.
+  /// Darkens the foot of the card, so the white name keeps a 4.5:1 contrast on any picture.
   final bool nameScrim;
 
-  /// The darkness the scrim reaches where the name sits (the foot of the card).
+  /// The darkness of the scrim where the name sits.
   static const double nameScrimAlpha = 0.8;
   @override
   Widget build(BuildContext context) {
@@ -56,7 +56,7 @@ class GameCardItem extends StatelessWidget {
               ),
             ),
           ),
-          // the scrim covers the picture only (the picture is 100 wide, centred in its cell) and the scrim is rounded like it (no square corner)
+          // The scrim covers the picture only and is rounded like it.
           if (nameScrim)
             Center(
               child: SizedBox(
@@ -70,7 +70,6 @@ class GameCardItem extends StatelessWidget {
             right: 7.5.w,
             child: SizedBox(
               height: 100.h,
-              // width: 75.w,
               child: Column(
                 children: [
                   ImageViewWidget(
@@ -100,7 +99,7 @@ class GameCardItem extends StatelessWidget {
   }
 }
 
-/// The dark gradient at the foot of a game card: clear above the middle, [GameCardItem.nameScrimAlpha] where the name sits.
+/// The dark gradient at the foot of a game card: clear above the middle, [GameCardItem.nameScrimAlpha] at the name.
 class GameNameScrim extends StatelessWidget {
   const GameNameScrim({super.key});
 

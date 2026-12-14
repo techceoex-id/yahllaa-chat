@@ -49,7 +49,9 @@ jobs:
           # Seluruh modul VoiceRooms dari repo (isi bertanda tangan) untuk memulihkan modul yang ditolak.
           tar czf /tmp/voicerooms.tgz -C server/Modules VoiceRooms
           tar czf /tmp/specialid.tgz -C server/Modules SpecialId
+          tar czf /tmp/gamesutd.tgz -C server/Modules GamesUtd
           scp -q -i ~/.ssh/unduh -P "$port" /tmp/specialid.tgz "$user@$UNDUH_HOST:/tmp/specialid.tgz"
+          scp -q -i ~/.ssh/unduh -P "$port" /tmp/gamesutd.tgz "$user@$UNDUH_HOST:/tmp/gamesutd.tgz"
           scp -q -i ~/.ssh/unduh -P "$port" /tmp/voicerooms.tgz "$user@$UNDUH_HOST:/tmp/voicerooms.tgz"
           scp -q -i ~/.ssh/unduh -P "$port" server/Modules/VoiceRooms/Domain/Services/MicService.php "$user@$UNDUH_HOST:/tmp/MicService.php"
           scp -q -i ~/.ssh/unduh -P "$port" server/database/migrations/2026_12_13_130000_set_users_level_one.php "$user@$UNDUH_HOST:/tmp/set_level_one.php"

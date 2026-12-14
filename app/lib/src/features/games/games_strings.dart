@@ -1,5 +1,5 @@
 
-/// Strings owned by the games feature (moved out of the base constants).
+/// The texts of the games.
 abstract final class GamesStrings {
   static const String noGames = "No available games !!";
   static const String noGamesMsg =
@@ -8,7 +8,7 @@ abstract final class GamesStrings {
   static const String games = "Games";
   static const String loadFailed = "The games could not be loaded, please try again.";
 
-  /// The picker sheet's own texts (the games page keeps the ones above).
+  /// The texts of the picker sheet.
   static const String pickerEmptyTitle = "No games are available right now";
   static const String pickerEmptyMessage = "Try again in a little while.";
   static const String pickerErrorTitle = "Games could not be loaded";

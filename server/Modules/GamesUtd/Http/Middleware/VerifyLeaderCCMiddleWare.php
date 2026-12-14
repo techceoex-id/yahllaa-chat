@@ -21,21 +21,15 @@ class VerifyLeaderCCMiddleWare
 
         try {
          
-            // decodedPath(): the switch below dispatches on this string, and
-            // the router already matched on the decoded one -- reading the raw
-            // path lets an encoded request reach the controller and then miss
-            // every case.
+            // decodedPath(), because the router matches on the decoded path: the raw one would miss every case of the
+            // switch below.
             $path = ltrim(str_replace('api/', '', $request->decodedPath()), '/');
 
-            // Games reach us on /leader-cc-game/* and authenticate by signing with
-            // the provider's app_key. The loop stays a loop over provider codes so
-            // a second provider is one entry away, and so a request is accepted on
-            // whichever active key its signature matches — the signature is what
-            // proves who called. getByCode() returns null when the row does not
-            // exist, so guard explicitly (no @ silencer).
+            // A games provider signs its calls with its app_key; a call is accepted on the key of any active provider
+            // its signature matches. getByCode() returns null when the row does not exist.
             //
-            // The world is a caller of its own: its game id is signed with the world's key only (never a provider's), and the world's key signs
-            // nothing but the world's game id (it is not in the list a provider's call is checked against), so a leak of one cannot act as the other.
+            // The virtual world signs with its own key, which is valid for the world's game id only, and a provider's
+            // key is never valid for that id.
             $isWorld = WorldGame::is($request->input('gameId'));
             $activeKeys = [];
             if ($isWorld) {
@@ -59,10 +53,9 @@ class VerifyLeaderCCMiddleWare
                 ]);
             }
 
-            // Duplicate orders are handled idempotently in the controller (returns success + balance),
-            // so the game never treats a retried-but-already-processed order as an error.
+            // The controller answers a repeated order with success, so it is not stopped here.
 
-            // The world reads a player and charges one (type 1), nothing else, and the player is a plain whole number.
+            // The world reads a player and charges one (type 1), nothing else, and the player is a whole number.
             if ($isWorld) {
                 if (!in_array($path, ['leader-cc-game/change-balance', 'leader-cc-game/get-user-info'], true)) {
                     return response()->json(['errorCode' => 4006, 'errorMsg' => 'Endpoint not allowed for this middleware']);
@@ -73,13 +66,10 @@ class VerifyLeaderCCMiddleWare
                 }
             }
 
-            // Endpoints carrying a token (get-user-info / change-balance) must prove
-            // the token really belongs to that uid. The signature only proves the
-            // call came from the games platform — the token is what proves the
-            // player. A token that doesn't resolve, or resolves to a DIFFERENT uid,
-            // is a mismatch → 10003. (make-up-orders has no token, so it is skipped.)
+            // The signature proves who called; the token proves the player. A token that does not resolve, or belongs
+            // to another uid, answers 10003. make-up-orders has no token and is skipped.
             if ($isWorld) {
-                // the world's token is checked after its signature (below), so a caller without the world's key learns nothing about a token or an order
+                // The world's token is checked after its signature.
             } elseif ($request->filled('token') && $request->has('uid')) {
                 $userId = $this->findUserByToken($request->token);
                 if (!$userId || $userId != $request->uid) {
@@ -159,13 +149,10 @@ class VerifyLeaderCCMiddleWare
                     ]);
             }
 
-            // Accept the request if its signature matches ANY active provider's
-            // key. The first match tells us which provider called; stash it for
-            // downstream use (per-provider logic can read game_provider_code).
+            // The first provider whose key matches is the caller; its code is kept on the request for later use.
             if ($isWorld) {
-                // the world's fields are joined with a bar and the key is the last one. The fields that move money (orderId = W + a uuid, uid = digits,
-                // type = 1, coin = a whole number, all checked before any money moves) hold no bar, so they can not be shifted into one another; the
-                // free text fields (roundId, rewardType, token, winId, sessionRef) can hold one, and they move no money.
+                // The world's fields are joined with a bar and the key comes last. The fields that move money are
+                // checked to hold no bar, so one cannot be read as another.
                 $rawBase = $this->worldRawBase($path, $request);
             }
             $suppliedSign = strtolower((string) $request->input('sign'));
@@ -184,11 +171,9 @@ class VerifyLeaderCCMiddleWare
                 ]);
             }
 
-            // The world's game id is read only with the world's own launch token (WorldLaunchToken): not a Sanctum token, not cached, the
-            // player's own and short-lived, and it is required (an empty one is no token). A session token, a provider's token or another
-            // player's token is a mismatch. The one thing that needs no token: a repeat of a charge this same player already paid for this
-            // same amount (the world repeats an unanswered charge, and the player may have entered again since); it moves nothing, and the
-            // uid still has to be right. Both are looked at only once the world's signature matched.
+            // The world proves the player with its own launch token (WorldLaunchToken). One call needs no token: a
+            // repeat of a charge this player already paid for the same amount, which moves nothing. Both are checked
+            // after the signature.
             if ($isWorld
                 && !($path === 'leader-cc-game/change-balance' && $this->worldOrderPaidBy($request))
                 && !WorldLaunchToken::valid((string) $request->input('token', ''), (int) $request->uid)) {
@@ -202,7 +187,7 @@ class VerifyLeaderCCMiddleWare
 
             $response = $next($request);
         } catch (\Throwable $e) {
-            // the cause goes to the log, never to the caller
+            // The cause goes to the log, never to the caller.
             Log::error('leader-cc middleware failed', ['exception' => get_class($e), 'message' => $e->getMessage()]);
 
             return response()->json([
@@ -217,11 +202,7 @@ class VerifyLeaderCCMiddleWare
         return $response;
     }
 
-    /**
-     * Cache key for a token->user resolution. Public and static because token
-     * revocation happens outside this middleware (regenerating the UTD test
-     * account) and must forget the exact same key — one derivation, one source.
-     */
+    /** The cache key of a token's user. Public, because code that removes a token must forget the same key. */
     public static function tokenCacheKey(string $token): string
     {
         $token = urldecode($token);
@@ -229,14 +210,13 @@ class VerifyLeaderCCMiddleWare
             ? explode('|', $token, 2)[1]
             : $token;
 
-        // Hashed so the raw token never lands in the cache store.
+        // Hashed, so the raw token is never in the cache.
         return 'leadercc:token:' . hash('sha256', $plainToken);
     }
 
     /**
-     * A retry of a world charge this same player already paid for this same amount moves nothing (the controller answers the current balance),
-     * so it needs no launch token at all: the world server repeats an unanswered charge minutes or hours later, when the token may have expired
-     * or been replaced by a new entry. Looked up only after the world's signature matched; any other payer, amount or order still needs a live token.
+     * Whether the call repeats a world charge this player already paid for the same amount. Such a call moves
+     * nothing, so it needs no token: the world repeats an unanswered charge later, when the token may have expired.
      */
     private function worldOrderPaidBy(Request $request): bool
     {
@@ -253,7 +233,7 @@ class VerifyLeaderCCMiddleWare
             ->exists();
     }
 
-    /** The world's own signing key (config games_world.key, set per customer); nothing shorter than 16 characters counts as a key. */
+    /** The world's signing key (config games_world.key); anything under 16 characters is no key. */
     private function worldKey(): ?string
     {
         $key = config('games_world.key');
@@ -261,7 +241,10 @@ class VerifyLeaderCCMiddleWare
         return is_string($key) && strlen($key) >= 16 ? $key : null;
     }
 
-    /** The string the world signs: the call's fields in the provider's order, with a bar after each; the caller appends the key. */
+    /**
+     * The string the world signs: the fields in the provider's order, with a bar after each. The caller appends the
+     * key.
+     */
     private function worldRawBase(string $path, Request $request): string
     {
         $fields = $path === 'leader-cc-game/get-user-info'
@@ -280,16 +263,13 @@ class VerifyLeaderCCMiddleWare
             $plainToken = $token;
         }
 
-        // The game client fires consecutive batches with the SAME token. Cache the
-        // token->user resolution briefly so we don't hit personal_access_tokens on
-        // every request (cuts a Sanctum query per call). A miss is cached as a
-        // sentinel so invalid tokens don't repeatedly query either.
+        // The game client sends many calls with the same token, so its user is cached for a short time. A miss is
+        // cached too.
         $cacheKey = self::tokenCacheKey($token);
 
         $resolved = Cache::remember($cacheKey, 60, function () use ($plainToken) {
             $personalToken = PersonalAccessToken::findToken($plainToken);
-            // Sentinel 0 = "no such token" (Cache::remember treats null as a miss
-            // and would re-run the resolver every time).
+            // 0 means "no such token": Cache::remember reads null as a miss and would ask again every time.
             return $personalToken ? $personalToken->tokenable_id : 0;
         });
 

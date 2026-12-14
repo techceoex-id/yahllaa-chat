@@ -8,7 +8,10 @@ use Illuminate\Support\Facades\Log;
 use Modules\GamesUtd\Http\Controllers\LeaderCCgameController;
 use Tests\TestCase;
 
-/** A provider callback that throws answers a bare 500 and logs the class and the code, never the message (a QueryException carries the SQL with its values). */
+/**
+ * A provider callback that throws answers a bare 500 and logs the class and the code, never the message (a
+ * QueryException carries the SQL with its values).
+ */
 final class LeaderCcFailureAnswerTest extends TestCase
 {
     public function test_a_throwing_callback_does_not_send_or_log_the_exception_message(): void

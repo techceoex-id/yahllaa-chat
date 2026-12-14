@@ -3,7 +3,6 @@ class ExploreState extends Equatable {
   final GamesEntity? catalogue;
   final RequestState reqStateCatalogue;
 
-  // ✅ Keep existing fields untouched
   final List<GameDataEntity> allGames;
   final List<UserEntity> gamers;
   final RequestState reqStateGamers;

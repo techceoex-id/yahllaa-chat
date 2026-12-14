@@ -8,16 +8,16 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Describes every win the provider paid (f_games_utd__game_win_marks), so the admin can review the ones that came with no bet before them.
+ * Describes every win the provider paid (f_games_utd__game_win_marks), so an admin can review the ones with no bet
+ * before them.
  *
- * The provider's own documentation has wins with no bet of the same round (reward types 3 to 6: the piggy bank, the daily and weekly
- * boards, the beginner task) and make-up-orders for a bet this server never got, so such a win is paid and marked, never refused. The mark
- * is written in the caller's transaction (it leaves with the claim or not at all) inside its own savepoint, and a failure of the mark is
- * logged and swallowed: the balance and the answer to the provider never depend on it.
+ * The provider documents such wins (reward types 3 to 6 and make-up orders), so they are paid and marked, never
+ * refused. The mark is written in the caller's transaction inside its own savepoint, and a failure is only logged:
+ * the balance and the answer never depend on it.
  */
 final class WinMarker
 {
-    /** The Games Settings number: a win above it is marked "over the limit". Empty or 0 is no limit (the default). */
+    /** A win above this number is marked "over the limit". Empty or 0 = no limit. */
     public const LIMIT_CONFIG = 'games_utd_unmatched_win_limit';
 
     public const SOURCE_CHANGE_BALANCE = 'change';
@@ -33,7 +33,7 @@ final class WinMarker
         return $raw === null || trim((string) $raw) === '' ? 0 : max(0, (int) $raw);
     }
 
-    /** a bet of this player in this round of this game, in today's table or (once the daily archive moved it) in the archive */
+    /** A bet of this player in this round of this game, in today's table or in the archive. */
     public static function hasBet(int $uid, mixed $gameId, mixed $roundId): bool
     {
         if (DB::table('coin_game_users')->where('user_id', $uid)->where('type', 0)->where('game_id', (string) $gameId)->where('round_id', (string) $roundId)->exists()) {
@@ -45,7 +45,7 @@ final class WinMarker
             return false;
         }
 
-        // the archive keeps game_id and round_id as text (varchar), so they are compared as text: no cast, '12abc' is not '12' and 'R-12' is a round
+        // The archive keeps game_id and round_id as text, so they are compared as text.
         return DB::table('coin_game_users_archive')->where('user_id', $uid)->where('game_id', (string) $gameId)->where('round_id', (string) $roundId)->where('type', 0)->exists();
     }
 

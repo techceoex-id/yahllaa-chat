@@ -1,7 +1,6 @@
 import 'package:general/src/core/base/place_actions.dart';
 import 'package:general/src/core/base/place_view.dart';
 import 'package:general/src/features/games/games_places.dart';
-import 'package:general/src/core/ui/app_top_bar.dart';
 import 'package:general/src/core/base/place_value.dart';
 import 'package:general/src/features/games/games_strings.dart';
 import 'package:general/src/features/games/games_assets.dart';

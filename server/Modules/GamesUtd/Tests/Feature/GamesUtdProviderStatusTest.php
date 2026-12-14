@@ -5,14 +5,14 @@ namespace Modules\GamesUtd\Tests\Feature;
 use App\Support\WatchChecks;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Artisan;
-use Modules\Games\Entities\AllGame;
+use Modules\GamesUtd\Entities\AllGame;
 use Modules\GamesUtd\Entities\GameProviderSetting;
 use Modules\GamesUtd\Support\ProviderStatus;
 use Tests\TestCase;
 
 /**
- * The provider row's two numbers go to the provider's own card, its health line goes to the watch report through WatchChecks (this add-on
- * registers it), and the base names none of it. Moved from Games' GamesStatusPortsTest (2026-11-23).
+ * The provider row's two numbers go to its card and its health line goes to the watch report through WatchChecks; the
+ * base names none of it.
  */
 final class GamesUtdProviderStatusTest extends TestCase
 {

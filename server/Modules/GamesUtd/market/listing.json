@@ -14,7 +14,7 @@
         "Games open and run with the coins in the user's wallet: the stake is taken and winnings are paid straight into the wallet. A repeated request for the same round is never charged or paid twice.",
         "Big wins appear as a banner to everyone in the app, showing the winner's name and picture, the game and the coins won.",
         "You set up the games provider from the dashboard settings page. The secret keys are stored encrypted and never shown again.",
-        "Games appear on the home screen, in your profile and inside rooms, for the users who may play them. The games come from the provider Quantum Nexus."
+        "Games appear on the home screen, in your profile and inside rooms, for the users who may play them. The games come from our games studios."
       ],
       "addons": null,
       "deps": "The Profile feature (free on the market) and the wallet, which pays and takes the coins. Requires App Go base from 2026-12-02 or newer.",
@@ -27,7 +27,7 @@
         "الألعاب بتفتح وتشتغل بالكوينز اللي في محفظة المستخدم: الرهان بيتخصم والكسب بيتحط في المحفظة على طول. ولو نفس طلب الجولة اتبعت تاني ما بيتخصمش ولا بيتدفع مرتين.",
         "الفوز الكبير بيظهر كبانر لكل المستخدمين في التطبيق، فيه اسم الفايز وصورته واللعبة والكوينز اللي كسبها.",
         "إنت بتظبط مزوّد الألعاب من صفحة الإعدادات في اللوحة. المفاتيح السرية بتتخزّن مشفّرة وما بتظهرش تاني.",
-        "الألعاب بتظهر في الهوم وفي البروفايل وجوه الغرف للمستخدمين اللي مسموح لهم يلعبوا. والألعاب جاية من المزوّد Quantum Nexus."
+        "الألعاب بتظهر في الهوم وفي البروفايل وجوه الغرف للمستخدمين اللي مسموح لهم يلعبوا. والألعاب جاية من استوديوهات الألعاب بتاعتنا."
       ],
       "addons": null,
       "deps": "ميزة Profile (مجانًا على الماركت) والمحفظة اللي بتخصم وتدفع الكوينز. يحتاج بيس App Go بتاريخ 2026-12-02 أو أحدث.",
@@ -40,7 +40,7 @@
         "Les jeux s'ouvrent et fonctionnent avec les pièces du portefeuille de l'utilisateur : la mise est prélevée et les gains sont versés directement dans le portefeuille. Une demande répétée pour la même manche n'est jamais débitée ni payée deux fois.",
         "Les gros gains s'affichent en bannière pour tout le monde dans l'application, avec le nom et la photo du gagnant, le jeu et les pièces gagnées.",
         "Vous configurez le fournisseur de jeux depuis la page de paramètres du tableau de bord. Les clés secrètes sont stockées chiffrées et ne sont plus jamais affichées.",
-        "Les jeux apparaissent sur l'écran d'accueil, dans le profil et dans les salons, pour les utilisateurs autorisés à jouer. Les jeux viennent du fournisseur Quantum Nexus."
+        "Les jeux apparaissent sur l'écran d'accueil, dans le profil et dans les salons, pour les utilisateurs autorisés à jouer. Les jeux viennent de nos studios de jeux."
       ],
       "addons": null,
       "deps": "La fonctionnalité Profile (gratuite sur la marketplace) et le portefeuille, qui prélève et verse les pièces. Nécessite la base App Go du 2026-12-02 ou plus récente.",
@@ -53,7 +53,7 @@
         "गेम्स यूज़र के वॉलेट के कॉइन्स से खुलते और चलते हैं: दांव कट जाता है और जीत सीधे वॉलेट में जुड़ जाती है। एक ही राउंड का अनुरोध दोबारा आने पर न दो बार कटता है, न दो बार चुकाया जाता है।",
         "बड़ी जीत ऐप में सबके लिए बैनर के रूप में दिखती है, जिसमें विजेता का नाम और तस्वीर, गेम और जीते हुए कॉइन्स होते हैं।",
         "आप डैशबोर्ड की सेटिंग्स पेज से गेम्स प्रोवाइडर सेट करते हैं। सीक्रेट कीज़ एन्क्रिप्टेड रखी जाती हैं और दोबारा नहीं दिखतीं।",
-        "गेम्स होम स्क्रीन, प्रोफ़ाइल और रूम्स के अंदर उन यूज़र्स को दिखते हैं जिन्हें खेलने की अनुमति है। गेम्स प्रोवाइडर Quantum Nexus से आते हैं।"
+        "गेम्स होम स्क्रीन, प्रोफ़ाइल और रूम्स के अंदर उन यूज़र्स को दिखते हैं जिन्हें खेलने की अनुमति है। गेम्स हमारे गेम स्टूडियो से आते हैं।"
       ],
       "addons": null,
       "deps": "Profile फ़ीचर (मार्केट पर मुफ़्त) और वॉलेट, जो कॉइन्स काटता और चुकाता है। App Go बेस 2026-12-02 या उससे नया ज़रूरी है।",
@@ -66,7 +66,7 @@
         "গেম ইউজারের ওয়ালেটের কয়েন দিয়ে খোলে ও চলে: বাজি কেটে নেওয়া হয় এবং জেতা কয়েন সরাসরি ওয়ালেটে জমা হয়। একই রাউন্ডের অনুরোধ আবার এলে দুবার কাটা বা দুবার পরিশোধ হয় না।",
         "বড় জয় অ্যাপে সবার জন্য ব্যানার হিসেবে দেখা যায়, যেখানে বিজয়ীর নাম ও ছবি, গেম এবং জেতা কয়েন থাকে।",
         "আপনি ড্যাশবোর্ডের সেটিংস পেজ থেকে গেম প্রোভাইডার সেট করেন। সিক্রেট কী এনক্রিপ্টেড অবস্থায় রাখা হয় এবং আর দেখানো হয় না।",
-        "যাদের খেলার অনুমতি আছে তাদের জন্য গেম হোম স্ক্রিনে, প্রোফাইলে এবং রুমের ভেতরে দেখা যায়। গেমগুলো প্রোভাইডার Quantum Nexus থেকে আসে।"
+        "যাদের খেলার অনুমতি আছে তাদের জন্য গেম হোম স্ক্রিনে, প্রোফাইলে এবং রুমের ভেতরে দেখা যায়। গেমগুলো আমাদের গেম স্টুডিও থেকে আসে।"
       ],
       "addons": null,
       "deps": "Profile ফিচার (মার্কেটে বিনামূল্যে) এবং ওয়ালেট, যা কয়েন কাটে ও পরিশোধ করে। App Go বেস 2026-12-02 বা তার পরের সংস্করণ লাগবে।",
@@ -79,7 +79,7 @@
         "گیمز صارف کے والیٹ کے کوائنز سے کھلتے اور چلتے ہیں: داؤ کٹ جاتا ہے اور جیت سیدھی والیٹ میں جمع ہو جاتی ہے۔ ایک ہی راؤنڈ کی درخواست دوبارہ آئے تو نہ دو بار کٹتی ہے نہ دو بار ادا ہوتی ہے۔",
         "بڑی جیت ایپ میں سب کے لیے بینر کے طور پر نظر آتی ہے، جس میں فاتح کا نام اور تصویر، گیم اور جیتے ہوئے کوائنز ہوتے ہیں۔",
         "آپ ڈیش بورڈ کے سیٹنگز صفحے سے گیمز پرووائیڈر سیٹ کرتے ہیں۔ خفیہ کیز انکرپٹ شدہ محفوظ ہوتی ہیں اور دوبارہ نہیں دکھائی جاتیں۔",
-        "جنہیں کھیلنے کی اجازت ہے ان کے لیے گیمز ہوم اسکرین، پروفائل اور رومز کے اندر نظر آتے ہیں۔ گیمز پرووائیڈر Quantum Nexus سے آتے ہیں۔"
+        "جنہیں کھیلنے کی اجازت ہے ان کے لیے گیمز ہوم اسکرین، پروفائل اور رومز کے اندر نظر آتے ہیں۔ گیمز ہمارے گیم اسٹوڈیوز سے آتے ہیں۔"
       ],
       "addons": null,
       "deps": "Profile فیچر (مارکیٹ پر مفت) اور والیٹ، جو کوائنز کاٹتا اور ادا کرتا ہے۔ App Go بیس 2026-12-02 یا اس سے نیا درکار ہے۔",
@@ -92,7 +92,7 @@
         "Oyunlar kullanıcının cüzdanındaki jetonlarla açılır ve çalışır: bahis düşülür, kazanç doğrudan cüzdana yatırılır. Aynı tur için tekrarlanan bir istek asla iki kez düşülmez veya ödenmez.",
         "Büyük kazançlar uygulamadaki herkese banner olarak gösterilir; kazananın adı ve resmi, oyun ve kazanılan jetonlar yer alır.",
         "Oyun sağlayıcısını panelin ayarlar sayfasından kurarsınız. Gizli anahtarlar şifreli saklanır ve bir daha gösterilmez.",
-        "Oyunlar, oynamaya izni olan kullanıcılar için ana ekranda, profilde ve odaların içinde görünür. Oyunlar Quantum Nexus sağlayıcısından gelir."
+        "Oyunlar, oynamaya izni olan kullanıcılar için ana ekranda, profilde ve odaların içinde görünür. Oyunlar oyun stüdyolarımızdan gelir."
       ],
       "addons": null,
       "deps": "Profile özelliği (markette ücretsiz) ve jetonları düşüp ödeyen cüzdan. 2026-12-02 veya daha yeni bir App Go tabanı gerekir.",
@@ -105,7 +105,7 @@
         "بازی‌ها با سکه‌های کیف پول کاربر باز می‌شوند و اجرا می‌شوند: شرط کسر می‌شود و برد مستقیم به کیف پول واریز می‌شود. درخواست تکراری برای همان دور هرگز دو بار کسر یا پرداخت نمی‌شود.",
         "بردهای بزرگ به‌صورت بنر برای همه در برنامه نمایش داده می‌شوند، با نام و تصویر برنده، بازی و سکه‌های برده‌شده.",
         "ارائه‌دهندهٔ بازی را از صفحهٔ تنظیمات داشبورد راه‌اندازی می‌کنید. کلیدهای محرمانه رمزگذاری‌شده ذخیره می‌شوند و دیگر نمایش داده نمی‌شوند.",
-        "بازی‌ها برای کاربرانی که اجازهٔ بازی دارند در صفحهٔ اصلی، پروفایل و داخل اتاق‌ها نمایش داده می‌شوند. بازی‌ها از ارائه‌دهندهٔ Quantum Nexus می‌آیند."
+        "بازی‌ها برای کاربرانی که اجازهٔ بازی دارند در صفحهٔ اصلی، پروفایل و داخل اتاق‌ها نمایش داده می‌شوند. بازی‌ها از استودیوهای بازی ما می‌آیند."
       ],
       "addons": null,
       "deps": "قابلیت Profile (رایگان در مارکت) و کیف پول که سکه‌ها را کسر و پرداخت می‌کند. به پایهٔ App Go از تاریخ 2026-12-02 یا جدیدتر نیاز دارد.",
@@ -118,7 +118,7 @@
         "Spiele öffnen und laufen mit den Coins im Wallet des Nutzers: Der Einsatz wird abgebucht und Gewinne werden direkt im Wallet gutgeschrieben. Eine wiederholte Anfrage für dieselbe Runde wird nie doppelt abgebucht oder ausgezahlt.",
         "Große Gewinne erscheinen als Banner für alle in der App, mit Name und Bild des Gewinners, dem Spiel und den gewonnenen Coins.",
         "Den Spielanbieter richtest du auf der Einstellungsseite des Dashboards ein. Die geheimen Schlüssel werden verschlüsselt gespeichert und nie wieder angezeigt.",
-        "Spiele erscheinen auf dem Startbildschirm, im Profil und in den Räumen, für die Nutzer, die spielen dürfen. Die Spiele kommen vom Anbieter Quantum Nexus."
+        "Spiele erscheinen auf dem Startbildschirm, im Profil und in den Räumen, für die Nutzer, die spielen dürfen. Die Spiele kommen von unseren Spielestudios."
       ],
       "addons": null,
       "deps": "Die Funktion Profile (im Markt kostenlos) und das Wallet, das die Coins abbucht und auszahlt. Erfordert die App-Go-Basis vom 2026-12-02 oder neuer.",
@@ -131,7 +131,7 @@
         "Игры открываются и работают на монеты из кошелька пользователя: ставка списывается, а выигрыш сразу зачисляется в кошелёк. Повторный запрос для того же раунда никогда не списывается и не оплачивается дважды.",
         "Крупные выигрыши показываются баннером всем в приложении: имя и фото победителя, игра и выигранные монеты.",
         "Игрового провайдера вы настраиваете на странице настроек в панели. Секретные ключи хранятся в зашифрованном виде и больше не показываются.",
-        "Игры появляются на главном экране, в профиле и внутри комнат для пользователей, которым разрешено играть. Игры предоставляет провайдер Quantum Nexus."
+        "Игры появляются на главном экране, в профиле и внутри комнат для пользователей, которым разрешено играть. Игры предоставляют наши игровые студии."
       ],
       "addons": null,
       "deps": "Функция Profile (бесплатна в маркете) и кошелёк, который списывает и выплачивает монеты. Требуется база App Go от 2026-12-02 или новее.",
@@ -144,7 +144,7 @@
         "游戏使用用户钱包里的金币打开和运行：下注时扣除金币，赢得的金币直接发放到钱包。同一局的重复请求绝不会重复扣款或重复发放。",
         "大奖会以横幅形式向应用内所有人展示，显示赢家的名字和头像、游戏以及赢得的金币。",
         "你在后台的设置页面配置游戏服务商。密钥以加密方式保存，之后不会再显示。",
-        "有权限的用户可在主屏幕、个人资料和房间内看到游戏。游戏由服务商 Quantum Nexus 提供。"
+        "有权限的用户可在主屏幕、个人资料和房间内看到游戏。游戏由我们的游戏工作室提供。"
       ],
       "addons": null,
       "deps": "Profile 功能（在市场上免费）和负责扣除和发放金币的钱包。 需要 2026-12-02 或更新的 App Go 基础版本。",
@@ -157,7 +157,7 @@
         "게임은 사용자 지갑의 코인으로 열리고 진행됩니다. 베팅 금액은 차감되고 당첨금은 바로 지갑에 지급됩니다. 같은 라운드에 대한 중복 요청은 두 번 차감되거나 지급되지 않습니다.",
         "대박 당첨은 앱의 모든 사용자에게 배너로 표시되며, 승자의 이름과 사진, 게임, 획득한 코인이 나옵니다.",
         "게임 제공업체는 대시보드의 설정 페이지에서 설정합니다. 비밀 키는 암호화되어 저장되며 다시 표시되지 않습니다.",
-        "플레이 권한이 있는 사용자에게 게임이 홈 화면, 프로필, 방 안에 표시됩니다. 게임은 제공업체 Quantum Nexus에서 제공됩니다."
+        "플레이 권한이 있는 사용자에게 게임이 홈 화면, 프로필, 방 안에 표시됩니다. 게임은 저희 게임 스튜디오에서 제공됩니다."
       ],
       "addons": null,
       "deps": "Profile 기능(마켓에서 무료)과 코인을 차감하고 지급하는 지갑. 2026-12-02 이후의 App Go 베이스가 필요합니다.",

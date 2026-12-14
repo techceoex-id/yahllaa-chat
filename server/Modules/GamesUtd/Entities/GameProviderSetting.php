@@ -11,10 +11,7 @@ class GameProviderSetting extends Model
     use HasFactory;
     protected $guarded = [];
 
-    /**
-     * In-request memo of decrypted secret values so a single request that reads
-     * app_key multiple times (signature build paths) decrypts once.
-     */
+    /** Keeps the decrypted values for the length of one request. */
     protected $decryptedCache = [];
 
     public function setAppKeyAttribute($value)
@@ -31,8 +28,8 @@ class GameProviderSetting extends Model
     }
 
     /**
-     * The shape Crypt::encryptString writes: base64 of a JSON object that begins {"iv": (so "eyJpdiI6" - a payload that was cut still begins so),
-     * and when whole has iv, value and mac. A plain key that merely starts with "eyJ" is not one.
+     * The shape Crypt::encryptString writes: base64 of a JSON object that begins with {"iv": and holds iv, value and
+     * mac. A plain key that merely starts with "eyJ" is not one.
      */
     private function looksLikeCryptPayload(string $value): bool
     {
@@ -59,8 +56,8 @@ class GameProviderSetting extends Model
         try {
             $decrypted = Crypt::decryptString($value);
         } catch (\Exception $e) {
-            // A value that is not a Crypt payload is a plain-text key written before it was encrypted: read as it is. A Crypt payload
-            // that does not open (APP_KEY changed, the text cut) is never the secret: null, not the ciphertext used as a signing key.
+            // A value that is not a Crypt payload is a key saved before encryption and is read as it is. A payload
+            // that does not open (APP_KEY changed, text cut) gives null, never the ciphertext.
             $decrypted = $this->looksLikeCryptPayload((string) $value) ? null : $value;
         }
 

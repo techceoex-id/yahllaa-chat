@@ -7,10 +7,9 @@ namespace Modules\GamesUtd\Support;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The token the world game proves the player with. 32 random bytes; only the sha256 of it is stored, so a copy of the table is no key. It is
- * the player's own, short-lived, replaced at every entry (the old one stops working the moment a new one is issued), and checked against the
- * database every time: no cache, so a removed token never works for a minute more. It is not a Sanctum token and opens no route of the API; the
- * only reader is the wallet callbacks' middleware, for the world's game id.
+ * The token that proves the player to the world: 32 random bytes, of which only the sha256 is stored. It is
+ * short-lived, replaced at every entry and checked against the database every time, so a removed token stops working
+ * at once. It opens no API route.
  */
 final class WorldLaunchToken
 {
@@ -35,8 +34,8 @@ final class WorldLaunchToken
     }
 
     /**
-     * Whether [$plain] is the live token of player [$userId]. With [$ignoreExpiry] an expired one that still exists counts (a retry of an
-     * order this player already paid: the answer moves nothing); a replaced or unknown token never counts.
+     * Whether [$plain] is the live token of player [$userId]. With [$ignoreExpiry] an expired token that still exists
+     * counts; a replaced or unknown one never does.
      */
     public static function valid(string $plain, int $userId, bool $ignoreExpiry = false): bool
     {

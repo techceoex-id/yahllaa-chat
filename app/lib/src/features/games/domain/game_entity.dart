@@ -17,8 +17,8 @@ class GameDataEntity extends Equatable {
   final String? image;
   final String? url;
 
-  /// The link the game plays from in the mini sheet: the one the panel's screen mode picks (the half or the HD half link). Empty when the
-  /// server sends none (a server before it sent this field): the game then plays [url] in the sheet.
+  /// The link the game plays from in the mini sheet, picked by the panel's screen mode. Empty: the game plays [url]
+  /// in the sheet.
   final String? miniUrl;
   final bool? isStatic;
   final int? highSafety;
@@ -27,8 +27,8 @@ class GameDataEntity extends Equatable {
   final int? isHot;
   final int? type;
 
-  /// The panel's screen mode that plays a game on a full page wherever it is opened (the provider asks for it); 0 (half) and 2 (HD half)
-  /// play in the mini sheet when the game is opened over another screen.
+  /// The panel's screen mode that plays a game on a full page wherever it is opened; 0 (half) and 2 (HD half) play in
+  /// the mini sheet over another screen.
   static const int fullScreenMode = 1;
 
   bool get playsFullScreen => screenMode == fullScreenMode;

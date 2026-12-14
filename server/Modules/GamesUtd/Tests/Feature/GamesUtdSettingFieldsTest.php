@@ -6,10 +6,10 @@ use App\Support\FeatureSwitch;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Modules\Games\Support\SettingFields;
+use Modules\GamesUtd\Support\SettingFields;
 use Tests\TestCase;
 
-/** The games bar number is this add-on's field on the games settings page (SettingFields); moved from Games' GamesUnlockRuleTest (2026-11-23). */
+/** The games bar number is this feature's field on the games settings page (SettingFields). */
 final class GamesUtdSettingFieldsTest extends TestCase
 {
     use DatabaseTransactions;

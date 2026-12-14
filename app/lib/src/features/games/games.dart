@@ -1,14 +1,9 @@
 library explore;
-// shard
 export 'package:general/src/core/index.dart';
 export 'package:general/src/core/base/base_response.dart';
-// usecases
 export 'package:general/src/features/games/domain/use_cases/fetch_games_uc.dart';
-// models
 export 'package:general/src/features/games/data/model/game_model.dart';
-// repo
 export 'package:general/src/core/base/base_repository.dart';
 export 'package:general/src/features/games/domain/repository/base_games_repository.dart';
 export 'package:general/src/features/games/data/data_source/base_games_remote_data_source.dart';
-// bloc
 export 'package:general/src/features/games/presentation/games/bloc/explore/explore_bloc.dart';

@@ -10,32 +10,21 @@ use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 /**
- * Feature test: the individual-game (LeaderCC / UTD Games) wallet callbacks.
+ * The wallet callbacks of the provider, on both mounts: /api/leader-cc-game/* and the bare /leader-cc-game/*. One
+ * route file is mounted twice, so both must have the same actions, middleware and wire contract.
  *
- * These three endpoints move real coins for real players on a live client, and
- * they are reachable on TWO paths - /api/leader-cc-game/* and the bare
- * /leader-cc-game/* - because the provider's servers have been seen using both.
- * The declaration was duplicated (routes/game.php + an inline copy in
- * RouteServiceProvider) and has now been collapsed into routes/leader-cc-game.php
- * mounted twice. This test exists to prove that collapse changed nothing: same
- * actions, same middleware, same wire contract on both mounts.
- *
- * The contract is NOT Common::apiResponse. It is the provider's envelope:
+ * The contract is the provider's envelope, NOT Common::apiResponse:
  *   {"errorCode":0,"errorMsg":"success","data":{...}}
- * A response carrying code/status/msg instead would be a silent protocol break -
- * the provider reads errorCode and nothing else, so a shape change reads as
- * success and the two ledgers diverge.
+ * The provider reads errorCode and nothing else, so another shape reads as success.
  *
- * Everything here stops inside VerifyLeaderCCMiddleWare, before the controller
- * touches a wallet, so no test writes a balance. Provider config and token
- * resolution are primed into the cache (both are cache-first in production:
- * Common::getByCode uses rememberForever, findUserByToken a 60s remember).
+ * Everything here stops inside VerifyLeaderCCMiddleWare, before the wallet, so no test writes a balance. The provider
+ * row and the token are primed into the cache.
  */
 class LeaderCcGameRouteContractTest extends TestCase
 {
     private const APP_KEY = 'qa-provider-key';
 
-    /** Both paths the provider is known to call. */
+    /** Both paths the provider calls. */
     private const MOUNTS = ['api/leader-cc-game', 'leader-cc-game'];
 
     protected function setUp(): void
@@ -45,7 +34,7 @@ class LeaderCcGameRouteContractTest extends TestCase
         Cache::flush();
     }
 
-    /** Provider row as the middleware reads it, without touching the database. */
+    /** The provider row as the middleware reads it, without the database. */
     private function primeProvider(bool $active = true, ?string $key = self::APP_KEY): void
     {
         $provider = new GameProviderSetting([
@@ -58,7 +47,7 @@ class LeaderCcGameRouteContractTest extends TestCase
         Cache::forever('game_provider_utd', $provider);
     }
 
-    /** Make $token resolve to $uid the way a live Sanctum lookup would. */
+    /** Makes $token resolve to $uid as a live Sanctum lookup would. */
     private function primeToken(string $token, int $uid): void
     {
         Cache::forever(VerifyLeaderCCMiddleWare::tokenCacheKey($token), $uid);
@@ -69,10 +58,7 @@ class LeaderCcGameRouteContractTest extends TestCase
         return md5($rawBase . $key);
     }
 
-    /**
-     * A change-balance payload that is valid in every respect except whatever
-     * the individual test decides to break.
-     */
+    /** A change-balance payload that is valid except for what the test breaks. */
     private function changeBalancePayload(array $override = []): array
     {
         $payload = array_merge([
@@ -163,8 +149,8 @@ class LeaderCcGameRouteContractTest extends TestCase
     }
 
     /**
-     * The general guard (Youssef, W-104 P3-2): not the six known paths but EVERY route whose action is the wallet controller, so a
-     * route added anywhere later that reaches it with no signature check fails here, naming the route, before any count does.
+     * EVERY route whose action is the wallet controller must check the signature, so a new route without that check
+     * fails here by name.
      */
     public function test_no_route_of_the_wallet_controller_is_left_without_the_signature_check(): void
     {
@@ -194,8 +180,7 @@ class LeaderCcGameRouteContractTest extends TestCase
 
     public function test_provider_with_an_empty_key_counts_as_inactive(): void
     {
-        // A key-less row is how two clients are configured today. It must not
-        // be treated as usable: md5($base . '') is forgeable by anyone.
+        // A row without a key must not be usable: md5($base . '') is forgeable by anyone.
         $this->primeProvider(active: true, key: null);
 
         $response = $this->postJson('/api/leader-cc-game/change-balance', $this->changeBalancePayload());
@@ -222,8 +207,7 @@ class LeaderCcGameRouteContractTest extends TestCase
 
     public function test_a_signature_over_different_values_than_it_claims_is_rejected(): void
     {
-        // Replaying a signature from a 50-coin order onto a 5000-coin order is
-        // the attack the signature base exists to stop.
+        // A signature of a 50-coin order must not open a 5000-coin one.
         $this->primeProvider();
         $this->primeToken('qa-plain-token', 77);
 
@@ -239,7 +223,7 @@ class LeaderCcGameRouteContractTest extends TestCase
     public function test_token_belonging_to_another_uid_is_rejected_with_10003_on_both_mounts(): void
     {
         $this->primeProvider();
-        // The token is valid, but it is player 999's - not the uid being charged.
+        // The token is valid, but it is player 999's, not the uid being charged.
         $this->primeToken('qa-plain-token', 999);
 
         foreach (self::MOUNTS as $mount) {
@@ -253,7 +237,7 @@ class LeaderCcGameRouteContractTest extends TestCase
     public function test_an_unresolvable_token_is_rejected_with_10003(): void
     {
         $this->primeProvider();
-        // Sentinel 0 is how findUserByToken caches "no such token".
+        // 0 is how findUserByToken caches "no such token".
         Cache::forever(VerifyLeaderCCMiddleWare::tokenCacheKey('qa-plain-token'), 0);
 
         $response = $this->postJson('/api/leader-cc-game/change-balance', $this->changeBalancePayload());
@@ -298,24 +282,15 @@ class LeaderCcGameRouteContractTest extends TestCase
 
     public function test_an_unknown_bare_path_answers_4005_and_never_fakes_success(): void
     {
-        // routes/web.php answers HTTP 200 on the bare prefix to stop the
-        // provider's retry storm. The status is the concession; the body must
-        // still be an error, or a mistyped wallet path reads as money moved.
+        // An unknown path on the bare prefix answers HTTP 200 to stop the provider's retries, but the body must still
+        // be an error, or a mistyped path reads as money moved.
         $response = $this->post('/leader-cc-game/no-such-endpoint', ['anything' => 1]);
 
         $response->assertOk();
         $this->assertSame(4005, $response->json('errorCode'));
     }
 
-    /**
-     * voice-room/meow-live-backend#4: get-user-info reads
-     * $user->gamePercentage->percentageGame->percentage_game
-     * (LeaderCCgameController::userInformation()), which needs the
-     * `percentage_games` table to exist even for a user with no row in it.
-     * Before 2026_09_30_100000_restore_percentage_games_table, a database
-     * missing that table (the demo, per #4's schema diff) made this query
-     * throw and the endpoint answer a bare errorCode 500 for every call.
-     */
+    /** get-user-info reads the `percentage_games` table, which must exist even for a user with no row in it. */
     public function test_get_user_info_answers_the_provider_envelope_not_a_500_with_an_empty_percentage_games_table(): void
     {
         $this->assertTrue(
