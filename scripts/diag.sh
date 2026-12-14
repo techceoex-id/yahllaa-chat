@@ -102,4 +102,11 @@ echo "DIAG_GAME4_SELESAI"
 docker exec -w "$D" "$PHPCT" sh -lc 'sed -n 40,135p app/Http/Controllers/MiniGameWalletController.php | cut -c1-190'
 docker exec -w "$D" "$PHPCT" sh -lc 'echo "=== pemanggilan fetch di game.js ==="; grep -o "fetch([^)]\{0,120\})" public/mini-game/bikini/game.js | head -8; grep -o ".\{60\}/spin.\{60\}" public/mini-game/bikini/game.js | head -3; grep -o ".\{60\}/balance.\{60\}" public/mini-game/bikini/game.js | head -3; grep -o ".\{50\}BIKINI_CONFIG.\{80\}" public/mini-game/bikini/game.js | head -3'
 echo "DIAG_GAME5_SELESAI"
+docker exec "$PHPCT" php artisan module:list 2>/dev/null | grep -iE "special" | head -3
+docker exec -w "$D" "$PHPCT" php artisan tinker --execute='
+$t = collect(\DB::select("SHOW TABLES"))->map(fn($r) => array_values((array) $r)[0])->filter(fn($n) => str_contains($n, "special"));
+foreach ($t as $n) { echo $n . " baris=" . \DB::table($n)->count() . " kolom=" . implode(",", \Schema::getColumnListing($n)) . "\n"; }
+' 2>&1 | tail -8
+docker exec -w "$D" "$PHPCT" sh -lc 'for u in /api/v2/special-ids /admin/special-ids; do printf "%-26s" "$u"; curl -s -o /dev/null -w "%{http_code}\n" "http://127.0.0.1:8000$u"; done; ls Modules/SpecialId 2>/dev/null | head'
+echo "DIAG_SPECIALID_SELESAI"
 echo "DIAG_KHASBCK_SELESAI"
