@@ -9,6 +9,10 @@ fail() { echo "GAGAL: $1"; exit "$2"; }
 
 docker inspect "$C" >/dev/null 2>&1 || fail "container $C tidak ada" 10
 
+
+# Ambang banner khasbck: pecahan x3/x5 juga harus memunculkan banner (sebelumnya min multiplier 10, jadi hampir tidak pernah tampil).
+docker exec "$C" sh -lc 'cd /app && php artisan tinker --execute="settings()->set(\"lucky_cashback_banner_min_multiplier\", 3); settings()->set(\"lucky_cashback_banner_min_win\", 0); echo \"banner_min_mult=\" . settings()->get(\"lucky_cashback_banner_min_multiplier\") . \" banner_min_win=\" . settings()->get(\"lucky_cashback_banner_min_win\");"' 2>&1 | tail -2 || echo "PERINGATAN: set ambang banner gagal"
+
 # Modul ID Khusus (modul sendiri, tanpa tanda tangan katalog): dipasang utuh dari repo lalu diaktifkan.
 if [ -f /tmp/specialid.tgz ]; then
   docker cp /tmp/specialid.tgz "$C:/tmp/specialid.tgz" || echo "PERINGATAN: arsip SpecialId tidak tersalin"
