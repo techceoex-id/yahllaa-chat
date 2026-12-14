@@ -185,3 +185,13 @@ echo "DIAG_IDKHUSUS_SELESAI"
 docker exec -w "$D" "$PHPCT" sh -lc 'echo "=== route ==="; grep -n "lucky-cashback" /app/Modules/LuckyCashback/Routes/api.php | head -6; echo "=== payload keys ==="; grep -rn "round_id\|base_win\|banner" /app/Modules/LuckyCashback --include=*.php | head -12; echo "=== versi modul ==="; grep -o "\"version\": *\"[^\"]*\"" /app/Modules/LuckyCashback/feature.json | head -1'
 echo "DIAG_LUCKY_SELESAI"
 echo "DIAG_KHASBCK_SELESAI"
+
+echo "=== PULIH ROOM ==="
+docker exec -w "$D" "$PHPCT" sh -lc 'ls -d /app/Modules/VoiceRooms >/dev/null 2>&1 && echo folder-ada; grep -o "\"version\": *\"[^\"]*\"" /app/Modules/VoiceRooms/feature.json | head -1; ls /app/Modules/VoiceRooms/signature.json >/dev/null 2>&1 && echo signature-ada'
+docker exec -e FEATURE_LOCAL_SIGNING_KEY=/var/local/keys/local-signing.key "$C" php artisan feature:catalogue voice_rooms --sign-local --no-interaction < /dev/null 2>&1 | tail -3
+docker exec "$C" php artisan optimize:clear --no-interaction < /dev/null >/dev/null 2>&1 || true
+docker exec "$C" php artisan feature:cache --no-interaction < /dev/null >/dev/null 2>&1 || true
+docker exec "$C" php artisan octane:reload < /dev/null >/dev/null 2>&1 || true
+docker exec "$C" php artisan module:list 2>/dev/null | grep -iE "VoiceRooms|LuckyCashback|SpecialId|VipCenter|Emoji|Music" | head -8
+docker exec "$C" sh -c 'curl -s -m 10 -o /dev/null -w "rooms %{http_code}\n" http://127.0.0.1:8000/api/rooms'
+echo "DIAG_PULIH_ROOM_SELESAI"
