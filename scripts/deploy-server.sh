@@ -9,6 +9,12 @@ fail() { echo "GAGAL: $1"; exit "$2"; }
 
 docker inspect "$C" >/dev/null 2>&1 || fail "container $C tidak ada" 10
 
+# Diagnostik kick protection (read-only)
+if [ -f /tmp/VipKickDiag.php ]; then
+  docker cp /tmp/VipKickDiag.php "$C:/app/app/Console/Commands/VipKickDiag.php" || echo "PERINGATAN: diag tidak tersalin"
+  docker exec "$C" php artisan vip:kick-diag 1,21 2>&1 | tail -20 || echo "PERINGATAN: diag gagal"
+fi
+
 # Reset exp level user (owner 2026-12-13): semua user diset ke level 1. Migrasi lama yang menolkan exp dibuang
 # dari container (gagal, tidak pernah tercatat), lalu 2026_12_13_130000_set_users_level_one menaruh exp tepat
 # di ambang level 1 dan level 1 di semua user, setelah mencadangkan baris lama ke storage/app/backups.
