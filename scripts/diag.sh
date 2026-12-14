@@ -187,13 +187,10 @@ echo "DIAG_LUCKY_SELESAI"
 echo "DIAG_KHASBCK_SELESAI"
 
 echo "=== PULIH ROOM ==="
-docker exec -w "$D" "$PHPCT" sh -lc 'grep -rln "contract_translations" /app --include=*.php 2>/dev/null | head -5'
+docker exec -w "$D" "$PHPCT" sh -lc 'grep -rln "contract_translations" /app 2>/dev/null | head -5'
 docker exec -w "$D" "$PHPCT" php artisan tinker --execute='
-try {
-  $t = \Illuminate\Support\Facades\Schema::hasTable("translations");
-  echo "tabel translations: " . ($t ? "ada" : "tidak") . "\n";
-  if ($t) { $cols = \Illuminate\Support\Facades\Schema::getColumnListing("translations"); echo "kolom: " . implode(",", $cols) . "\n";
-    $rows = \DB::table("translations")->limit(3)->get(); foreach ($rows as $r) { echo json_encode($r) . "\n"; } }
-} catch (\Throwable $e) { echo "err " . $e->getMessage() . "\n"; }
-' 2>&1 | tail -8
+foreach (["translations","language_lines","translation_keys"] as $t) {
+  if (\Illuminate\Support\Facades\Schema::hasTable($t)) { echo "tabel $t: " . implode(",", \Illuminate\Support\Facades\Schema::getColumnListing($t)) . "\n"; }
+}
+' 2>&1 | tail -5
 echo "DIAG_PULIH_ROOM_SELESAI"
