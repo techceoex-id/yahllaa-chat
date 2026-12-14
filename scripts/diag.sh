@@ -91,4 +91,8 @@ foreach (["bikini","greedy","crazyfruit"] as $g) {
 }
 ' 2>&1 | tail -20
 echo "DIAG_GAME2_SELESAI"
+docker exec -w "$D" "$PHPCT" sh -lc 'php artisan route:list 2>/dev/null | grep -i "bikini\|mini-game" | cut -c1-175 | head -40'
+docker exec -w "$D" "$PHPCT" sh -lc 'for u in /mini-game/bikini/index.html /mini-game/bikini/ /assets/bikini/index.html /api/mini-game/bikini/api/init /api/mini-game/bikini/wave/game/userInfo /api/mini-game/greedy-wallet/api/init; do printf "%-48s" "$u"; curl -s -o /dev/null -w "%{http_code}\n" "http://127.0.0.1:8000$u"; done'
+docker exec -w "$D" "$PHPCT" sh -lc 'grep -n "bikini" routes/minigame_wallet.php | head -20; echo ---; grep -n "bikini\|Bikini" app/Http/Controllers/MiniGameWalletController.php | head -15; echo ---; grep -rn "mini-game/bikini\|assets/bikini" public/mini-game/bikini/index.html public/mini-game/bikini/game.js | head -8'
+echo "DIAG_GAME3_SELESAI"
 echo "DIAG_KHASBCK_SELESAI"
