@@ -88,6 +88,7 @@ final class SpecialIds
             'colors' => $colors,
             'effect' => Effects::valid((string) $ware->effect),
             'shine' => [
+                'style' => in_array((string) ($ware->shine_style ?? 'sweep'), ['sweep', 'orbit'], true) ? (string) $ware->shine_style : 'sweep',
                 'color' => (string) ($ware->shine_color ?: '#FFFFFF'),
                 'seconds' => max(1, (int) ($ware->shine_speed ?? 3)),
             ],

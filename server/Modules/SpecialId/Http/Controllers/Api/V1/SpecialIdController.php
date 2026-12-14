@@ -46,6 +46,7 @@ class SpecialIdController extends Controller
                     'effect' => Effects::valid((string) $w->effect),
                     'capsule_colors' => array_values(array_filter([$w->capsule_color, $w->capsule_color2], fn ($c) => is_string($c) && trim($c) !== '')),
                     'capsule_radius' => (int) ($w->capsule_radius ?? 20),
+                    'shine_style' => in_array((string) ($w->shine_style ?? 'sweep'), ['sweep', 'orbit'], true) ? (string) $w->shine_style : 'sweep',
                     'shine_color' => (string) ($w->shine_color ?: '#FFFFFF'),
                     'shine_seconds' => max(1, (int) ($w->shine_speed ?? 3)),
                     'plate_level' => (int) $w->plate_level,
