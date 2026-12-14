@@ -2,19 +2,12 @@
 set -u
 PHP=appgo-appgo-app-1
 T=$(docker exec "$PHP" sh -lc "grep ^WHATSAPP_TOKEN= /app/.env | cut -d= -f2-" | tr -d '\r\n')
-PID=1584147618106688
 B="https://graph.facebook.com/v21.0"
-cat > /tmp/prof3.json <<'JSON'
-{"messaging_product":"whatsapp",
- "about":"Yahllaa Chat (@official.yahllaa.chat): voice room, game, toko koin resmi. Owner TechCeoEx.ID",
- "description":"Yahllaa Chat App oleh TechCeoEx.ID (EX CEO). Voice room, game, dan toko koin resmi.\nUsername: @official.yahllaa.chat\nToko koin: https://api.yahllaachat.my.id/unduh/toko/\nKontak developer: https://api.yahllaachat.my.id/techceoex.id\nSaluran WhatsApp: https://whatsapp.com/channel/0029VbDuXAl8V0tiXa6erf1s",
- "email":"developerex100@gmail.com",
- "websites":["https://api.yahllaachat.my.id/unduh/toko/","https://api.yahllaachat.my.id/techceoex.id"],
- "vertical":"OTHER"}
-JSON
-echo "== kirim update =="
-curl -s -m 30 -X POST "$B/$PID/whatsapp_business_profile" -H "Content-Type: application/json" -H "Authorization: Bearer $T" --data-binary @/tmp/prof3.json | head -c 200
-echo
-echo "== hasil =="
-curl -s -m 25 "$B/$PID/whatsapp_business_profile?fields=about,description&access_token=$T" | head -c 700
-echo
+echo "== baca field username di nomor =="
+curl -s -m 25 "$B/1584147618106688?fields=username,display_phone_number,verified_name&access_token=$T" | head -c 300; echo
+echo "== baca field username di WABA =="
+curl -s -m 25 "$B/2381399589371298?fields=username,name&access_token=$T" | head -c 300; echo
+echo "== coba pesan username (POST) =="
+curl -s -m 30 -X POST "$B/2381399589371298" -H "Authorization: Bearer $T" -d "username=official.yahllaa.chat" | head -c 400; echo
+echo "== coba endpoint business username =="
+curl -s -m 25 "$B/29419693681032779?fields=username&access_token=$T" | head -c 300; echo
