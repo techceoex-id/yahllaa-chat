@@ -346,21 +346,11 @@ fi
 
 # Gaji room: model RoomTargetEarning milik module RoomTarget yang tidak terpasang di server ini.
 # VoiceRooms membawa model lokal dengan tabel yang sama, supaya halaman dan potong gaji room tidak 500.
-if [ -d /tmp/voicerooms ]; then
-  docker cp /tmp/voicerooms/Entities/RoomTargetEarning.php "$C:/app/Modules/VoiceRooms/Entities/RoomTargetEarning.php" || fail "salin RoomTargetEarning" 47
-  docker cp /tmp/voicerooms/Entities/Room.php "$C:/app/Modules/VoiceRooms/Entities/Room.php" || fail "salin Room.php" 48
-  docker cp /tmp/voicerooms/Domain/Repositories/RoomEarningsRepository.php "$C:/app/Modules/VoiceRooms/Domain/Repositories/RoomEarningsRepository.php" || fail "salin RoomEarningsRepository" 49
-  docker exec "$C" sh -c 'chown www-data:www-data /app/Modules/VoiceRooms/Entities/RoomTargetEarning.php /app/Modules/VoiceRooms/Entities/Room.php /app/Modules/VoiceRooms/Domain/Repositories/RoomEarningsRepository.php' || true
-  for f in Modules/VoiceRooms/Entities/RoomTargetEarning.php Modules/VoiceRooms/Entities/Room.php Modules/VoiceRooms/Domain/Repositories/RoomEarningsRepository.php; do
-    docker exec "$C" php -l "$f" >/dev/null || { echo "GAGAL sintaks $f"; BAD=1; }
-  done
-  if [ "${BAD:-0}" != "0" ]; then fail "sintaks gaji room" 47; fi
-  # classmap composer tidak tahu berkas baru tanpa dump-autoload.
-  docker exec "$C" sh -c 'cd /app && composer dump-autoload -o --no-scripts' >/dev/null 2>&1 || docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
-  docker exec "$C" php -r 'require "/app/vendor/autoload.php"; echo class_exists("Modules\\VoiceRooms\\Entities\\RoomTargetEarning") ? "model gaji room: terbaca".PHP_EOL : "PERINGATAN: model gaji room belum terbaca".PHP_EOL;' || true
-  docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
-  echo "gaji room: berkas terpasang"
-fi
+# Gaji room: model RoomTargetEarning sudah ikut di dalam modul 1.5.245 yang disalin utuh, jadi tidak ada lagi
+# penyalinan satu berkas dari /tmp (dulu gagal karena folder itu sudah tidak dikirim). Cukup segarkan autoload.
+docker exec "$C" sh -c 'cd /app && composer dump-autoload -o --no-scripts' >/dev/null 2>&1 || true
+docker exec "$C" php -r 'require "/app/vendor/autoload.php"; echo class_exists("Modules\\VoiceRooms\\Entities\\RoomTargetEarning") ? "gaji room: kelas terbaca" : "gaji room: kelas TIDAK terbaca"; echo PHP_EOL;'
+docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
 
 # ---------------------------------------------------------------------------
 # Saklar fitur untuk module sendiri: layar App Features membaca baris tabel
@@ -535,4 +525,14 @@ docker exec "$C" php artisan feature:cache >/dev/null 2>&1 || true
 docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
 echo "=== modul mati (harus kosong) ==="
 docker exec "$C" php artisan module:list 2>/dev/null | grep -E "\[Disabled\]" | head -6 || true
+docker exec "$C" sh -c 'curl -s -o /dev/null -w "rooms-api %{http_code}\n" http://127.0.0.1:8000/api/rooms'
+
+# NYALAKAN ULANG SAKLAR: sync dan pemeriksaan tanda tangan sempat mematikan VipCenter. Dinyalakan paling akhir
+# supaya status yang tersimpan adalah status final.
+docker exec "$C" php artisan module:enable VipCenter >/dev/null 2>&1 || true
+docker exec "$C" php artisan feature:cache >/dev/null 2>&1 || true
+docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
+echo "=== saklar akhir ==="
+docker exec "$C" php artisan module:list 2>/dev/null | grep -E "\[Disabled\]" | head -6 || true
+docker exec "$C" php artisan module:list 2>/dev/null | grep -cE "\[Enabled\]"
 docker exec "$C" sh -c 'curl -s -o /dev/null -w "rooms-api %{http_code}\n" http://127.0.0.1:8000/api/rooms'
