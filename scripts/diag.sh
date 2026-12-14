@@ -158,4 +158,6 @@ echo "--- izin special ---\n";
 foreach (\DB::table("admin_permissions")->where("slug","like","%special-id%")->get() as $r) echo json_encode($r, JSON_UNESCAPED_SLASHES) . "\n";
 ' 2>&1 | tail -22 | cut -c1-300
 echo "DIAG_MENU_SELESAI"
+docker exec -w "$D" "$PHPCT" sh -lc 'php artisan module:list 2>/dev/null | grep -iE "game" | cut -c1-90; echo "--- versi modul game ---"; for f in /app/Modules/Games/module.json /app/Modules/GamesUtd/module.json /app/Modules/Game/module.json; do [ -f "$f" ] && echo "$f: $(grep -o "\"version\"[^,]*" $f | head -1)"; done; echo "--- feature games ---"; php artisan tinker --execute="echo \"switch_games=\".json_encode(\App\Services\AppFeatureService::isEnable(\"games\")).\" games_utd=\".json_encode(\App\Services\AppFeatureService::isEnable(\"games_utd\"));" 2>&1 | tail -2'
+echo "DIAG_GAMES_SELESAI"
 echo "DIAG_KHASBCK_SELESAI"
