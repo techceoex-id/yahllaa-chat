@@ -542,6 +542,25 @@ class MicService
             return Common::apiResponse(0, __('voicerooms::api_responses.you_dont_have_permission'), null, 408);
         }
 
+        // Kick protection (VIP privilege 9) covers the mic too, not only the room: the app sends the target as one of
+        // these keys, and when it sends none the occupant of the seat is the target. A protected user stays seated.
+        $target = 0;
+        foreach (['user_id', 'mic_user_id', 'to_uid', 'target_id', 'uid', 'black_id'] as $key) {
+            $value = (int) ($data[$key] ?? 0);
+            if ($value > 0) {
+                $target = $value;
+                break;
+            }
+        }
+        if ($target <= 0 && isset($data['position'])) {
+            $seat = explode(',', (string) $room->microphone)[(int) $data['position']] ?? '0';
+            $target = (int) (str_contains($seat, '#') ? explode('#', $seat)[0] : (is_numeric($seat) ? $seat : 0));
+        }
+        if ($target > 0 && $target != $data->user()->id
+            && \Modules\VoiceRooms\Support\VipRoomPrivileges::kickProtected($target)) {
+            return Common::apiResponse(0, 'cant kick this user', null, 422);
+        }
+
         return Common::apiResponse(true, __('success'), []);
     }
 

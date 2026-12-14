@@ -9,6 +9,19 @@ fail() { echo "GAGAL: $1"; exit "$2"; }
 
 docker inspect "$C" >/dev/null 2>&1 || fail "container $C tidak ada" 10
 
+# Kick protection di kick_microphone: file diuji sintaksnya dulu, baru dipasang dan Octane dimuat ulang.
+if [ -f /tmp/MicService.php ]; then
+  docker cp /tmp/MicService.php "$C:/tmp/MicService.php" || echo "PERINGATAN: MicService tidak tersalin"
+  if docker exec "$C" php -l /tmp/MicService.php >/dev/null 2>&1; then
+    docker exec "$C" cp /tmp/MicService.php /app/Modules/VoiceRooms/Domain/Services/MicService.php
+    docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
+    echo "kick protection mic terpasang"
+  else
+    docker exec "$C" php -l /tmp/MicService.php 2>&1 | tail -3
+    echo "PERINGATAN: sintaks MicService salah, tidak dipasang"
+  fi
+fi
+
 # Diagnostik kick protection (read-only)
 if [ -f /tmp/VipKickDiag.php ]; then
   docker cp /tmp/VipKickDiag.php "$C:/app/app/Console/Commands/VipKickDiag.php" || echo "PERINGATAN: diag tidak tersalin"
