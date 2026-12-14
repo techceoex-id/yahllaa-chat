@@ -187,21 +187,5 @@ echo "DIAG_LUCKY_SELESAI"
 echo "DIAG_KHASBCK_SELESAI"
 
 echo "=== PULIH ROOM ==="
-docker exec -w "$D" "$PHPCT" sh -lc "mkdir -p /app/Modules/VoiceRooms/Lang/en /app/Modules/VoiceRooms/Lang/id && echo 'PD9waHAKCmRlY2xhcmUoc3RyaWN0X3R5cGVzPTEpOwoKcmV0dXJuIFsKICAgICdiYW5fZXhwaXJlZCcgPT4gJ1lvdXIgYmFuIGhhcyBleHBpcmVkJywKICAgICdibG9jaycgPT4gJ0Jsb2NrJywKICAgICdjaGFyaXNtYV9taXNzaW5nX293bmVyX2lkJyA9PiAnVGhlIG93bmVyIGlkIGlzIG1pc3NpbmcnLAogICAgJ2NoYXJpc21hX3Jvb21fbm90X2ZvdW5kJyA9PiAnUm9vbSBub3QgZm91bmQnLAogICAgJ2NoYXJpc21hX3lvdV9kb250X2hhdmVfcGVybWlzc2lvbicgPT4gJ1lvdSBkbyBub3QgaGF2ZSBwZXJtaXNzaW9uJywKICAgICdmcmVlel9jaGFyZ2UnID0+ICdGcmVlemUgY2hhcmdlJywKICAgICdqb2luZWQnID0+ICdKb2luZWQnLAogICAgJ2tpY2tlZCcgPT4gJ0tpY2tlZCcsCiAgICAncGVybWFuZW50JyA9PiAnUGVybWFuZW50JywKICAgICdyb29tX2xldmVsJyA9PiAnUm9vbSBsZXZlbCcsCiAgICAndXBkYXRlZF9zdWNjZXNzZnVsbHknID0+ICdVcGRhdGVkIHN1Y2Nlc3NmdWxseScsCiAgICAneW91JyA9PiAnWW91JywKXTsK' | base64 -d > /app/Modules/VoiceRooms/Lang/en/api.php && echo 'PD9waHAKCmRlY2xhcmUoc3RyaWN0X3R5cGVzPTEpOwoKcmV0dXJuIFsKICAgICdiYW5fZXhwaXJlZCcgPT4gJ0Jhbm5lZCBrYW11IHN1ZGFoIGJlcmFraGlyJywKICAgICdibG9jaycgPT4gJ0Jsb2tpcicsCiAgICAnY2hhcmlzbWFfbWlzc2luZ19vd25lcl9pZCcgPT4gJ0lEIHBlbWlsaWsgYmVsdW0gZGlpc2knLAogICAgJ2NoYXJpc21hX3Jvb21fbm90X2ZvdW5kJyA9PiAnUm9vbSB0aWRhayBkaXRlbXVrYW4nLAogICAgJ2NoYXJpc21hX3lvdV9kb250X2hhdmVfcGVybWlzc2lvbicgPT4gJ0thbXUgdGlkYWsgcHVueWEgaXppbicsCiAgICAnZnJlZXpfY2hhcmdlJyA9PiAnQmlheWEgZnJlZXplJywKICAgICdqb2luZWQnID0+ICdTdWRhaCBtYXN1aycsCiAgICAna2lja2VkJyA9PiAnRGlrZWx1YXJrYW4nLAogICAgJ3Blcm1hbmVudCcgPT4gJ1Blcm1hbmVuJywKICAgICdyb29tX2xldmVsJyA9PiAnTGV2ZWwgcm9vbScsCiAgICAndXBkYXRlZF9zdWNjZXNzZnVsbHknID0+ICdCZXJoYXNpbCBkaXBlcmJhcnVpJywKICAgICd5b3UnID0+ICdLYW11JywKXTsK' | base64 -d > /app/Modules/VoiceRooms/Lang/id/api.php && echo lang-ditulis && ls /app/Modules/VoiceRooms/Lang/en"
-docker exec -w "$D" "$PHPCT" php -r '
-$f="/app/Modules/VoiceRooms/feature.json";
-$d=json_decode((string) file_get_contents($f), true);
-if (!isset($d["slots"]["data"]["tables"]) || !is_array($d["slots"]["data"]["tables"])) { $d["slots"]["data"]["tables"]=[]; }
-if (!in_array("charisma_levels", $d["slots"]["data"]["tables"], true)) { $d["slots"]["data"]["tables"][]="charisma_levels"; }
-file_put_contents($f, json_encode($d, JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE)."\n");
-echo "tabel-charisma-tercatat\n";'
-docker exec -w "$D" -e FEATURE_LOCAL_SIGNING_KEY=/var/local/keys/local-signing.key "$PHPCT" php artisan feature:catalogue voice_rooms --sign-local --no-interaction < /dev/null 2>&1 | tail -5
-docker exec -w "$D" "$PHPCT" php artisan module:enable VoiceRooms --no-interaction < /dev/null 2>&1 | tail -1
-docker exec -w "$D" "$PHPCT" php artisan module:enable Emoji --no-interaction < /dev/null 2>&1 | tail -1
-docker exec -w "$D" "$PHPCT" php artisan module:enable Music --no-interaction < /dev/null 2>&1 | tail -1
-docker exec -w "$D" "$PHPCT" php artisan optimize:clear --no-interaction < /dev/null >/dev/null 2>&1 || true
-docker exec -w "$D" "$PHPCT" php artisan feature:cache --no-interaction < /dev/null >/dev/null 2>&1 || true
-docker exec -w "$D" "$PHPCT" php artisan octane:reload < /dev/null >/dev/null 2>&1 || true
-docker exec -w "$D" "$PHPCT" php artisan module:list 2>/dev/null | grep -iE "VoiceRooms|LuckyCashback|SpecialId|Emoji|Music" | head -6
-docker exec -w "$D" "$PHPCT" sh -lc 'curl -s -m 10 -o /dev/null -w "rooms-dalam %{http_code}\n" http://127.0.0.1:8000/api/rooms'
+docker exec -w "$D" "$PHPCT" sh -lc 'f=$(grep -rl "has no English text" /app/vendor --include=*.php 2>/dev/null | head -1); echo "FILE=$f"; [ -n "$f" ] && grep -n "English\|translations\|lang" "$f" | head -25'
 echo "DIAG_PULIH_ROOM_SELESAI"
