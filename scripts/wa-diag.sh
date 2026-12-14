@@ -1,18 +1,25 @@
 #!/usr/bin/env bash
 set -u
-echo "== containers =="; docker ps --format '{{.Names}} | {{.Image}} | {{.Ports}}' | head -12
-echo "== cari node =="
-for n in $(docker ps --format '{{.Names}}'); do
-  if docker exec "$n" sh -lc 'command -v node >/dev/null 2>&1' 2>/dev/null; then
-    echo "node_container=$n"
-    docker exec "$n" sh -lc 'ls -la /app/.authkey /app/authkey 2>/dev/null | head -3; ls /app | head -8'
-    break
-  fi
-done
-PHP=$(for x in $(docker ps --format '{{.Names}}'); do docker exec "$x" sh -lc 'command -v php >/dev/null 2>&1' 2>/dev/null && echo "$x" && break; done)
-echo "php_container=$PHP"
-echo "== uji jangkauan dari php =="
-for host in web-ai webai appgo-web-ai 127.0.0.1 host.docker.internal; do
-  code=$(docker exec "$PHP" sh -lc "curl -s -o /dev/null -w '%{http_code}' -m 6 http://$host:8080/auth/config" 2>/dev/null)
-  echo "$host:8080 -> ${code:-gagal}"
-done
+PHP=appgo-appgo-app-1; D=/app
+AKEY=$(docker exec web-ai sh -lc 'cat /app/.authkey' | tr -d '\r\n')
+echo "authkey_len=${#AKEY}"
+if [ -z "$AKEY" ]; then echo "authkey kosong"; exit 1; fi
+docker exec -e AK="$AKEY" -e F="$D/.env" "$PHP" sh -c '
+up() { k="$1"; v="$2"; if grep -q "^$k=" "$F"; then sed -i "s|^$k=.*|$k=$v|" "$F"; else printf "%s=%s\n" "$k" "$v" >> "$F"; fi; }
+up AI_CHAT_URL "http://web-ai:8080/api/chat"
+up AI_AUTH_KEY "$AK"
+grep -c "^AI_" "$F"
+'
+docker exec -w "$D" "$PHP" php artisan config:clear 2>&1 | tail -1
+SES=$(docker exec -e AK="$AKEY" web-ai node -e '
+const crypto=require("crypto");
+const o={name:"Pelanggan WhatsApp",email:"wa@yahllaachat.my.id",picture:"",sub:"wa-test",exp:Date.now()+31536000000};
+const p=Buffer.from(JSON.stringify(o)).toString("base64url");
+process.stdout.write(p+"."+crypto.createHmac("sha256",process.env.AK).update(p).digest("base64url"));
+' | tr -d '\r\n')
+echo "sesi_len=${#SES}"
+echo "== uji AI dari container php =="
+docker exec "$PHP" sh -lc "curl -s -m 45 -X POST http://web-ai:8080/api/chat -H 'Content-Type: application/json' -H 'Cookie: yh_sesi=$SES' -d '{\"messages\":[{\"role\":\"user\",\"content\":\"Siapa pemilik aplikasi Yahllaa Chat? Satu kalimat.\"}]}' | head -c 300"
+echo
+echo "== env laravel =="
+docker exec "$PHP" sh -lc "grep -c '^AI_' /app/.env; grep -o '^AI_CHAT_URL=.*' /app/.env"
