@@ -187,8 +187,12 @@ echo "DIAG_LUCKY_SELESAI"
 echo "DIAG_KHASBCK_SELESAI"
 
 echo "=== PULIH ROOM ==="
-docker exec -w "$D" "$PHPCT" sh -lc 'ls -d /app/Modules/VoiceRooms >/dev/null 2>&1 && echo folder-ada; grep -o "\"version\": *\"[^\"]*\"" /app/Modules/VoiceRooms/feature.json | head -1; ls /app/Modules/VoiceRooms/signature.json >/dev/null 2>&1 && echo signature-ada'
-docker exec -w "$D" -e FEATURE_LOCAL_SIGNING_KEY=/var/local/keys/local-signing.key "$PHPCT" php artisan feature:catalogue voice_rooms --sign-local --no-interaction < /dev/null 2>&1 | tail -3
+docker exec -w "$D" "$PHPCT" php artisan feature:catalogue --help 2>&1 | grep -iE "sign|force|skip" | head -6
+docker exec -w "$D" -e FEATURE_LOCAL_SIGNING_KEY=/var/local/keys/local-signing.key "$PHPCT" php artisan feature:catalogue voice_rooms --sign-local --no-interaction < /dev/null 2>&1 | tail -6
+docker exec -w "$D" "$PHPCT" php artisan module:enable VoiceRooms --no-interaction < /dev/null 2>&1 | tail -2
+docker exec -w "$D" "$PHPCT" php artisan module:enable Emoji --no-interaction < /dev/null 2>&1 | tail -1
+docker exec -w "$D" "$PHPCT" php artisan module:enable Music --no-interaction < /dev/null 2>&1 | tail -1
+docker exec -w "$D" "$PHPCT" php artisan module:enable VipCenter --no-interaction < /dev/null 2>&1 | tail -1
 docker exec -w "$D" "$PHPCT" php artisan optimize:clear --no-interaction < /dev/null >/dev/null 2>&1 || true
 docker exec -w "$D" "$PHPCT" php artisan feature:cache --no-interaction < /dev/null >/dev/null 2>&1 || true
 docker exec -w "$D" "$PHPCT" php artisan octane:reload < /dev/null >/dev/null 2>&1 || true
