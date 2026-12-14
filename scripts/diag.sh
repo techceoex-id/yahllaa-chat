@@ -187,6 +187,21 @@ echo "DIAG_LUCKY_SELESAI"
 echo "DIAG_KHASBCK_SELESAI"
 
 echo "=== PULIH ROOM ==="
-docker exec -w "$D" "$PHPCT" sh -lc 'echo "-- dimana kunci terjemahan --"; grep -rl "charisma_room_not_found" /app --include=*.php --include=*.json 2>/dev/null | head -5; echo "-- folder lang --"; ls -d /app/Modules/VoiceRooms/Lang* /app/lang/en 2>/dev/null; echo "-- isi lang modul --"; find /app/Modules/VoiceRooms -name "*.php" -path "*ang*" 2>/dev/null | head -5'
-docker exec -w "$D" -e FEATURE_LOCAL_SIGNING_KEY=/var/local/keys/local-signing.key "$PHPCT" php artisan feature:catalogue voice_rooms --sign-local --no-interaction < /dev/null 2>&1 | grep -A2 "charisma_levels" | head -6
+docker exec -w "$D" "$PHPCT" sh -lc 'echo "-- proses artisan menggantung --"; ps -eo pid,etime,args | grep -E "artisan|php" | grep -v grep | head -12'
+docker exec -w "$D" "$PHPCT" php artisan tinker --execute='
+try {
+  $rows = \DB::select("SELECT id,user,command,time,state FROM information_schema.processlist WHERE command <> \"Sleep\" ORDER BY time DESC LIMIT 8");
+  foreach ($rows as $r) { echo "pid {$r->id} user {$r->user} time {$r->time} state {$r->state} :: " . substr((string) $r->command,0,80) . "\n"; }
+} catch (\Throwable $e) { echo "gagal processlist: " . $e->getMessage() . "\n"; }
+' 2>&1 | tail -10
+docker exec -w "$D" "$PHPCT" sh -lc 'pkill -f "artisan migrate" 2>/dev/null; pkill -f "artisan feature:catalogue" 2>/dev/null; echo proses-lama-dibersihkan'
+docker exec -w "$D" -e FEATURE_LOCAL_SIGNING_KEY=/var/local/keys/local-signing.key "$PHPCT" php artisan feature:catalogue voice_rooms --sign-local --no-interaction < /dev/null 2>&1 | tail -4
+docker exec -w "$D" "$PHPCT" php artisan module:enable VoiceRooms --no-interaction < /dev/null 2>&1 | tail -1
+docker exec -w "$D" "$PHPCT" php artisan module:enable Emoji --no-interaction < /dev/null 2>&1 | tail -1
+docker exec -w "$D" "$PHPCT" php artisan module:enable Music --no-interaction < /dev/null 2>&1 | tail -1
+docker exec -w "$D" "$PHPCT" php artisan optimize:clear --no-interaction < /dev/null >/dev/null 2>&1 || true
+docker exec -w "$D" "$PHPCT" php artisan feature:cache --no-interaction < /dev/null >/dev/null 2>&1 || true
+docker exec -w "$D" "$PHPCT" php artisan octane:reload < /dev/null >/dev/null 2>&1 || true
+docker exec -w "$D" "$PHPCT" php artisan module:list 2>/dev/null | grep -iE "VoiceRooms|LuckyCashback|SpecialId|Emoji|Music" | head -6
+docker exec -w "$D" "$PHPCT" sh -lc 'curl -s -m 10 -o /dev/null -w "rooms-dalam %{http_code}\n" http://127.0.0.1:8000/api/rooms'
 echo "DIAG_PULIH_ROOM_SELESAI"
