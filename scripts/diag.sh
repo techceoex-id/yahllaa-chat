@@ -126,4 +126,12 @@ $t = collect(\DB::select("SHOW TABLES"))->map(fn($r) => array_values((array) $r)
 foreach ($t as $n) { echo "TABEL " . $n . " kolom=" . implode(",", \Schema::getColumnListing($n)) . "\n"; }
 ' 2>&1 | tail -6
 echo "DIAG_LC2_SELESAI"
+docker exec -w "$D" "$PHPCT" sh -lc 'sed -n 120,215p Modules/LuckyCashback/Services/LuckyCashbackRoundService.php | cut -c1-180'
+docker exec -w "$D" "$PHPCT" php artisan tinker --execute='
+$all = app(\Modules\LuckyCashback\Support\LuckyCashbackSettings::class)->all();
+echo json_encode($all, JSON_UNESCAPED_SLASHES) . "\n";
+$rows = \DB::table("f_lucky_cashback__rounds")->orderByDesc("id")->limit(8)->get(["id","number","cost","multiplier","win","base_win","created_at"]);
+foreach ($rows as $r) { echo json_encode($r, JSON_UNESCAPED_SLASHES) . "\n"; }
+' 2>&1 | tail -12
+echo "DIAG_LC3_SELESAI"
 echo "DIAG_KHASBCK_SELESAI"
