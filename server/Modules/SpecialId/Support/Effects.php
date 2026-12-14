@@ -16,6 +16,7 @@ final class Effects
         'neon' => 'Neon',
         'sparkle' => 'Sparkle',
         'wave' => 'Wave',
+        'shine' => 'Kilau (mengkilap)',
     ];
 
     /** @return array<string,string> */

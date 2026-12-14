@@ -87,6 +87,10 @@ final class SpecialIds
             'value' => (string) $ware->value,
             'colors' => $colors,
             'effect' => Effects::valid((string) $ware->effect),
+            'shine' => [
+                'color' => (string) ($ware->shine_color ?: '#FFFFFF'),
+                'seconds' => max(1, (int) ($ware->shine_speed ?? 3)),
+            ],
             'capsule' => [
                 'colors' => array_values(array_filter([$ware->capsule_color, $ware->capsule_color2], fn ($c) => is_string($c) && trim($c) !== '')),
                 'radius' => (int) ($ware->capsule_radius ?? 20),

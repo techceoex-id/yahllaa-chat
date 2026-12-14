@@ -99,6 +99,10 @@ class WareController extends MainController
         $form->color('capsule_color2', 'Warna kapsul 2 (opsional, gradasi)');
         $form->number('capsule_radius', 'Radius kapsul')->default(20)->min(0)->max(40)
             ->help('Kelengkungan sudut kapsul. 0 = kotak, 20 = bulat, 40 = bulat penuh.');
+        $form->color('shine_color', 'Warna kilau')->default('#FFFFFF')
+            ->help('Warna garis cahaya yang lewat di atas angka. Dipakai kalau efek = Kilau (mengkilap).');
+        $form->number('shine_speed', 'Kecepatan kilau (detik per putaran)')->default(3)->min(1)->max(10)
+            ->help('Makin kecil makin cepat.');
         $form->select('effect', 'Efek')->options(Effects::options())->default('static');
         $form->select('plate_level', 'Piringan (level)')->options(
             SpecialIdPlate::query()->orderBy('level')->pluck('level', 'level')->map(fn ($l) => 'Level ' . $l)
