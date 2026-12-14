@@ -187,13 +187,6 @@ echo "DIAG_LUCKY_SELESAI"
 echo "DIAG_KHASBCK_SELESAI"
 
 echo "=== PULIH ROOM ==="
-docker exec -w "$D" "$PHPCT" sh -lc 'ls -d /app/Modules/VoiceRooms* 2>/dev/null; echo "--- lang lama ---"; ls /app/Modules/VoiceRooms.old/Lang 2>/dev/null; ls /app/Modules/VoiceRooms/Lang 2>/dev/null; echo "--- jumlah file en ---"; ls /app/Modules/VoiceRooms.old/Lang/en 2>/dev/null | head -5'
-docker exec -w "$D" "$PHPCT" sh -lc 'if [ -d /app/Modules/VoiceRooms.old/Lang ] && [ ! -d /app/Modules/VoiceRooms/Lang ]; then cp -a /app/Modules/VoiceRooms.old/Lang /app/Modules/VoiceRooms/Lang; echo "lang-dipulihkan"; fi'
-docker exec -w "$D" -e FEATURE_LOCAL_SIGNING_KEY=/var/local/keys/local-signing.key "$PHPCT" php artisan feature:catalogue voice_rooms --sign-local --no-interaction < /dev/null 2>&1 | tail -4
-docker exec -w "$D" "$PHPCT" php artisan module:enable VoiceRooms --no-interaction < /dev/null 2>&1 | tail -1
-docker exec -w "$D" "$PHPCT" php artisan optimize:clear --no-interaction < /dev/null >/dev/null 2>&1 || true
-docker exec -w "$D" "$PHPCT" php artisan feature:cache --no-interaction < /dev/null >/dev/null 2>&1 || true
-docker exec -w "$D" "$PHPCT" php artisan octane:reload < /dev/null >/dev/null 2>&1 || true
-docker exec -w "$D" "$PHPCT" php artisan module:list 2>/dev/null | grep -iE "VoiceRooms|LuckyCashback|SpecialId|Emoji|Music" | head -6
-docker exec -w "$D" "$PHPCT" sh -lc 'curl -s -m 10 -o /dev/null -w "rooms-dalam %{http_code}\n" http://127.0.0.1:8000/api/rooms'
+docker exec -w "$D" "$PHPCT" sh -lc 'echo "-- dimana kunci terjemahan --"; grep -rl "charisma_room_not_found" /app --include=*.php --include=*.json 2>/dev/null | head -5; echo "-- folder lang --"; ls -d /app/Modules/VoiceRooms/Lang* /app/lang/en 2>/dev/null; echo "-- isi lang modul --"; find /app/Modules/VoiceRooms -name "*.php" -path "*ang*" 2>/dev/null | head -5'
+docker exec -w "$D" -e FEATURE_LOCAL_SIGNING_KEY=/var/local/keys/local-signing.key "$PHPCT" php artisan feature:catalogue voice_rooms --sign-local --no-interaction < /dev/null 2>&1 | grep -A2 "charisma_levels" | head -6
 echo "DIAG_PULIH_ROOM_SELESAI"
