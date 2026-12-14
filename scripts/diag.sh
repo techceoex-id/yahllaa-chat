@@ -187,10 +187,10 @@ echo "DIAG_LUCKY_SELESAI"
 echo "DIAG_KHASBCK_SELESAI"
 
 echo "=== PULIH ROOM ==="
-docker exec -w "$D" "$PHPCT" sh -lc 'grep -rln "contract_translations" /app 2>/dev/null | head -5'
 docker exec -w "$D" "$PHPCT" php artisan tinker --execute='
-foreach (["translations","language_lines","translation_keys"] as $t) {
-  if (\Illuminate\Support\Facades\Schema::hasTable($t)) { echo "tabel $t: " . implode(",", \Illuminate\Support\Facades\Schema::getColumnListing($t)) . "\n"; }
-}
-' 2>&1 | tail -5
+echo "tabel mirip translation: " . implode(",", array_filter(array_map(fn($r) => $r->Tables_in_db ?? null, []))) . "\n";
+$rows = \DB::table("translation_keys")->where("feature_slug","voice_rooms")->where("key_text","like","api.charisma%")->get(["id","namespace","group_name","key_text","status","source_text","in_bundle"]);
+foreach ($rows as $r) { echo "id {$r->id} | {$r->namespace} {$r->group_name}.{$r->key_text} | status={$r->status} | source=" . substr((string) $r->source_text,0,40) . " | bundle={$r->in_bundle}\n"; }
+echo "jumlah=" . $rows->count() . "\n";
+' 2>&1 | tail -12
 echo "DIAG_PULIH_ROOM_SELESAI"
