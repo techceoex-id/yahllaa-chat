@@ -187,5 +187,13 @@ echo "DIAG_LUCKY_SELESAI"
 echo "DIAG_KHASBCK_SELESAI"
 
 echo "=== PULIH ROOM ==="
-docker exec -w "$D" "$PHPCT" sh -lc 'f=$(grep -rl "has no English text" /app/vendor --include=*.php 2>/dev/null | head -1); echo "FILE=$f"; [ -n "$f" ] && grep -n "English\|translations\|lang" "$f" | head -25'
+docker exec -w "$D" "$PHPCT" sh -lc 'grep -rln "contract_translations" /app --include=*.php 2>/dev/null | head -5'
+docker exec -w "$D" "$PHPCT" php artisan tinker --execute='
+try {
+  $t = \Illuminate\Support\Facades\Schema::hasTable("translations");
+  echo "tabel translations: " . ($t ? "ada" : "tidak") . "\n";
+  if ($t) { $cols = \Illuminate\Support\Facades\Schema::getColumnListing("translations"); echo "kolom: " . implode(",", $cols) . "\n";
+    $rows = \DB::table("translations")->limit(3)->get(); foreach ($rows as $r) { echo json_encode($r) . "\n"; } }
+} catch (\Throwable $e) { echo "err " . $e->getMessage() . "\n"; }
+' 2>&1 | tail -8
 echo "DIAG_PULIH_ROOM_SELESAI"
