@@ -67,4 +67,16 @@ docker exec "$PHPCT" php artisan module:list 2>/dev/null | grep -iE "lucky|voice
 docker exec -w "$D" "$PHPCT" php artisan tinker --execute='
 foreach (\DB::table("f_lucky_cashback__rounds")->orderByDesc("id")->limit(4)->get() as $r) { echo "round " . $r->id . " " . $r->created_at . " win=" . $r->win . " mult=" . ($r->multiplier ?? "-") . "\n"; }
 ' 2>&1 | tail -5
+docker exec -w "$D" "$PHPCT" php artisan tinker --execute='
+$t = collect(\DB::select("SHOW TABLES"))->map(fn($r) => array_values((array) $r)[0])->filter(fn($n) => str_contains($n, "game"));
+foreach ($t as $n) {
+  echo "TABEL " . $n . " baris=" . \DB::table($n)->count() . "\n";
+  $cols = \Schema::getColumnListing($n);
+  echo " kolom: " . implode(",", $cols) . "\n";
+  $q = \DB::table($n);
+  $sel = array_values(array_intersect($cols, ["id","name","title","slug","url","link","status","enabled","kind","type"]));
+  if ($sel) { foreach ($q->limit(25)->get($sel) as $r) { echo "  " . json_encode($r, JSON_UNESCAPED_SLASHES) . "\n"; } }
+}
+' 2>&1 | tail -40
+echo "DIAG_GAME_SELESAI"
 echo "DIAG_KHASBCK_SELESAI"
