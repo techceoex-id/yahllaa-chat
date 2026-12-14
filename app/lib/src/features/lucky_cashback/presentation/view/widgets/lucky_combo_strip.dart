@@ -132,6 +132,7 @@ class LuckyComboStrip extends StatelessWidget {
                 builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
                 child: LuckyOutlinedText('x${o.combo.count}', size: 24, edgeWidth: 3, italic: true),
               ),
+              if (o.totalWin > 0) ...[
               const SizedBox(width: 8),
               Stack(
                 clipBehavior: Clip.none,
@@ -156,6 +157,7 @@ class LuckyComboStrip extends StatelessWidget {
                   const Positioned(right: -6, bottom: -9, child: LuckyProTag(scale: 0.9)),
                 ],
               ),
+              ],
             ],
           ),
         ],

@@ -235,10 +235,9 @@ class LuckyCashbackController {
     if (_seen.length > 300) _seen.removeRange(0, 100);
     if (_effectsMuted) return;
 
-    if (outcome.totalWin > 0) {
-      strip.value = outcome;
-      _putStrip(outcome);
-    }
+    // the strip shows on every send of a combo, won or not: the sender sees their combo count and gift all the time
+    strip.value = outcome;
+    _putStrip(outcome);
     if (outcome.hitMultiplier) {
       if (_balls.add(outcome)) ball.value = outcome;
       if (outcome.showsBanner) {
