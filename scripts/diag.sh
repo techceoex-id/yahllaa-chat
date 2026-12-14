@@ -143,4 +143,8 @@ echo "DIAG_STORETYPE_SELESAI"
 docker exec -w "$D" "$PHPCT" sh -lc 'wc -l Modules/Mall/Services/StoreTypes.php; sed -n 1,170p Modules/Mall/Services/StoreTypes.php | cut -c1-190'
 docker exec -w "$D" "$PHPCT" sh -lc 'echo "=== provider ==="; grep -n "StoreTypes\|extend\|register(" Modules/Mall/Providers/MallServiceProvider.php | head -15 | cut -c1-170'
 echo "DIAG_STORETYPE2_SELESAI"
+docker exec -w "$D" "$PHPCT" sh -lc 'cat Modules/SpecialId/Providers/SpecialIdServiceProvider.php | cut -c1-200; echo "=== feature.json ==="; cat Modules/SpecialId/feature.json'
+docker exec -w "$D" "$PHPCT" sh -lc 'echo "=== contoh modul lain yang offer() ==="; grep -rn "StoreTypes::offer" Modules app --include=*.php | cut -c1-230 | head -8'
+docker exec -w "$D" "$PHPCT" sh -lc 'echo "=== enum WareType ==="; grep -n "case \|= [0-9]" Modules/Mall/Enums/WareType.php | head -40'
+echo "DIAG_STORETYPE3_SELESAI"
 echo "DIAG_KHASBCK_SELESAI"
