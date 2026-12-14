@@ -28,6 +28,13 @@ if [ -f /tmp/gamesutd.tgz ]; then
   docker exec "$C" php artisan tinker --execute="echo \"games_utd=\".json_encode(\\App\\Services\\AppFeatureService::isEnable(\"games_utd\"));" 2>&1 | tail -2 || true
 fi
 
+
+# VipCenter sempat tertinggal mati di storage/app/modules_statuses.json (modul sendiri, bukan nama katalog). Dinyalakan lagi.
+docker exec "$C" php artisan module:enable VipCenter >/dev/null 2>&1 || true
+docker exec "$C" php artisan feature:cache >/dev/null 2>&1 || true
+docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
+docker exec "$C" php artisan module:list 2>/dev/null | grep -iE "VipCenter" | head -2
+
 # Modul ID Khusus (modul sendiri, tanpa tanda tangan katalog): dipasang utuh dari repo lalu diaktifkan.
 if [ -f /tmp/specialid.tgz ]; then
   docker cp /tmp/specialid.tgz "$C:/tmp/specialid.tgz" || echo "PERINGATAN: arsip SpecialId tidak tersalin"
