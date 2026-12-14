@@ -182,4 +182,6 @@ try { $r = \DB::table("app_features")->where("slug","id_khusus")->first(); echo 
 echo "nama=" . __("id_khusus::feature.name") . " | " . __("id_khusus::feature.description") . "\n";
 ' 2>&1 | tail -8
 echo "DIAG_IDKHUSUS_SELESAI"
+docker exec -w "$D" "$PHPCT" sh -lc 'echo "=== route ==="; grep -n "lucky-cashback" /app/Modules/LuckyCashback/Routes/api.php | head -6; echo "=== payload keys ==="; grep -rn "round_id\|base_win\|banner" /app/Modules/LuckyCashback --include=*.php | head -12; echo "=== versi modul ==="; grep -o "\"version\": *\"[^\"]*\"" /app/Modules/LuckyCashback/feature.json | head -1'
+echo "DIAG_LUCKY_SELESAI"
 echo "DIAG_KHASBCK_SELESAI"
