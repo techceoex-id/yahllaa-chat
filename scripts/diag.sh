@@ -164,4 +164,6 @@ docker exec -w "$D" "$PHPCT" sh -lc 'echo "versi terpasang: $(grep -o "\"version
 echo "DIAG_GAMES2_SELESAI"
 docker exec -w "$D" "$PHPCT" sh -lc 'php artisan list 2>/dev/null | grep -E "^  feature:|^  games" | head -20; echo "--- upgrade tasks paket baru ---"; ls /tmp/gu/server/Database/UpgradeTasks 2>/dev/null | head'
 echo "DIAG_CMD_SELESAI"
+docker exec -w "$D" "$PHPCT" sh -lc 'php artisan feature:catalogue vipcenter 2>&1 | tail -8; echo "--- status file ---"; grep -o "\"VipCenter\": *[a-z]*" storage/app/modules_statuses.json 2>/dev/null | head -2; echo "--- rute game ---"; php artisan route:list 2>/dev/null | grep -icE "games|game"'
+echo "DIAG_VIPC_SELESAI"
 echo "DIAG_KHASBCK_SELESAI"
