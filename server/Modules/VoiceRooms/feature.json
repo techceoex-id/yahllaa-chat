@@ -436,8 +436,7 @@
         "f_voice_rooms__menu_backup",
         "f_voice_rooms__role_menu_backup",
         "f_voice_rooms__room_amounts_backup_20261116",
-        "f_voice_rooms__private_message_price_backup_20261116",
-        "charisma_levels"
+        "f_voice_rooms__private_message_price_backup_20261116"
       ],
       "grandfathered": [
         "rooms",
@@ -467,7 +466,8 @@
         "user_payment_withdraw_fields",
         "super_package_rewards",
         "package_rewards",
-        "game_sessions"
+        "game_sessions",
+        "charisma_levels"
       ],
       "legacy_migrations": [
         "2026_10_29_200000_voice_rooms_converge_users_columns_and_indexes",
