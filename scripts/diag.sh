@@ -79,4 +79,16 @@ foreach ($t as $n) {
 }
 ' 2>&1 | tail -40
 echo "DIAG_GAME_SELESAI"
+docker exec -w "$D" "$PHPCT" php artisan route:list --path=game 2>/dev/null | sed -n 1,40p | cut -c1-170
+docker exec -w "$D" "$PHPCT" sh -lc 'grep -rIl -i "bikini" app Modules routes config resources database public 2>/dev/null | head -12'
+docker exec -w "$D" "$PHPCT" php artisan tinker --execute='
+foreach (["bikini","greedy","crazyfruit"] as $g) {
+  foreach (["/games/$g","/game/$g","/mini-games/$g","/api/games/$g","/api/mini-game/$g","/minigame/$g"] as $path) {
+    $c = @file_get_contents("http://127.0.0.1:8000".$path, false, stream_context_create(["http"=>["ignore_errors"=>true,"timeout"=>5]]));
+    $code = isset($http_response_header[0]) ? $http_response_header[0] : "-";
+    echo str_pad($path, 28) . $code . "\n";
+  }
+}
+' 2>&1 | tail -20
+echo "DIAG_GAME2_SELESAI"
 echo "DIAG_KHASBCK_SELESAI"
