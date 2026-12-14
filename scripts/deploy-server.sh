@@ -14,8 +14,10 @@ if [ -f /tmp/specialid.tgz ]; then
   docker cp /tmp/specialid.tgz "$C:/tmp/specialid.tgz" || echo "PERINGATAN: arsip SpecialId tidak tersalin"
   docker exec "$C" sh -c 'mkdir -p /tmp/specialid-x && tar xzf /tmp/specialid.tgz -C /tmp/specialid-x && mkdir -p /app/Modules/SpecialId && cp -a /tmp/specialid-x/SpecialId/. /app/Modules/SpecialId/ && echo modul-specialid-disalin' || echo "PERINGATAN: salin SpecialId gagal"
   docker exec "$C" php artisan module:enable SpecialId 2>&1 | tail -2 || echo "PERINGATAN: module:enable SpecialId gagal"
-  docker exec "$C" php artisan migrate --force 2>&1 | tail -6 || echo "PERINGATAN: migrate SpecialId gagal"
   docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
+  docker exec "$C" php artisan migrate --force 2>&1 | tail -8 || echo "PERINGATAN: migrate SpecialId gagal"
+  docker exec "$C" php artisan db:table special_id_wares >/dev/null 2>&1 && echo "tabel-special-id-ada" || echo "tabel-special-id-TIDAK-ada"
+  docker exec "$C" php artisan tinker --execute="echo \"plates=\".\DB::table(\"special_id_plates\")->count().\" menu=\".\DB::table(\"admin_menu\")->where(\"uri\",\"like\",\"special-id%\")->count().\" perm=\".\DB::table(\"admin_permissions\")->where(\"slug\",\"like\",\"%special-id%\")->count();" 2>&1 | tail -2 || echo "tinker gagal"
   docker exec "$C" php artisan module:list 2>/dev/null | grep -i "SpecialId" | head -2
   docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
   docker exec "$C" sh -c 'curl -s -o /dev/null -w "special-ids-api %{http_code}\n" http://127.0.0.1:8000/api/v2/special-ids' || true
