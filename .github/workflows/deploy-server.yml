@@ -43,6 +43,9 @@ jobs:
           scp -q -i ~/.ssh/unduh -P "$port" server/app/Console/Commands/ImportLevelImages.php "$user@$UNDUH_HOST:/tmp/ImportLevelImages.php"
           scp -q -i ~/.ssh/unduh -P "$port" server/app/Console/Commands/VipKickDiag.php "$user@$UNDUH_HOST:/tmp/VipKickDiag.php"
           scp -q -i ~/.ssh/unduh -P "$port" server/app/Console/Commands/GatewayDiag.php "$user@$UNDUH_HOST:/tmp/GatewayDiag.php"
+          scp -q -i ~/.ssh/unduh -P "$port" server/app/Http/Middleware/GuardKickProtection.php "$user@$UNDUH_HOST:/tmp/GuardKickProtection.php"
+          scp -q -i ~/.ssh/unduh -P "$port" server/app/Http/Kernel.php "$user@$UNDUH_HOST:/tmp/Kernel.php"
+          scp -q -i ~/.ssh/unduh -P "$port" server/Modules/VoiceRooms/Domain/Services/MicService.php "$user@$UNDUH_HOST:/tmp/MicServiceOriginal.php"
           scp -q -i ~/.ssh/unduh -P "$port" server/Modules/VoiceRooms/Domain/Services/MicService.php "$user@$UNDUH_HOST:/tmp/MicService.php"
           scp -q -i ~/.ssh/unduh -P "$port" server/database/migrations/2026_12_13_130000_set_users_level_one.php "$user@$UNDUH_HOST:/tmp/set_level_one.php"
           tar czf /tmp/level-images.tgz -C server/level-import .

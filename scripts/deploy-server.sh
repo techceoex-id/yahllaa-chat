@@ -9,6 +9,31 @@ fail() { echo "GAGAL: $1"; exit "$2"; }
 
 docker inspect "$C" >/dev/null 2>&1 || fail "container $C tidak ada" 10
 
+# Kick protection di jalur mic: middleware app (di luar modul bertanda tangan) + Kernel.php yang mendaftarkannya.
+# MicService.php milik modul dikembalikan ke versi asli supaya tanda tangan VoiceRooms cocok lagi.
+for f in GuardKickProtection.php Kernel.php; do
+  if [ -f "/tmp/$f" ]; then
+    docker cp "/tmp/$f" "$C:/tmp/$f" || echo "PERINGATAN: $f tidak tersalin"
+    if docker exec "$C" php -l "/tmp/$f" >/dev/null 2>&1; then
+      case "$f" in
+        GuardKickProtection.php) docker exec "$C" cp "/tmp/$f" /app/app/Http/Middleware/GuardKickProtection.php ;;
+        Kernel.php) docker exec "$C" cp "/tmp/$f" /app/app/Http/Kernel.php ;;
+      esac
+      echo "$f terpasang"
+    else
+      docker exec "$C" php -l "/tmp/$f" 2>&1 | tail -3
+      echo "PERINGATAN: sintaks $f salah, tidak dipasang"
+    fi
+  fi
+done
+if [ -f /tmp/MicServiceOriginal.php ]; then
+  docker cp /tmp/MicServiceOriginal.php "$C:/app/Modules/VoiceRooms/Domain/Services/MicService.php" || echo "PERINGATAN: MicService asli tidak tersalin"
+  echo "MicService dikembalikan ke versi asli"
+fi
+docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
+docker exec "$C" php artisan module:list 2>/dev/null | grep -iE "VoiceRooms" | head -2
+docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
+
 # Diagnostik gateway pembayaran (read-only)
 if [ -f /tmp/GatewayDiag.php ]; then
   docker cp /tmp/GatewayDiag.php "$C:/app/app/Console/Commands/GatewayDiag.php" || echo "PERINGATAN: GatewayDiag tidak tersalin"

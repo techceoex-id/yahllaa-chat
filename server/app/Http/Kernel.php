@@ -69,6 +69,8 @@ class Kernel extends HttpKernel
 
         'api' => [
             \Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class,
+            // Kick protection on the mic endpoints (the room kick asks it itself). Outside the signed modules on purpose.
+            \App\Http\Middleware\GuardKickProtection::class,
             'throttle:api',
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
             \App\Http\Middleware\LogApiRequestResponse::class,
