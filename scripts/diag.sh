@@ -168,4 +168,6 @@ docker exec -w "$D" "$PHPCT" sh -lc 'php artisan feature:catalogue vipcenter 2>&
 echo "DIAG_VIPC_SELESAI"
 docker exec -w "$D" "$PHPCT" sh -lc 'echo "mall: $(grep -o "\"version\": *\"[^\"]*\"" /app/Modules/Mall/feature.json | head -1)"; php artisan module:list 2>/dev/null | grep -cE "\[Enabled\]"; php artisan module:list 2>/dev/null | grep -E "\[Disabled\]" | head -5; echo "--- appgo:sync ---"; php artisan appgo:sync 2>&1 | tail -6'
 echo "DIAG_CEK_SELESAI"
+docker exec -w "$D" "$PHPCT" sh -lc 'php artisan appgo:sync 2>&1 | grep -B6 -A10 -i "panel rows\|integrity" | head -40'
+echo "DIAG_SYNC2_SELESAI"
 echo "DIAG_KHASBCK_SELESAI"
