@@ -99,4 +99,7 @@ docker exec -w "$D" "$PHPCT" sh -lc 'echo "=== minigame_wallet.php ==="; cat rou
 docker exec -w "$D" "$PHPCT" sh -lc 'echo "=== method wallet ==="; grep -n "function " app/Http/Controllers/MiniGameWalletController.php | cut -c1-160'
 docker exec -w "$D" "$PHPCT" sh -lc 'echo "=== endpoint dipanggil game bikini ==="; grep -o "BIKINI_CONFIG\.api[^;,)]\{0,40\}\|api+[\"\`'"'"'][^\"\`'"'"']\{1,40\}" public/mini-game/bikini/game.js | sort -u | head -20; grep -o "[\"\`'"'"']/\(me\|init\|spin\|bet\|state\|wallet\|settle\)[^\"\`'"'"']\{0,20\}" public/mini-game/bikini/game.js | sort -u | head'
 echo "DIAG_GAME4_SELESAI"
+docker exec -w "$D" "$PHPCT" sh -lc 'sed -n 40,135p app/Http/Controllers/MiniGameWalletController.php | cut -c1-190'
+docker exec -w "$D" "$PHPCT" sh -lc 'echo "=== pemanggilan fetch di game.js ==="; grep -o "fetch([^)]\{0,120\})" public/mini-game/bikini/game.js | head -8; grep -o ".\{60\}/spin.\{60\}" public/mini-game/bikini/game.js | head -3; grep -o ".\{60\}/balance.\{60\}" public/mini-game/bikini/game.js | head -3; grep -o ".\{50\}BIKINI_CONFIG.\{80\}" public/mini-game/bikini/game.js | head -3'
+echo "DIAG_GAME5_SELESAI"
 echo "DIAG_KHASBCK_SELESAI"
