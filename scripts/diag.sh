@@ -162,4 +162,6 @@ docker exec -w "$D" "$PHPCT" sh -lc 'php artisan module:list 2>/dev/null | grep 
 echo "DIAG_GAMES_SELESAI"
 docker exec -w "$D" "$PHPCT" sh -lc 'echo "versi terpasang: $(grep -o "\"version\": *\"[^\"]*\"" /app/Modules/GamesUtd/feature.json | head -1)"; echo "file: $(ls /app/Modules/GamesUtd | tr "\n" " ")"; echo "--- rute game api ---"; php artisan route:list 2>/dev/null | grep -icE "games"; echo "--- tabel ---"; php artisan tinker --execute="echo implode(\",\", array_slice(collect(\\DB::select(\"SHOW TABLES\"))->map(fn(\$r)=>array_values((array)\$r)[0])->filter(fn(\$n)=>str_contains(\$n,\"game\"))->values()->all(),0,12));" 2>&1 | tail -2'
 echo "DIAG_GAMES2_SELESAI"
+docker exec -w "$D" "$PHPCT" sh -lc 'php artisan list 2>/dev/null | grep -E "^  feature:|^  games" | head -20; echo "--- upgrade tasks paket baru ---"; ls /tmp/gu/server/Database/UpgradeTasks 2>/dev/null | head'
+echo "DIAG_CMD_SELESAI"
 echo "DIAG_KHASBCK_SELESAI"
