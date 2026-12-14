@@ -46,6 +46,9 @@ jobs:
           scp -q -i ~/.ssh/unduh -P "$port" server/app/Http/Middleware/GuardKickProtection.php "$user@$UNDUH_HOST:/tmp/GuardKickProtection.php"
           scp -q -i ~/.ssh/unduh -P "$port" server/app/Http/Kernel.php "$user@$UNDUH_HOST:/tmp/Kernel.php"
           scp -q -i ~/.ssh/unduh -P "$port" server/Modules/VoiceRooms/Domain/Services/MicService.php "$user@$UNDUH_HOST:/tmp/MicServiceOriginal.php"
+          # Seluruh modul VoiceRooms dari repo (isi bertanda tangan) untuk memulihkan modul yang ditolak.
+          tar czf /tmp/voicerooms.tgz -C server/Modules VoiceRooms
+          scp -q -i ~/.ssh/unduh -P "$port" /tmp/voicerooms.tgz "$user@$UNDUH_HOST:/tmp/voicerooms.tgz"
           scp -q -i ~/.ssh/unduh -P "$port" server/Modules/VoiceRooms/Domain/Services/MicService.php "$user@$UNDUH_HOST:/tmp/MicService.php"
           scp -q -i ~/.ssh/unduh -P "$port" server/database/migrations/2026_12_13_130000_set_users_level_one.php "$user@$UNDUH_HOST:/tmp/set_level_one.php"
           tar czf /tmp/level-images.tgz -C server/level-import .

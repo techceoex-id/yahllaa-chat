@@ -9,6 +9,17 @@ fail() { echo "GAGAL: $1"; exit "$2"; }
 
 docker inspect "$C" >/dev/null 2>&1 || fail "container $C tidak ada" 10
 
+# VoiceRooms ditolak karena isi modul tidak cocok dengan tanda tangannya. Isi modul dikembalikan utuh dari repo
+# (yang bertanda tangan), lalu registri fitur dibangun ulang.
+if [ -f /tmp/voicerooms.tgz ]; then
+  docker cp /tmp/voicerooms.tgz "$C:/tmp/voicerooms.tgz" || echo "PERINGATAN: arsip VoiceRooms tidak tersalin"
+  docker exec "$C" sh -c 'mkdir -p /tmp/voicerooms-restore && tar xzf /tmp/voicerooms.tgz -C /tmp/voicerooms-restore && cp -a /tmp/voicerooms-restore/VoiceRooms/. /app/Modules/VoiceRooms/ && echo isi-modul-dipulihkan' || echo "PERINGATAN: pulihkan VoiceRooms gagal"
+  docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
+  docker exec "$C" php artisan feature:cache >/dev/null 2>&1 || true
+  docker exec "$C" php artisan module:list 2>/dev/null | grep -iE "VoiceRooms" | head -2
+  docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
+fi
+
 # Sisa patch lama di /tmp bisa menyalin ulang MicService yang bukan versi asli: berkas itu dibuang, lalu versi asli dipasang.
 rm -f /tmp/MicService.php || true
 if [ -f /tmp/MicServiceOriginal.php ]; then
