@@ -170,4 +170,6 @@ docker exec -w "$D" "$PHPCT" sh -lc 'echo "mall: $(grep -o "\"version\": *\"[^\"
 echo "DIAG_CEK_SELESAI"
 docker exec -w "$D" "$PHPCT" sh -lc 'php artisan appgo:sync 2>&1 | grep -B6 -A10 -i "panel rows\|integrity" | head -40'
 echo "DIAG_SYNC2_SELESAI"
+docker exec -w "$D" "$PHPCT" sh -lc 'echo "--- feature:cache ---"; php artisan feature:cache 2>&1 | tail -6; echo "--- registry mall ---"; grep -o "\"mall\"[^}]*" bootstrap/cache/features.php 2>/dev/null | head -2; grep -o "2\.1\.1[0-9][0-9]" bootstrap/cache/features.php 2>/dev/null | sort -u | head -5; echo "--- db app_features mall ---"; php artisan tinker --execute="echo json_encode(\\DB::table(\"app_features\")->where(\"slug\",\"mall\")->get([\"slug\",\"version\",\"status\"]));" 2>&1 | tail -2'
+echo "DIAG_REG_SELESAI"
 echo "DIAG_KHASBCK_SELESAI"
