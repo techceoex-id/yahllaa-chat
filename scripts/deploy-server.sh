@@ -9,6 +9,12 @@ fail() { echo "GAGAL: $1"; exit "$2"; }
 
 docker inspect "$C" >/dev/null 2>&1 || fail "container $C tidak ada" 10
 
+# Diagnostik gateway pembayaran (read-only)
+if [ -f /tmp/GatewayDiag.php ]; then
+  docker cp /tmp/GatewayDiag.php "$C:/app/app/Console/Commands/GatewayDiag.php" || echo "PERINGATAN: GatewayDiag tidak tersalin"
+  docker exec "$C" php artisan gateway:diag 2>&1 | tail -24 || echo "PERINGATAN: gateway:diag gagal"
+fi
+
 # Kick protection di kick_microphone: file diuji sintaksnya dulu, baru dipasang dan Octane dimuat ulang.
 if [ -f /tmp/MicService.php ]; then
   docker cp /tmp/MicService.php "$C:/tmp/MicService.php" || echo "PERINGATAN: MicService tidak tersalin"
