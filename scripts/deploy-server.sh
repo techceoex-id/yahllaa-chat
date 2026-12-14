@@ -22,6 +22,13 @@ if [ -f /tmp/MicService.php ]; then
   fi
 fi
 
+# VoiceRooms: setelah file modul diedit, tanda tangannya harus diperbarui, kalau tidak modul ditolak dan tab Party kosong.
+docker exec "$C" php artisan feature:catalogue voice_rooms --sign 2>&1 | tail -5 || echo "PERINGATAN: sign voice_rooms gagal"
+docker exec "$C" php artisan appgo:sync 2>&1 | tail -4 || echo "PERINGATAN: appgo:sync gagal"
+docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
+docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
+docker exec "$C" sh -c 'curl -s -o /dev/null -w "rooms-internal %{http_code}\n" http://127.0.0.1:8000/api/rooms' || true
+
 # Diagnostik kick protection (read-only)
 if [ -f /tmp/VipKickDiag.php ]; then
   docker cp /tmp/VipKickDiag.php "$C:/app/app/Console/Commands/VipKickDiag.php" || echo "PERINGATAN: diag tidak tersalin"
