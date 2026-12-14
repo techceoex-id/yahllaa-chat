@@ -31,3 +31,14 @@ $sc = \App\Support\Uploads\UploadScopes::get("levels_badges");
 echo "scope=" . json_encode($sc) . "\n";
 ' 2>&1 | tail -8
 echo "DIAG_SELESAI2"
+
+echo "== khasbck payload & banner =="
+docker exec -w "$D" "$PHPCT" sh -lc 'grep -rn "banner" Modules/LuckyCashback --include=*.php | head -12' 2>&1
+docker exec -w "$D" "$PHPCT" sh -lc 'f=$(grep -rl "function payload" Modules/LuckyCashback --include=*.php | head -1); echo "FILE=$f"; sed -n "/function payload/,/^    }/p" "$f" | head -50' 2>&1
+docker exec -w "$D" "$PHPCT" php artisan tinker --execute='
+echo "tiers=" . json_encode(settings()->get("lucky_cashback_tiers")) . "\n";
+echo "banner_min=" . json_encode(settings()->get("lucky_cashback_banner_min")) . "\n";
+try { $r = \DB::table("f_lucky_cashback__rounds")->orderByDesc("id")->limit(5)->get();
+foreach ($r as $x) { echo "round " . $x->id . " sender=" . $x->sender_id . " win=" . $x->win . " mult=" . ($x->multiplier ?? "-") . "\n"; } } catch (\Throwable $e) { echo "rounds: " . $e->getMessage() . "\n"; }
+' 2>&1 | tail -10
+echo "DIAG_KHASBCK_SELESAI"
