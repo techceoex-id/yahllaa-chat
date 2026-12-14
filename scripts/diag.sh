@@ -113,4 +113,11 @@ docker exec -w "$D" "$PHPCT" sh -lc 'find Modules/SpecialId -type f | sed "s|Mod
 docker exec -w "$D" "$PHPCT" sh -lc 'php artisan route:list 2>/dev/null | grep -i "special-id" | cut -c1-150 | head -20'
 docker exec -w "$D" "$PHPCT" sh -lc 'grep -rn "plate_level\|capsule_radius" Modules/SpecialId --include=*.php | grep -v "Migration" | head -12 | cut -c1-160'
 echo "DIAG_SPECIALID2_SELESAI"
+docker exec -w "$D" "$PHPCT" sh -lc 'sed -n 1,90p Modules/SpecialId/Http/Controllers/Api/V1/SpecialIdController.php | cut -c1-180'
+docker exec -w "$D" "$PHPCT" php artisan tinker --execute='
+$u = \App\Models\User::query()->orderBy("id")->first();
+$t = $u->createToken("diag")->plainTextToken;
+echo "TOKEN=" . $t . "\n";
+' 2>&1 | tail -3 | tee /tmp/tok.txt
+echo "DIAG_SPECIALID3_SELESAI"
 echo "DIAG_KHASBCK_SELESAI"
