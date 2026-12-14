@@ -57,6 +57,7 @@ class WareController extends MainController
 
             return $out ?: '-';
         });
+        $grid->column('capsule_radius', 'Radius');
         $grid->column('status', 'Aktif')->using([0 => 'Tidak', 1 => 'Ya']);
         $grid->column('for_sale', 'Dijual')->using([0 => 'Tidak', 1 => 'Ya']);
         $grid->column('pemilik', 'Pemilik')->display(function () {
@@ -93,6 +94,11 @@ class WareController extends MainController
         $form->color('color4', 'Warna 4 (opsional)');
         $form->html('<div style="color:#888;margin:-8px 0 12px">Isi 1 warna untuk warna tetap, atau 2-4 warna untuk gradasi berjalan.</div>')->plain();
 
+        $form->color('capsule_color', 'Warna kapsul (latar angka)')->default('#6B4BC8')
+            ->help('Latar bulat di belakang angka, seperti kapsul ungu di profil.');
+        $form->color('capsule_color2', 'Warna kapsul 2 (opsional, gradasi)');
+        $form->number('capsule_radius', 'Radius kapsul')->default(20)->min(0)->max(40)
+            ->help('Kelengkungan sudut kapsul. 0 = kotak, 20 = bulat, 40 = bulat penuh.');
         $form->select('effect', 'Efek')->options(Effects::options())->default('static');
         $form->select('plate_level', 'Piringan (level)')->options(
             SpecialIdPlate::query()->orderBy('level')->pluck('level', 'level')->map(fn ($l) => 'Level ' . $l)

@@ -87,6 +87,10 @@ final class SpecialIds
             'value' => (string) $ware->value,
             'colors' => $colors,
             'effect' => Effects::valid((string) $ware->effect),
+            'capsule' => [
+                'colors' => array_values(array_filter([$ware->capsule_color, $ware->capsule_color2], fn ($c) => is_string($c) && trim($c) !== '')),
+                'radius' => (int) ($ware->capsule_radius ?? 20),
+            ],
             'plate' => $plate,
             'expires_at' => $row->expires_at?->toIso8601String(),
             'permanent' => $row->expires_at === null,

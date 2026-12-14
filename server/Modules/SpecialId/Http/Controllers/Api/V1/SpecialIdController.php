@@ -44,6 +44,8 @@ class SpecialIdController extends Controller
                     'vip_level' => (int) $w->vip_level,
                     'colors' => array_values(array_filter([$w->color, $w->color2, $w->color3, $w->color4], fn ($c) => is_string($c) && trim($c) !== '')),
                     'effect' => Effects::valid((string) $w->effect),
+                    'capsule_colors' => array_values(array_filter([$w->capsule_color, $w->capsule_color2], fn ($c) => is_string($c) && trim($c) !== '')),
+                    'capsule_radius' => (int) ($w->capsule_radius ?? 20),
                     'plate_level' => (int) $w->plate_level,
                     'for_sale' => (int) $w->for_sale === 1,
                     'taken' => $owner !== null,
