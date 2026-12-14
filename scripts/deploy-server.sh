@@ -49,6 +49,18 @@ docker exec "$C" php artisan feature:cache >/dev/null 2>&1 || true
 docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
 docker exec "$C" php artisan module:list 2>/dev/null | grep -iE "VipCenter" | head -2
 
+# Modul Games lama dimatikan sekali: GamesUtd 2.3.x sudah memuat katalog games, jadi layar panelnya dobel dan
+# registri fitur menolak membeku. Datanya tidak dihapus.
+docker exec "$C" php artisan module:disable Games >/dev/null 2>&1 || true
+docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
+docker exec "$C" php artisan feature:cache 2>&1 | tail -4 || true
+docker exec "$C" php artisan appgo:sync 2>&1 | tail -6 || true
+docker exec "$C" php artisan module:enable VipCenter >/dev/null 2>&1 || true
+docker exec "$C" php artisan feature:cache >/dev/null 2>&1 || true
+docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
+docker exec "$C" php artisan module:list 2>/dev/null | grep -E "\[Disabled\]" | head -5
+docker exec "$C" php artisan module:list 2>/dev/null | grep -iE "games|vipcenter" | head -4
+
 # Modul ID Khusus (modul sendiri, tanpa tanda tangan katalog): dipasang utuh dari repo lalu diaktifkan.
 if [ -f /tmp/specialid.tgz ]; then
   docker cp /tmp/specialid.tgz "$C:/tmp/specialid.tgz" || echo "PERINGATAN: arsip SpecialId tidak tersalin"
