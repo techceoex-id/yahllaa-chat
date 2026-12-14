@@ -230,3 +230,19 @@ if (class_exists(\App\Http\Controllers\MiniGameWallet2Controller::class)) {
         Route::get('userInfo', [\App\Http\Controllers\MiniGameWallet2Controller::class, 'cfUserInfo']);
     });
 }
+
+// Bikini Wild Rush: the page is served from public/mini-game/bikini and calls <api>/balance and <api>/spin, with the player's token as a
+// bearer or as ?token=. The controller was installed but its two routes were not mounted, so the game answered 404 as soon as it opened.
+// CSRF is off for these two (the token authenticates them, the same as the other wallet games).
+if (class_exists(\App\Http\Controllers\MiniGameWalletController::class)) {
+    $bikiniNoCsrf = [];
+    foreach ([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class, \App\Http\Middleware\VerifyCsrfToken::class] as $m) {
+        if (class_exists($m)) {
+            $bikiniNoCsrf[] = $m;
+        }
+    }
+    Route::withoutMiddleware($bikiniNoCsrf)->prefix('api/mini-game/bikini')->group(function () {
+        Route::match(['get', 'post'], 'balance', [\App\Http\Controllers\MiniGameWalletController::class, 'balance']);
+        Route::match(['get', 'post'], 'spin', [\App\Http\Controllers\MiniGameWalletController::class, 'spin']);
+    });
+}
