@@ -10,9 +10,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * B4 of the "items and bag as its own feature" plan: the user repositories and services no longer write the store's relation names
- * ('packs', 'eligiblePacks', 'followPacks', 'nowRoomOwner.packs'); they ask the payload parts to preload by key. With the store installed the
- * relations load exactly as before; with its keys not registered nothing is asked and nothing breaks.
+ * The user repositories and services do not write the store's relation names; they ask the payload parts to preload
+ * by key. With the store installed the
+ * relations are loaded; with its keys not registered nothing is asked and nothing breaks.
  */
 class BaseNamesNoPackRelationTest extends TestCase
 {
@@ -42,6 +42,8 @@ class BaseNamesNoPackRelationTest extends TestCase
         $this->assertSame('mysql', DB::connection()->getDriverName(), 'needs the MySQL schema');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Profile')]
+    #[\PHPUnit\Framework\Attributes\Group('needs:Levels')]
     public function test_the_base_files_name_no_pack_relation(): void
     {
         $found = [];

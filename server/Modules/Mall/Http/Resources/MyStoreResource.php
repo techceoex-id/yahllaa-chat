@@ -58,7 +58,7 @@ class MyStoreResource extends JsonResource
                 'user_usd' => (string) truncateAndTrim($userSalary) ?? '',
                 'user_usd_new' => (string) (isset($userSalary) ? round($userSalary, 0) : ''),
                 'host_usd' => (string) @$hostSalary ?? '',
-                'pending_dollar' => (string) $pendingEarning ?? '', // legacy-alias: published APKs read this name (phase 4)
+                'pending_dollar' => (string) $pendingEarning ?? '', // legacy-alias: published apps read this name
                 'pending_earning_usd' => (string) $pendingEarning ?? '',
                 'paid' =>  $paid ?? 0,
                 'wallet_balance' =>  $this->salary ?? 0,

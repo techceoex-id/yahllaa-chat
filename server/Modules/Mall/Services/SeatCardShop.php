@@ -19,7 +19,7 @@ use Modules\Mall\Models\Pack;
 
 /**
  * The couple-slots card (a ware of type 100) as the couples feature sees it, through the SeatCards port: what the user holds, what is on offer
- * and the sale. The sale moved here whole from the couples feature (its ExtendCardService), with the same checks in the same order.
+ * and the sale.
  */
 final class SeatCardShop implements SeatCards
 {
@@ -58,7 +58,7 @@ final class SeatCardShop implements SeatCards
     {
         // on sale as a card, like held() reads it: a stopped product, or one only given as a prize, is not sold
         $ware = Ware::query()->where('enable', 1)->whereIn('get_type', [4, 6, SeatsCard::TYPE])->find($productId);
-        // this sells the couple-slots card and nothing else: any other product used to be bought here for a fixed 30 days instead of its own duration (#420)
+        // This sells the couple-slots card and nothing else.
         if (! $ware || ! SeatsCard::is($ware)) {
             return ['result' => self::NO_SUCH_PRODUCT];
         }
@@ -86,7 +86,7 @@ final class SeatCardShop implements SeatCards
             return ['result' => self::NOT_ENOUGH_COINS, 'required' => $price, 'available' => $balance];
         }
 
-        // the card lasts as long as the product says (set on the product in the panel), not a fixed 30 days; a card with no duration is not sold (#425)
+        // The card lasts as long as the product says; a card with no duration is not sold.
         $expire = \Modules\Mall\Support\PackDuration::wareDays($ware);
         if ($expire === null) {
             Log::error('SeatCardShop: ware has no duration', ['ware_id' => $ware->id, 'expire' => $ware->expire]);

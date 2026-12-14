@@ -1,5 +1,5 @@
 @php
-    // issue 714: one tab per store kind (the owner's order) and "All"; a tab keeps the filters and drops the page
+    // One tab per store kind and "All"; a tab keeps the filters and drops the page.
     $kept = request()->except(['page', '_pjax']);
     $tabs = [[
         'name' => __('All'),

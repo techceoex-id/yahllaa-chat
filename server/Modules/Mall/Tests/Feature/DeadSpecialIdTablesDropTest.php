@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
- * user_ware and special_id_frams: nothing reads or writes them, so the special id add-on drops them (owner 2026-10-21); a table that holds
+ * user_ware and special_id_frams: nothing reads or writes them, so the special id add-on drops them; a table that holds
  * rows is copied whole to <table>_backup_20261021 first.
  */
 final class DeadSpecialIdTablesDropTest extends TestCase
@@ -41,6 +41,7 @@ final class DeadSpecialIdTablesDropTest extends TestCase
         $this->migration()->down();
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:SpecialId')]
     public function test_an_empty_table_is_dropped_without_a_backup(): void
     {
         $this->recreate();
@@ -53,6 +54,7 @@ final class DeadSpecialIdTablesDropTest extends TestCase
         }
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:SpecialId')]
     public function test_a_table_with_rows_keeps_every_row_in_its_backup(): void
     {
         $this->recreate();
@@ -65,6 +67,7 @@ final class DeadSpecialIdTablesDropTest extends TestCase
         $this->assertFalse(Schema::hasTable('user_ware_backup_20261021'), 'the empty one gets none');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:SpecialId')]
     public function test_a_server_without_the_tables_is_fine_and_down_brings_them_back_empty(): void
     {
         foreach (self::TABLES as $t) {

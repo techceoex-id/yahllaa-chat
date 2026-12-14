@@ -16,8 +16,8 @@ use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
 
 /**
- * voice-room/meow-live-backend#714: "Wares" and "Ware Management" were two screens over the `wares` table. /admin/wares is
- * the one "Products" screen (a tab per store kind, from StoreTypes); the old ware-management addresses redirect to it.
+ * /admin/wares is the one "Products" screen (a tab per store kind, from StoreTypes); the old ware-management
+ * addresses redirect to it.
  */
 class ProductsScreenIsOneTest extends TestCase
 {

@@ -18,9 +18,11 @@ use Modules\Mall\Support\NullPorts\NullOwnedWares;
 use Tests\Feature\Regression\RegressionTestCase;
 
 /**
- * Owner decision 11-03 / one store: what a user OWNS of one kind of product is asked from the OwnedWares port, which answers from the packs:
- * the held ones, the first use that starts the duration, the item a feature grants itself, and the admin's removal. Type 30 stands for any
- * kind a feature offers to the store; the port itself does not care which.
+ * What a user OWNS of one kind of product is asked from the OwnedWares port, which answers from the packs: the held
+ * ones, the first use that starts the
+ * duration, the item a feature grants itself, and the admin's removal. Type 30 stands for any kind a feature offers
+ * to the store; the port itself does
+ * not care which.
  */
 class OwnedWaresPortTest extends RegressionTestCase
 {
@@ -39,7 +41,6 @@ class OwnedWaresPortTest extends RegressionTestCase
         DB::table('app_features')->updateOrInsert(['slug' => 'mall'], ['status' => 1]);
         DB::table('app_features')->updateOrInsert(['slug' => 'owned_wares_test'], ['name' => 'owned_wares_test', 'status' => 1]);
         Cache::forget('app_feature_status_owned_wares_test');
-        $this->openTheWallet();
     }
 
     protected function tearDown(): void
@@ -81,8 +82,10 @@ class OwnedWaresPortTest extends RegressionTestCase
         return Pack::query()->create($row);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_it_lists_what_the_user_holds_and_not_what_has_ended(): void
     {
+        $this->openTheWallet();
         $user = $this->makeUser();
         $unopened = $this->hold($user->id, $this->ware(), ['expire' => null]);
         $running = $this->hold($user->id, $this->ware(), ['expire' => time() + 3600]);
@@ -104,8 +107,10 @@ class OwnedWaresPortTest extends RegressionTestCase
         $this->assertSame(7, $held[2]['days']);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_the_images_of_held_packs_come_in_one_query_and_an_ended_pack_is_not_among_them(): void
     {
+        $this->openTheWallet();
         $user = $this->makeUser();
         $unopened = $this->hold($user->id, $this->ware(), ['expire' => null]);
         $runningOwner = $this->makeUser()->id;
@@ -133,8 +138,10 @@ class OwnedWaresPortTest extends RegressionTestCase
         $this->assertSame(0, $queries, 'nothing asked, nothing read');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_the_images_of_held_packs_are_answered_only_for_the_expected_owner_and_type(): void
     {
+        $this->openTheWallet();
         $owner = $this->makeUser();
         $stranger = $this->makeUser();
         $mine = $this->hold($owner->id, $this->ware(), ['expire' => null]);
@@ -149,8 +156,10 @@ class OwnedWaresPortTest extends RegressionTestCase
         $this->assertSame([$mine->id], array_keys($this->port()->imagesOfHeld([$mine->id => $owner->id, $private->id => $stranger->id], self::TYPE)), 'each pack is checked against its own expected owner');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_product_with_an_open_and_a_locked_picture_answers_both_from_held_by_and_start(): void
     {
+        $this->openTheWallet();
         $user = $this->makeUser();
         $ware = $this->ware();
         $ware->update(['img2' => 'seats/locked.png']);
@@ -166,8 +175,10 @@ class OwnedWaresPortTest extends RegressionTestCase
         $this->assertSame($both, $this->port()->start($user->id, $pack->id)['images']);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_held_by_many_answers_every_user_in_one_query_and_leaves_out_the_one_with_nothing(): void
     {
+        $this->openTheWallet();
         $a = $this->makeUser();
         $b = $this->makeUser();
         $none = $this->makeUser();
@@ -210,8 +221,10 @@ class OwnedWaresPortTest extends RegressionTestCase
         $this->assertSame(0, $queries, 'nobody asked, nothing read');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_the_source_comes_from_the_product_the_pack_and_the_sender(): void
     {
+        $this->openTheWallet();
         $user = $this->makeUser();
         $bought = $this->hold($user->id, $this->ware(), ['expire' => null]);
         $gift = $this->hold($user->id, $this->ware(), ['expire' => null, 'sender_id' => $this->makeUser()->id, 'receive_type' => 'send-ware']);
@@ -228,8 +241,10 @@ class OwnedWaresPortTest extends RegressionTestCase
         $this->assertSame('upload', $sources[$uploaded->id]);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_the_first_use_starts_the_duration_from_now_and_nothing_else_moves(): void
     {
+        $this->openTheWallet();
         Carbon::setTestNow('2026-11-12 10:00:00');
         $user = $this->makeUser();
         $ware = $this->ware(4, 9);
@@ -245,15 +260,18 @@ class OwnedWaresPortTest extends RegressionTestCase
         $this->assertEquals($dressBefore, DB::table('users')->where('id', $user->id)->first(), 'no user column moved');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_second_start_answers_the_same_end_and_writes_nothing(): void
     {
-        Carbon::setTestNow('2026-11-12 10:00:00');
+        $this->openTheWallet();
+        // from the real clock: Pack::stillHeld asks time(), so a pinned day ends the 5 days before the real today once it is 5 days old
+        Carbon::setTestNow(Carbon::createFromTimestamp(time())->startOfMinute());
         $user = $this->makeUser();
         $pack = $this->hold($user->id, $this->ware(), ['expire' => null, 'days' => 5]);
         $first = $this->port()->start($user->id, $pack->id);
         $updatedAt = DB::table('packs')->where('id', $pack->id)->value('updated_at');
 
-        Carbon::setTestNow('2026-11-12 15:30:00');
+        Carbon::setTestNow(Carbon::now()->addMinutes(330));
         $updates = 0;
         DB::listen(function ($query) use (&$updates) {
             if (str_starts_with(strtolower($query->sql), 'update')) {
@@ -267,8 +285,10 @@ class OwnedWaresPortTest extends RegressionTestCase
         $this->assertSame($updatedAt, DB::table('packs')->where('id', $pack->id)->value('updated_at'));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_start_writes_under_a_row_lock_inside_one_transaction_and_never_opens_a_second(): void
     {
+        $this->openTheWallet();
         $user = $this->makeUser();
         $pack = $this->hold($user->id, $this->ware(), ['expire' => null]);
         $sql = [];
@@ -289,8 +309,10 @@ class OwnedWaresPortTest extends RegressionTestCase
         $this->assertSame(1, DB::transactionLevel(), 'the level is the caller\'s');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_start_refuses_what_is_not_the_users_what_has_ended_what_is_missing_and_a_type_the_store_does_not_know(): void
     {
+        $this->openTheWallet();
         $user = $this->makeUser();
         $other = $this->makeUser();
         $ended = $this->hold($user->id, $this->ware(), ['expire' => time() - 5]);
@@ -309,8 +331,10 @@ class OwnedWaresPortTest extends RegressionTestCase
         $this->assertSame((int) $ended->expire, (int) DB::table('packs')->where('id', $ended->id)->value('expire'));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_pack_held_for_good_starts_as_it_is(): void
     {
+        $this->openTheWallet();
         $user = $this->makeUser();
         $pack = $this->hold($user->id, $this->ware(), ['expire' => 0]);
 
@@ -318,9 +342,12 @@ class OwnedWaresPortTest extends RegressionTestCase
         $this->assertSame(0, (int) DB::table('packs')->where('id', $pack->id)->value('expire'));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_grant_own_makes_a_hidden_product_and_a_pack_whose_time_runs_from_now(): void
     {
-        Carbon::setTestNow('2026-11-12 10:00:00');
+        $this->openTheWallet();
+        // from the real clock: Pack::stillHeld asks time(), so a pinned day ends the 14 days before the real today once it is 14 days old
+        Carbon::setTestNow(Carbon::createFromTimestamp(time())->startOfMinute());
         $user = $this->makeUser();
 
         $packId = $this->port()->grantOwn($user->id, self::TYPE, 'uploads/mine.png', 'Mine', 14);
@@ -352,8 +379,10 @@ class OwnedWaresPortTest extends RegressionTestCase
         }
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_the_store_neither_lists_nor_sells_an_item_a_user_owns_by_himself(): void
     {
+        $this->openTheWallet();
         $owner = $this->makeUser();
         $packId = $this->port()->grantOwn($owner->id, self::TYPE, 'uploads/mine.png', 'Mine', 14);
         $wareId = (int) DB::table('packs')->where('id', $packId)->value('target_id');
@@ -373,8 +402,10 @@ class OwnedWaresPortTest extends RegressionTestCase
         $this->assertSame(200, app(MallService::class)->buyWares($buyer, $sellable->id, 1)->getStatusCode());
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_revoke_ends_the_item_now_keeps_the_row_and_answers_false_the_second_time(): void
     {
+        $this->openTheWallet();
         $user = $this->makeUser();
         $pack = $this->hold($user->id, $this->ware(5), ['expire' => time() + 86400]);
         $unopened = $this->hold($user->id, $this->ware(5), ['expire' => null]);
@@ -395,8 +426,10 @@ class OwnedWaresPortTest extends RegressionTestCase
         $this->assertNotEmpty(array_filter($sql, fn ($s) => str_contains($s, 'from `packs`') && str_contains($s, 'for update')));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_revoke_never_ends_a_bought_gifted_or_prize_pack(): void
     {
+        $this->openTheWallet();
         $user = $this->makeUser();
         $packs = [
             $this->hold($user->id, $this->ware(4), ['expire' => time() + 86400]),
@@ -481,8 +514,10 @@ class OwnedWaresPortTest extends RegressionTestCase
         }
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_revoke_of_an_item_that_had_already_ended_changes_nothing(): void
     {
+        $this->openTheWallet();
         $user = $this->makeUser();
         $ended = $this->hold($user->id, $this->ware(5), ['expire' => time() - 3600]);
 

@@ -5,11 +5,8 @@ namespace Modules\Mall\Enums;
 use Modules\Mall\Enums\WareKind;
 
 /**
- * The one place that names a ware type / VIP privilege type (voice-room/meow-live-backend#710).
- *
- * The panel used to read these names from five places: vip_privileges.name (a row that held «VIP ??????» on the demo and
- * «مركبة» for the entrance), the ware_types arrays in WareController, WareTypes, VipPrivilegeController and
- * VipPrivilegeFormService. Every screen now asks label() and the approved vocabulary lives in the 20 lang files.
+ * The one place that names a ware type or a VIP privilege type. Every screen asks label(); the words are in the lang
+ * files.
  */
 enum WareType: int
 {
@@ -32,7 +29,7 @@ enum WareType: int
     case GifImage = 22;
     case ProfileFrame = 28;
 
-    /** keys that existed before this enum (#693, #674): kept so no lang file carries the same word twice */
+    /** Older translation keys, kept so no lang file carries the same word twice. */
     private const LEGACY_KEYS = [];
 
     public function key(): string
@@ -74,7 +71,7 @@ enum WareType: int
         return $out;
     }
 
-    /** behaviours are flags on a VIP level read from PrivilegeGate (#735); everything else is a thing the user wears */
+    /** A behaviour is a flag on a VIP level, read from PrivilegeGate; everything else is a thing the user wears. */
     private const BEHAVIOURS = [9, 13, 14, 15, 17, 18, 19, 20, 22];
 
     public function kind(): WareKind

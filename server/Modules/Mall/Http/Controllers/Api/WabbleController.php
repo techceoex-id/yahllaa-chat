@@ -16,7 +16,7 @@ class WabbleController extends Controller
     {
         $bubble = $this->mallService->getAllWares(12);
         $resource = WareResourceAll::collection($bubble);
-        $merged = $resource->toArray(request()); // مهم تمرر request() هنا
+        $merged = $resource->toArray(request()); // toArray() needs the request here.
         $merged[] = [
             'id' => 0,
             'image_type' => 'png',

@@ -30,7 +30,7 @@ final class FixturePackageRewardKinds implements RewardKind
         $beforeTestEnds(static fn () => RewardKinds::flush());
         RewardKinds::register(new self('ware', 10, 'target1', fn (Form $f) => $f->belongsTo('target1', \Modules\Mall\Admin\Selectables\WaresByType::class, 'ware'),
             fn (array $ids) => DB::table('wares')->whereIn('id', $ids)->get()->mapWithKeys(fn ($w) => [$w->id => ['name' => $w->name, 'image' => $w->img2 ?? null]])->all()));
-        RewardKinds::register(new self('badge', 20, 'target5', fn (Form $f) => $f->belongsTo('target5', \Modules\Badge\Admin\Selectables\Badges::class, 'badge')));
+        RewardKinds::register(new self('badge', 20, 'target5', fn (Form $f) => $f->select('target5', 'badges')->options([1 => 'b'])));
         RewardKinds::register(new self('vip', 30, 'target2', fn (Form $f) => $f->select('target2', 'vips')->options([1 => 'v']),
             fn (array $ids) => DB::table('o_vips')->whereIn('id', $ids)->get()->mapWithKeys(fn ($v) => [$v->id => ['name' => $v->name, 'image' => null]])->all()));
     }

@@ -24,10 +24,13 @@ class DropWareNameAndTitleTwinColumnsTest extends TestCase
 
     private ?string $defaultBefore = null;
 
+    private bool $backup2Existed = false;
+
     protected function setUp(): void
     {
         parent::setUp();
         $this->defaultBefore = Language::defaultCode();
+        $this->backup2Existed = Schema::hasTable(self::BACKUP2);
         Schema::dropIfExists(self::BACKUP2);
         DB::table('languages')->update(['is_default' => 0]);
         DB::table('languages')->where('code', 'ar')->update(['is_default' => 1]);
@@ -46,6 +49,16 @@ class DropWareNameAndTitleTwinColumnsTest extends TestCase
         }
         if (Schema::hasTable(self::BACKUP2)) {
             DB::table(self::BACKUP2)->delete();
+        }
+        // a server that already ran the migration has this table: the suite's database guard remembered it, so it stays there when the class ends
+        if ($this->backup2Existed && ! Schema::hasTable(self::BACKUP2)) {
+            Schema::create(self::BACKUP2, function ($table) {
+                $table->unsignedBigInteger('id')->primary();
+                $table->text('name_en')->nullable();
+                $table->text('title_en')->nullable();
+                $table->text('name')->nullable();
+                $table->text('title')->nullable();
+            });
         }
         foreach (['name_en', 'title_en'] as $column) {
             if (Schema::hasColumn('wares', $column)) {

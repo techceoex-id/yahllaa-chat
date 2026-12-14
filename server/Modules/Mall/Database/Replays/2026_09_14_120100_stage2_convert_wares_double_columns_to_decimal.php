@@ -7,36 +7,16 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * STAGE 2 (non-financial) — wares: DOUBLE -> DECIMAL
+ * wares.top / left / right / bottom: DOUBLE -> DECIMAL(8,2) [NOT NULL, DEFAULT 20 / 15 / 15 / 15]
  *
- * wares.top  ->  DECIMAL(8,2)  [NOT NULL, DEFAULT 20]
- * wares.left  ->  DECIMAL(8,2)  [NOT NULL, DEFAULT 15]
- * wares.right  ->  DECIMAL(8,2)  [NOT NULL, DEFAULT 15]
- * wares.bottom  ->  DECIMAL(8,2)  [NOT NULL, DEFAULT 15]
+ * They are the sprite-sheet padding of a store item's preview frame: presentation only, never summed and never money.
  *
- * Why this table is in stage 2 and not in a money stage
- * -----------------------------------------------------
- * Sprite-sheet padding offsets for a store item preview frame (top/left/right/
- * bottom). Pure presentation geometry: rendered by the client, never summed,
- * never compared for equality, never money.
- * Measured on all installed servers: 181-470 rows each, every value a whole
- * number in 0..50, and 0 rows that DECIMAL(8,2) would move.
+ *  1. Before converting, every stored value is checked and the migration aborts if any would change: DOUBLE ->
+ *     DECIMAL rounds silently.
+ *  2. After converting, the row count and an exact-decimal checksum are verified.
+ *  3. down() restores DOUBLE.
  *
- * Stage 2 exists to rehearse the conversion procedure at real row counts with
- * zero financial exposure, before the same shape is pointed at balances and
- * ledgers. It follows the stage-0 pilot contract exactly:
- *   1. Prove BEFORE converting that no stored value changes, and abort if any
- *      would. DOUBLE -> DECIMAL rounds silently, and we measured rows on live
- *      clients where that is destructive (on one client charges.usd 0.0022222222222222
- *      -> 0.00, money gone; on another charges.usd 0.025 -> 0.03, money created).
- *   2. Row-count + exact-decimal checksum verification AFTER converting.
- *   3. A down() that restores DOUBLE.
- *
- * Every column is changed in ONE ALTER so the table is copied once, not once
- * per column. Largest measured table here on the largest client is well under
- * 1 MB, so the expected lock is single-digit milliseconds.
- *
- * NOT EXECUTED anywhere. Written for review.
+ * Every column is changed in ONE ALTER, so the table is copied once, not once per column.
  */
 return new class extends Migration
 {
@@ -45,8 +25,7 @@ return new class extends Migration
     /**
      * column => [precision, scale, nullable, default]
      *
-     * nullable/default mirror the CURRENT live definition exactly, verified against
-     * information_schema on the clients. A ->change() rewrites the whole column
+     * nullable/default mirror the column's definition exactly. A ->change() rewrites the whole column
      * definition, so omitting them would silently drop a NOT NULL or a DEFAULT.
      */
     private const COLUMNS = [
@@ -81,9 +60,9 @@ return new class extends Migration
                 $before[$column . '_sum']
             ));
 
-            // Refuse to let a type change move a stored value. If this fires on a
-            // client, the rows must be reviewed and an explicit, approved rounding
-            // policy applied BEFORE the type changes.
+            // Refuse to let a type change move a stored value. If this fires,
+            // the rows must be reviewed and an explicit rounding policy applied
+            // BEFORE the type changes.
             if ((int) $before[$column . '_would_change'] > 0) {
                 throw new \RuntimeException(sprintf(
                     '%s.%s holds %d row(s) that DECIMAL(%d,%d) would silently round. '

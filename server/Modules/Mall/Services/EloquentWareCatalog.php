@@ -19,7 +19,7 @@ use Modules\Mall\Repositories\WareRepository;
 /** The real catalogue: the bag's wares table, behind the typed questions the other features ask. */
 final class EloquentWareCatalog implements WareCatalog
 {
-    /** a VIP level points at its own item (get_type 1) or at a store item (4 bought / 6 won) instead of a copy (owner decision, #329) */
+    /** A VIP level points at its own item (get_type 1) or at a store item (4 bought / 6 won) instead of a copy. */
     private const VIP_GET_TYPES = [1, 4, 6];
 
     public function __construct(private readonly WareRepository $repository)

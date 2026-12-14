@@ -10,14 +10,13 @@ use Illuminate\Support\Facades\Queue;
 use Tests\Feature\Regression\RegressionTestCase;
 
 /**
- * #630: the writers of packs.is_used that were still outside WearService, the three with the most effect on a user.
+ * The writers of packs.is_used that were still outside WearService, the three with the most effect on a user.
  *
  *  - (the special ID use route tests moved to the SpecialId feature)
  *  - WareDedicateAction (a grant from the panel): the new pack's starting is_used is decided in WearService::grantAttributes
  */
 class RemainingWritersThroughWearServiceTest extends RegressionTestCase
 {
-    use \Modules\Mall\Tests\Support\RequiresFeatures;
 
     protected function setUp(): void
     {

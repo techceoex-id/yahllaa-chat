@@ -20,7 +20,7 @@ trait RequiresFeatures
     {
         foreach ($modules as $module) {
             if (! (Module::has($module) && Module::isEnabled($module))) {
-                $this->markTestSkipped("needs the {$module} feature installed");
+                $this->fail("needs the {$module} feature installed: the test carries the group needs:{$module}, so only a run with that feature reaches here");
             }
         }
     }

@@ -9,13 +9,10 @@ use Modules\Mall\Models\Pack;
 
 /**
  * The CP couple-slots card (a product of type 100).
- *
- * How many couple slots a purchase gives is the PRODUCT's `num` (set on the product in the panel): a "6 couple slots" product is 6
- * couple slots on a new card, and 6 more on a card the buyer already has - never a fixed number. The card is never "used" by
- * anyone (nothing in the app starts it), so it must be running the moment it is granted, or it holds couple slots nobody can
- * ever see: CpProfileService reads only a card that is permanent or not yet over.
- *
- * Every way of getting a card (the CP extend-card route, a reward, a prize) goes through here, so they all agree.
+ * The product's `num` is how many couple slots a purchase gives: on a new card, or added to the card the user has.
+ * Nothing in the app starts the card, so it must be running the moment it is granted: CpProfileService reads only a
+ * card that is permanent or not yet over.
+ * Every way of getting a card goes through here.
  */
 class SeatsCard
 {

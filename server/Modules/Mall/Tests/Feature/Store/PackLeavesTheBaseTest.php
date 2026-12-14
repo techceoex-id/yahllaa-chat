@@ -8,10 +8,11 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\Regression\RegressionTestCase;
 
 /**
- * wave5 base cut after 83b: the store (Mall) owns what happens to a user's packs when the user is hard-deleted, and the
- * user model asks the store (UserExtensions) instead of naming its helpers. The base files no longer name Pack,
- * UserPackHelper or PackAccessService; a base without the store hides nothing and has no profile frame; and the real
- * forceDelete path (UserObserver -> UserDeleting) still removes exactly that user's packs, through the store's listener alone.
+ * The store (Mall) owns what happens to a user's packs when the user is hard-deleted, and the user model asks the
+ * store (UserExtensions) instead of
+ * naming its helpers. A base without the store hides nothing and has no profile frame; and the real forceDelete path
+ * (UserObserver -> UserDeleting)
+ * removes exactly that user's packs, through the store's listener alone.
  */
 class PackLeavesTheBaseTest extends RegressionTestCase
 {

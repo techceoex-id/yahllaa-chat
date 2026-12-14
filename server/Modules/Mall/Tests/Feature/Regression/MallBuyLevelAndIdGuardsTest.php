@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
- * voice-room/meow-live-backend#645. The ids/quantities that reach mall/buy and mall/send were read loosely ('12abc',
+ * The ids/quantities that reach mall/buy and mall/send were read loosely ('12abc',
  * ' 12', [12], '12.0' bought ware 12; '+2' and ' 2' were quantities).
  */
 class MallBuyLevelAndIdGuardsTest extends TestCase
@@ -21,7 +21,6 @@ class MallBuyLevelAndIdGuardsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->openTheWallet();
 
         if (DB::connection()->getDriverName() !== 'mysql') {
             $this->fail('this guard needs MySQL; point DB_DATABASE at a migrated MySQL/MariaDB database.');
@@ -64,8 +63,10 @@ class MallBuyLevelAndIdGuardsTest extends TestCase
         return app(MallService::class);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_ware_and_receiver_ids_must_be_whole_numbers(): void
     {
+        $this->openTheWallet();
         $ware = $this->ware();
         $payer = $this->user(100000);
         $receiver = $this->user(0);
@@ -86,8 +87,10 @@ class MallBuyLevelAndIdGuardsTest extends TestCase
         $this->assertSame(200, $this->mall()->sendWare($payer, $ware, (string) $receiver->id, 1)->getStatusCode(), 'and the plain receiver id still gets it');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_quantity_is_an_int_or_a_digit_string_and_nothing_else(): void
     {
+        $this->openTheWallet();
         $ware = $this->ware();
         $payer = $this->user(100000);
 
@@ -100,9 +103,11 @@ class MallBuyLevelAndIdGuardsTest extends TestCase
         $this->assertSame(99800, $this->coinBalance($payer), 'two units charged as two');
     }
 
-    /** #652: extending a pack the holder already owns charges, so it must leave the same ledger line a first purchase does */
+    /** Extending a pack the holder already owns charges, so it must leave the same ledger line a first purchase does */
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_extending_an_owned_pack_writes_a_ledger_line_for_the_charge(): void
     {
+        $this->openTheWallet();
         foreach (['unstarted' => null, 'running' => 'running'] as $label => $state) {
             $buyer = $this->user(1000);
             $ware = $this->ware(['price' => 100, 'expire' => 1]);
@@ -124,8 +129,10 @@ class MallBuyLevelAndIdGuardsTest extends TestCase
         }
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_extending_a_gift_the_receiver_already_holds_logs_the_charge_on_the_payer(): void
     {
+        $this->openTheWallet();
         $payer = $this->user(1000);
         $receiver = $this->user(0);
         $ware = $this->ware(['price' => 100, 'expire' => 1]);
@@ -139,9 +146,11 @@ class MallBuyLevelAndIdGuardsTest extends TestCase
         $this->assertSame(0, DB::table('user_coin_logs')->where('user_id', $receiver->id)->count(), 'nothing on the receiver');
     }
 
-    /** #646: the edges of what a quantity may be, and what happens to each */
+    /** The edges of what a quantity may be, and what happens to each */
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_quantity_edges_a_whole_float_is_accepted_and_the_int_range_ends_where_the_float_does(): void
     {
+        $this->openTheWallet();
         $this->assertSame(3, \Modules\Mall\Support\PackDuration::wholeQuantity(3.0), 'a JSON 3.0');
         $this->assertSame(9223372036854774784, \Modules\Mall\Support\PackDuration::wholeQuantity(9223372036854774784.0), 'the largest float below 2^63');
         foreach ([9223372036854775808.0, 1.0E+19, INF, -INF, NAN, 0.0, -0.0, 2.5] as $bad) {
@@ -166,8 +175,10 @@ class MallBuyLevelAndIdGuardsTest extends TestCase
         $this->assertSame(700, $this->coinBalance($payer), 'three units charged as three');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_disabled_or_unsellable_ware_is_not_bought_through_the_catalogue(): void
     {
+        $this->openTheWallet();
         $payer = $this->user();
         $off = $this->ware(['enable' => 0]);
         $vipOnly = $this->ware(['get_type' => 1]);

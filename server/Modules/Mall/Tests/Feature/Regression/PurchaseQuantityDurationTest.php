@@ -16,14 +16,12 @@ use Illuminate\Support\Facades\Queue;
 use Laravel\Sanctum\Sanctum;
 
 /**
- * voice-room/meow-live-backend#423: a store purchase is `qty` units, and `qty` units last `qty x the product's
- * duration` - on EVERY way the units arrive. Buying 3 of a 7-day frame while holding an unstarted one charged 300
- * and added 7 days instead of 21 (updatePackWithoutExpire() added one unit; so did the two paths that create a
- * pack, which stamped one unit's days on a pack holding `num` = 3).
- *
- * The owner's rules still hold around it: the duration starts at first use (a pack that has not been used carries
- * its `days`, never an `expire`), nothing is "forever", an over-long total is refused BEFORE any coin moves (never
- * clamped after the money is taken), and a special ID is one item.
+ * A store purchase is `qty` units, and `qty` units last `qty x the product's duration`, on every way the units
+ * arrive.
+ * The other rules hold around it: the duration starts at first use (a pack that has not been used carries its `days`,
+ * never an `expire`), nothing is
+ * "forever", an over-long total is refused BEFORE any coin moves (never clamped after the money is taken), and a
+ * special ID is one item.
  */
 class PurchaseQuantityDurationTest extends RegressionTestCase
 {
@@ -36,7 +34,6 @@ class PurchaseQuantityDurationTest extends RegressionTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->openTheWallet();
 
         Queue::fake();
         Http::fake(['*' => Http::response([], 200)]);
@@ -102,8 +99,10 @@ class PurchaseQuantityDurationTest extends RegressionTestCase
 
     // ------------------------------------------------------------------ the card: an unstarted pack extended by qty
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_extending_an_unstarted_pack_by_three_adds_three_units_of_duration(): void
     {
+        $this->openTheWallet();
         $buyer = $this->makeUser(['coin_balance' => 1000]);
         $ware = $this->ware(7);
         $this->pack($buyer->id, $ware->id, ['days' => 7, 'num' => 1]);
@@ -117,8 +116,10 @@ class PurchaseQuantityDurationTest extends RegressionTestCase
         $this->assertNull($pack->expire, 'the duration starts at first use');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_the_extended_pack_lasts_what_was_paid_for_once_it_is_used(): void
     {
+        $this->openTheWallet();
         $buyer = $this->makeUser(['coin_balance' => 1000]);
         $ware = $this->ware(7);
         $id = $this->pack($buyer->id, $ware->id, ['days' => 7]);
@@ -131,8 +132,10 @@ class PurchaseQuantityDurationTest extends RegressionTestCase
 
     // ------------------------------------------------------------------ every other way the units arrive
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_first_purchase_of_three_is_three_units_of_duration(): void
     {
+        $this->openTheWallet();
         $buyer = $this->makeUser(['coin_balance' => 1000]);
         $ware = $this->ware(7);
 
@@ -145,8 +148,10 @@ class PurchaseQuantityDurationTest extends RegressionTestCase
         $this->assertNull($pack->expire);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_purchase_over_a_running_pack_adds_three_units_to_its_end(): void
     {
+        $this->openTheWallet();
         $buyer = $this->makeUser(['coin_balance' => 1000]);
         $ware = $this->ware(7);
         $this->pack($buyer->id, $ware->id, ['days' => 7, 'expire' => time() + 5 * 86400, 'is_used' => 1, 'using' => 1]);
@@ -157,8 +162,10 @@ class PurchaseQuantityDurationTest extends RegressionTestCase
         $this->assertSame(700, $this->balance($buyer));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_purchase_over_an_expired_pack_starts_a_new_pack_of_three_units(): void
     {
+        $this->openTheWallet();
         $buyer = $this->makeUser(['coin_balance' => 1000]);
         $ware = $this->ware(7);
         $this->pack($buyer->id, $ware->id, ['days' => 7, 'expire' => time() - 86400, 'is_used' => 1]);
@@ -172,8 +179,10 @@ class PurchaseQuantityDurationTest extends RegressionTestCase
         $this->assertSame(1, DB::table('packs')->where('user_id', $buyer->id)->where('target_id', $ware->id)->whereNull('deleted_at')->count(), 'the expired row is replaced, not kept');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_gifting_three_gives_the_receiver_three_units_in_every_state(): void
     {
+        $this->openTheWallet();
         $ware = $this->ware(7);
 
         // no pack
@@ -203,8 +212,10 @@ class PurchaseQuantityDurationTest extends RegressionTestCase
         $this->assertSame(21, (int) $this->packOf($d->id, $ware->id)->days, 'a gift over an expired one');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_one_unit_is_still_one_unit(): void
     {
+        $this->openTheWallet();
         $buyer = $this->makeUser(['coin_balance' => 1000]);
         $ware = $this->ware(7);
 
@@ -218,8 +229,10 @@ class PurchaseQuantityDurationTest extends RegressionTestCase
 
     // ------------------------------------------------------------------ nothing is taken and then clamped
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_total_past_the_ceiling_is_refused_before_any_coin_moves(): void
     {
+        $this->openTheWallet();
         $max = \Modules\Mall\Support\PackDuration::purchaseMaxDays();
         $ware = $this->ware(intdiv($max, 15) + 1);     // x 15 is past what the column can hold
 
@@ -256,8 +269,10 @@ class PurchaseQuantityDurationTest extends RegressionTestCase
         $this->assertSame(100000, $this->balance($sender), 'gift');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_first_purchase_that_exactly_reaches_the_ceiling_is_allowed_and_one_more_unit_is_not(): void
     {
+        $this->openTheWallet();
         $ware = $this->ware(10);
         $max = \Modules\Mall\Support\PackDuration::purchaseMaxDays();
         $fits = intdiv($max, 10);
@@ -270,8 +285,10 @@ class PurchaseQuantityDurationTest extends RegressionTestCase
         $this->assertSame($fits * 10, (int) $this->packOf($buyer->id, $ware->id)->days);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_unstarted_pack_that_exactly_reaches_the_ceiling_is_allowed(): void
     {
+        $this->openTheWallet();
         $buyer = $this->makeUser(['coin_balance' => 100000]);
         $ware = $this->ware(100);
         $this->pack($buyer->id, $ware->id, ['days' => \Modules\Mall\Support\PackDuration::purchaseMaxDays() - 100]);
@@ -281,9 +298,11 @@ class PurchaseQuantityDurationTest extends RegressionTestCase
         $this->assertSame(\Modules\Mall\Support\PackDuration::purchaseMaxDays(), (int) $this->packOf($buyer->id, $ware->id)->days);
     }
 
-    /** #1274: an unstarted pack is judged by the days the column has left TODAY, not the fixed typed limit that is already 5 days beyond it */
+    /** An unstarted pack is judged by the days the column has left TODAY, not the fixed typed limit that is already 5 days beyond it */
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_an_unstarted_pack_is_not_extended_past_what_the_column_can_deliver_today(): void
     {
+        $this->openTheWallet();
         $buyer = $this->makeUser(['coin_balance' => 100000]);
         $ware = $this->ware(100);
         $this->pack($buyer->id, $ware->id, ['days' => \Modules\Mall\Support\PackDuration::purchaseMaxDays() - 99]);
@@ -296,9 +315,11 @@ class PurchaseQuantityDurationTest extends RegressionTestCase
         $this->assertLessThan(\App\Support\DayCount::maxDays(), \Modules\Mall\Support\PackDuration::purchaseMaxDays() - 99 + 100, 'the fixed limit alone would have let this through');
     }
 
-    /** #1274 (owner): a product kept at the longest duration is the for-life product: one unit is delivered to the column's last second, two are refused before any coin moves */
+    /** A product kept at the longest duration is the for-life product: one unit is delivered to the column's last second, two are refused before any coin moves */
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_the_for_life_product_sells_one_unit_to_the_horizon_and_two_units_are_refused(): void
     {
+        $this->openTheWallet();
         $ware = $this->ware(\App\Support\DayCount::maxDays());
         $buyer = $this->makeUser(['coin_balance' => 100000]);
 
@@ -321,8 +342,10 @@ class PurchaseQuantityDurationTest extends RegressionTestCase
     }
 
     /** a single unit that is merely long (not the for-life product) and passes the horizon is refused, and the message does not tell to buy fewer */
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_one_long_unit_past_the_horizon_is_refused_without_asking_to_buy_a_smaller_quantity(): void
     {
+        $this->openTheWallet();
         $ware = $this->ware(\Modules\Mall\Support\PackDuration::purchaseMaxDays() + 1);
         $buyer = $this->makeUser(['coin_balance' => 100000]);
 
@@ -333,8 +356,10 @@ class PurchaseQuantityDurationTest extends RegressionTestCase
         $this->assertSame(100000, $this->balance($buyer));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_quantity_too_big_to_compute_is_refused_in_every_state_without_a_500(): void
     {
+        $this->openTheWallet();
         // a free product too: no price to stop it, so the day count is the only guard (it overflowed an int and answered 500)
         $overSeven = (string) (intdiv(\Modules\Mall\Support\PackDuration::purchaseMaxDays(), 7) + 1);
         foreach ([0, 100] as $price) {
@@ -364,8 +389,10 @@ class PurchaseQuantityDurationTest extends RegressionTestCase
 
     // ------------------------------------------------------------------ the quantity itself
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_quantity_that_is_not_a_whole_positive_number_charges_nothing_and_grants_nothing(): void
     {
+        $this->openTheWallet();
         $buyer = $this->makeUser(['coin_balance' => 1000]);
         $ware = $this->ware(7);
 
@@ -383,8 +410,10 @@ class PurchaseQuantityDurationTest extends RegressionTestCase
         $this->assertSame(7, (int) $this->packOf($buyer->id, $ware->id)->days);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_what_the_pack_records_as_paid_matches_the_charge_and_the_units(): void
     {
+        $this->openTheWallet();
         $buyer = $this->makeUser(['coin_balance' => 1000]);
         $ware = $this->ware(7);
         $this->pack($buyer->id, $ware->id, ['days' => 7, 'num' => 1, 'price' => 100]);
@@ -398,10 +427,12 @@ class PurchaseQuantityDurationTest extends RegressionTestCase
         $this->assertSame(4 * 7, (int) $pack->days, 'the days those units are worth');
     }
 
-    // ------------------------------------------------------------------ the owner's other rules still hold
+    // ------------------------------------------------------------------ the other rules still hold
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_product_with_no_duration_is_still_not_for_sale(): void
     {
+        $this->openTheWallet();
         $buyer = $this->makeUser(['coin_balance' => 1000]);
         $id = (int) DB::table('wares')->insertGetId([
             'name' => 'QA-423-nodur', 'enable' => 1, 'level' => 0, 'exp' => 0, 'type' => 4, 'get_type' => 4,
@@ -412,8 +443,10 @@ class PurchaseQuantityDurationTest extends RegressionTestCase
         $this->assertSame(1000, $this->balance($buyer));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_the_helpers_agree_with_the_rule(): void
     {
+        $this->openTheWallet();
         $ware = $this->ware(7);
 
         $this->assertSame(21, \Modules\Mall\Support\PackDuration::wareDaysFor($ware, 3));

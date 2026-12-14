@@ -5,13 +5,8 @@ namespace Modules\Mall\Services\Packs;
 use Modules\Mall\Models\Pack;
 
 /**
- * Extracted from App\Helpers\Common.
- * Moved verbatim.
- * Common::hasInPack/hasColorInPack/hasColorInPackV2/hasInPackV2/
- * hasProfileFramePack/checkPackPrev/checkUserPacks are now one-line
- * delegators to this class.
- *
- * checkPack/checkPackV2/getUserDress/pack_get are the store's own questions about what a user wears.
+ * What a user wears and holds, answered from the packs. The helpers of App\Helpers\Common (hasInPack, hasColorInPack,
+ * hasProfileFramePack, checkPackPrev, checkUserPacks ...) forward to this class.
  */
 class PackAccessService
 {
@@ -148,7 +143,7 @@ class PackAccessService
 
     public static function pack_get($key, $user_id)
     {
-        // the store answers (#735: a behaviour privilege is asked of the one gate, not of a pack); no store, no pack
+        // The store answers; a behaviour privilege is asked of the one gate, not of a pack. No store, no pack.
         return (bool) \App\Support\UserPayload::value(null, 'pack_worn', $user_id, false, ['key' => $key]);
     }
 }

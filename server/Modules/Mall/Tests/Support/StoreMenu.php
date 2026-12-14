@@ -3,8 +3,8 @@
 namespace Modules\Mall\Tests\Support;
 
 /**
- * The Store section of the admin menu is the features' own (slots.panel_menu of their feature.json), no longer a section of
- * the base seeder's tree(): this reads it back the way the old tests read tree() and URI_PERMISSION.
+ * The Store section of the admin menu is the features' own (slots.panel_menu of their feature.json): this reads it
+ * back as a tree.
  */
 final class StoreMenu
 {
@@ -29,7 +29,7 @@ final class StoreMenu
         return ['children' => $children, 'permissions' => $permissions];
     }
 
-    /** plants the Store section when the test database has none (the base seeder no longer does) and returns its id */
+    /** plants the Store section when the test database has none and returns its id */
     public static function ensureSection(): int
     {
         $id = \Illuminate\Support\Facades\DB::table('admin_menu')->where('parent_id', 0)->where('title', 'Store')->whereNull('uri')->value('id');

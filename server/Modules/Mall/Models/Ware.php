@@ -49,10 +49,8 @@ class Ware extends Model
     protected static function boot()
     {
         parent::boot();
-        // #420: a product cannot be saved without a duration (PackDuration is
-        // the rule). Checked when the row is new or when a field that decides
-        // it changes, so a legacy permanent row can still be switched on/off,
-        // re-priced or re-imaged without being forced to take a duration first.
+        // A product cannot be saved without a duration. It is checked when the row is new or when a field that
+        // decides it changes, so an old permanent row can still be switched, re-priced or re-imaged.
         self::saving(function ($model) {
             $decidesDuration = ! $model->exists
                 ? array_key_exists('expire', $model->getAttributes())
@@ -62,7 +60,7 @@ class Ware extends Model
                 \Modules\Mall\Support\PackDuration::assertWareHasDuration($model);
             }
         });
-        // the old English copies of the name and the title are gone (they are translations now): a caller that still sends them is ignored
+        // The name and the title are translations; a caller that still sends the old columns is ignored.
         self::saving(function ($model) {
             unset($model->name_en, $model->title_en);
         });

@@ -1,10 +1,10 @@
 <?php
-// A real race: the admin tool "dedicate an item" (WareDedicateAction, or DedicateAction with the Ware row) and a purchase
+// A real race: the admin tool "dedicate an item" (WareDedicateAction) and a purchase
 // of the SAME item by the SAME user, at the same instant, in two PHP processes against COMMITTED rows.
 //
 //   php admin_grant_vs_buy_race.php drive <iterations> <scenario> <tool>
 //        scenario: unstarted (a bought, never used pack) | running (a pack with a running clock)
-//        tool: ware (WareDedicateAction) | row (DedicateAction)
+//        tool: ware (WareDedicateAction)
 //   php admin_grant_vs_buy_race.php worker <admin|buy> <userId> <wareId> <startMicro> <adminId> <tool>
 //
 // Run by AdminGrantVersusPurchaseRaceTest in its own process (the rows have to be COMMITTED for a second process to see them).
@@ -44,14 +44,10 @@ if (($argv[1] ?? '') === 'worker') {
 
     Auth::shouldUse('admin');
     Auth::guard('admin')->loginUsingId($adminId);
-    $request = Request::create('/admin/_handle_action_', 'POST', ['id' => $wid, 'days' => 5] + ($tool === 'row' ? ['user_id' => $user->id] : ['user_uid' => (string) \App\Support\Identity\UserNumber::of($user)]));
+    $request = Request::create('/admin/_handle_action_', 'POST', ['id' => $wid, 'days' => 5, 'user_uid' => (string) \App\Support\Identity\UserNumber::of($user)]);
     app()->instance('request', $request);
     ob_start();
-    if ($tool === 'row') {
-        $result = (new \Modules\Mall\Admin\Actions\DedicateAction())->handle(\Modules\Mall\Models\Ware::find($wid), $request);
-    } else {
-        $result = (new \Modules\Mall\Admin\Actions\WareDedicateAction())->handle($request);
-    }
+    $result = (new \Modules\Mall\Admin\Actions\WareDedicateAction())->handle($request);
     $data = $result->send()->getData(true);
     ob_end_clean();
     echo json_encode(['type' => $data['toastr']['type'] ?? null, 'status' => ($data['status'] ?? false) ? 200 : 500]), "\n";

@@ -15,11 +15,11 @@ use ReflectionClass;
 use Tests\TestCase;
 
 /**
- * voice-room/meow-live-backend#581, addEvintsWareToUser: the official message
+ * addEvintsWareToUser: the official message
  * ("You have received a gift: X") is user-facing and must follow the reader's
  * language.
  *
- * Owner decision: the money ledger does NOT change. `user_coin_logs.item_name`
+ * The money ledger does NOT change. `user_coin_logs.item_name`
  * is a record, not a screen, and the panel search (ChargeController) matches on
  * it, so MallService::buyWares / sendWare and the seats card sale (SeatCards) keep writing the
  * original `wares.name` whatever the header says. The tests below pin both
@@ -38,7 +38,7 @@ class WareNameInPurchaseAndEventTextsSpeaksTheReadersLanguageTest extends TestCa
     {
         parent::setUp();
         if (! \App\Support\FeatureCalls::has('wallet.charge_coins')) {
-            $this->markTestSkipped('the ledger line is the wallet feature\'s: it is not installed here');
+            $this->fail('the ledger line is the wallet feature\'s: it is not installed here');
         }
 
         if (DB::connection()->getDriverName() !== 'mysql') {
@@ -75,7 +75,7 @@ class WareNameInPurchaseAndEventTextsSpeaksTheReadersLanguageTest extends TestCa
 
     private function user(int $coinBalance = 100000): User
     {
-        $id = DB::table('users')->insertGetId(['name' => 'QA581', 'uid' => random_int(10000000, 99999999), 'coin_balance' => $coinBalance,
+        $id = DB::table('users')->insertGetId(['name' => 'QA', 'uid' => random_int(10000000, 99999999), 'coin_balance' => $coinBalance,
             'notification_id' => null, 'created_at' => now(), 'updated_at' => now()]);
 
         return User::findOrFail($id);
@@ -106,6 +106,7 @@ class WareNameInPurchaseAndEventTextsSpeaksTheReadersLanguageTest extends TestCa
         return (string) $names[0];
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_event_ware_message_is_english_for_an_english_reader(): void
     {
         $this->readerSpeaks('en');
@@ -119,6 +120,7 @@ class WareNameInPurchaseAndEventTextsSpeaksTheReadersLanguageTest extends TestCa
         $this->assertDoesNotMatchRegularExpression(self::ARABIC, $text, "Arabic leaked: {$text}");
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_event_ware_message_names_the_ware_in_the_feature_variant_too(): void
     {
         $this->readerSpeaks('en');
@@ -133,6 +135,7 @@ class WareNameInPurchaseAndEventTextsSpeaksTheReadersLanguageTest extends TestCa
         $this->assertStringNotContainsString('إطار ذهبي', $text);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_buying_a_ware_keeps_the_original_name_in_the_ledger_for_an_english_reader(): void
     {
         $this->readerSpeaks('en');
@@ -143,6 +146,7 @@ class WareNameInPurchaseAndEventTextsSpeaksTheReadersLanguageTest extends TestCa
         $this->assertSame('إطار ذهبي', $this->coinLogName($buyer), 'the ledger keeps the original name, whatever the reader speaks');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_sending_a_ware_keeps_the_original_name_in_the_ledger_for_an_english_reader(): void
     {
         $this->readerSpeaks('en');
@@ -154,6 +158,7 @@ class WareNameInPurchaseAndEventTextsSpeaksTheReadersLanguageTest extends TestCa
         $this->assertSame('إطار ذهبي', $this->coinLogName($sender), 'the ledger keeps the original name, whatever the reader speaks');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_buying_a_seats_card_keeps_the_original_name_in_the_ledger_for_an_english_reader(): void
     {
         $this->readerSpeaks('en');
@@ -164,6 +169,7 @@ class WareNameInPurchaseAndEventTextsSpeaksTheReadersLanguageTest extends TestCa
         $this->assertSame('إطار ذهبي', $this->coinLogName($buyer), 'the ledger keeps the original name, whatever the reader speaks');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_an_arabic_reader_gets_the_same_ledger_name(): void
     {
         $this->readerSpeaks('ar');

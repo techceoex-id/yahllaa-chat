@@ -10,14 +10,15 @@ use Tests\Support\WalksPanelPages;
 use Tests\TestCase;
 
 /**
- * voice-room/meow-live-backend#709: the pages the owner pointed at really answer with the product-picture component
- * (class pnl-pi, the fixed box), for a PNG and for an SVGA, and no longer with an <img> sized by the grid.
+ * The admin pages answer with the product-picture component (class pnl-pi, the fixed box), for a PNG and for an SVGA,
+ * never with an <img> sized by
+ * the grid.
  */
 class ProductImageColumnsRenderTest extends TestCase
 {
     use \Modules\Mall\Tests\Support\RequiresFeatures;
 
-    protected array $needsFeatures = ['Mall', 'Vip', 'Gifts'];
+    protected array $needsFeatures = ['Mall'];
 
     use DatabaseTransactions, FillsRows, WalksPanelPages;
 
@@ -30,7 +31,7 @@ class ProductImageColumnsRenderTest extends TestCase
         parent::setUp();
 
         if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->markTestSkipped('The admin screens need the MySQL schema.');
+            $this->fail('The admin screens need the MySQL schema.');
         }
 
         $this->seedPerfWorld(2);
@@ -52,8 +53,10 @@ class ProductImageColumnsRenderTest extends TestCase
         return $html;
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Vip')]
     public function test_the_vip_wares_grid_draws_both_pictures_in_the_component(): void
     {
+        $this->requireFeatures('Vip');
         $this->fillRow('wares', ['get_type' => 1, 'type' => 4, 'level' => 1, 'show_img' => self::PNG, 'img2' => self::SVGA, 'name' => 'p709 vip ware']);
 
         $html = $this->row($this->page('/admin/wares-vips'), self::PNG);
@@ -72,8 +75,11 @@ class ProductImageColumnsRenderTest extends TestCase
         $this->assertMatchesRegularExpression('#<span class="pnl-pi pnl-pi--svga" data-preview-svga="[^"]*' . preg_quote(self::SVGA, '#') . '"#', $html);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Vip')]
+    #[\PHPUnit\Framework\Attributes\Group('needs:Gifts')]
     public function test_the_level_gift_grid_draws_the_png_and_the_svga_in_the_component(): void
     {
+        $this->requireFeatures('Vip', 'Gifts');
         $ovip = $this->fillRow('o_vips', ['level' => 7]);
         $this->fillRow('wares', ['get_type' => 1, 'type' => 4, 'level' => 7, 'is_active_for_vip' => 1, 'show_img' => self::PNG, 'img2' => self::SVGA, 'name' => 'p709 frame']);
 
@@ -82,11 +88,13 @@ class ProductImageColumnsRenderTest extends TestCase
         $this->assertMatchesRegularExpression('#<span class="pnl-pi" data-preview-src="[^"]*' . preg_quote(self::PNG, '#') . '"#', $html);
         $this->assertMatchesRegularExpression('#<span class="pnl-pi pnl-pi--svga" data-preview-svga="[^"]*' . preg_quote(self::SVGA, '#') . '"#', $html);
         $this->assertStringContainsString('data-anim="svga" data-autoplay="1"', $html);
-        $this->assertStringNotContainsString('pnl-pi__tag', $html, 'the grey SVGA square is gone (#754)');
+        $this->assertStringNotContainsString('pnl-pi__tag', $html, 'the grey SVGA square is gone');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Gifts')]
     public function test_the_gifts_grid_draws_the_icon_in_the_component(): void
     {
+        $this->requireFeatures('Gifts');
         $this->fillRow('gifts', ['img' => self::PNG, 'show_img' => self::PNG, 'name' => 'p709 gift']);
 
         $html = $this->row($this->page('/admin/gifts'), self::PNG);

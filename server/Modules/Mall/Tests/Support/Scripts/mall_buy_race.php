@@ -1,5 +1,5 @@
 <?php
-// Two real PHP processes buy the same ware for the same user at the same instant (#423).
+// Two real PHP processes buy the same ware for the same user at the same instant.
 //
 //   php mall_buy_race.php drive <iterations> <scenario>   - creates committed rows, runs two workers, prints one JSON line per
 //                                                           iteration, removes its rows. scenario: unstarted | running
@@ -50,7 +50,7 @@ $startDi = 100000;
 $out = [];
 
 for ($i = 0; $i < $iterations; $i++) {
-    $uid = DB::table('users')->insertGetId(['name' => 'QA423RACE', 'uid' => random_int(10000000, 99999999), 'coin_balance' => $startDi, 'created_at' => now(), 'updated_at' => now()]);
+    $uid = DB::table('users')->insertGetId(['name' => 'QA race', 'uid' => random_int(10000000, 99999999), 'coin_balance' => $startDi, 'created_at' => now(), 'updated_at' => now()]);
     $wid = DB::table('wares')->insertGetId(['name' => 'QA-423R-' . uniqid(), 'enable' => 1, 'level' => 0, 'exp' => 0, 'type' => 4, 'get_type' => 4, 'price' => 100, 'expire' => 7, 'num' => 1, 'created_at' => now(), 'updated_at' => now()]);
     $initialExpire = $scenario === 'running' ? time() + 100 * 86400 : null;
     $pid = DB::table('packs')->insertGetId(['user_id' => $uid, 'type' => 4, 'get_type' => 4, 'target_id' => $wid, 'num' => 1, 'days' => 7, 'expire' => $initialExpire, 'is_used' => $scenario === 'running' ? 1 : 0, 'using' => 0, 'use_num' => 0, 'price' => 100, 'created_at' => now(), 'updated_at' => now()]);
@@ -58,7 +58,7 @@ for ($i = 0; $i < $iterations; $i++) {
     $senders = [];
     if ($gift) {
         foreach ([0, 1] as $n) {
-            $senders[$n] = DB::table('users')->insertGetId(['name' => 'QA423RACE', 'uid' => random_int(10000000, 99999999), 'coin_balance' => $startDi, 'created_at' => now(), 'updated_at' => now()]);
+            $senders[$n] = DB::table('users')->insertGetId(['name' => 'QA race', 'uid' => random_int(10000000, 99999999), 'coin_balance' => $startDi, 'created_at' => now(), 'updated_at' => now()]);
         }
     }
 

@@ -65,7 +65,7 @@ class VipCallsTest extends TestCase
         $this->assertIsArray(FeatureCalls::call('vip_wares.type_options', null, [WareType::AvatarFrame->value]));
         $this->assertSame(0, FeatureCalls::call('vip_wares.vip_item_count', -1, 987654));
 
-        $userId = (int) DB::table('users')->insertGetId(['name' => 'VC-user', 'uid' => random_int(10000000, 99999999), 'coin_balance' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        $userId = (int) DB::table('users')->insertGetId(['name' => 'VC-user', 'uid' => random_int(10000000, 99999999), 'created_at' => now(), 'updated_at' => now()]);
         $user = User::find($userId);
         $this->assertSame('', FeatureCalls::call('vip_wares.has_color_in_pack', true, $userId, WareType::AvatarFrame->value, true));
         $this->assertIsString(FeatureCalls::call('vip_bag.vip_icon', null, $user));

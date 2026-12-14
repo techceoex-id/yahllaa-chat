@@ -6,15 +6,11 @@ use Modules\Mall\Enums\WareType;
 use App\Services\SettingsService;
 
 /**
- * The kinds of product the store sells, in the order the app shows them, and which of them are open
- * (voice-room/meow-live-backend#715, owner 2026-10-08).
- *
- * Stored as ONE settings row, `mall_types`: a JSON list of {type, order, enabled}. The panel writes it
- * (StoreTypesController), `POST config/app-check` serves it to the app (it builds the store and bag tabs from it) and the
- * mall endpoints refuse a stopped type. What a user already owns of a stopped type stays: only selling and listing stop.
- *
- * A type missing from the stored list (a new kind, or nothing stored yet) is open and goes after the stored ones in the
- * default order, so a client that never opened the screen sells exactly what it sold before.
+ * The kinds of product the store sells, in the order the app shows them, and which of them are open.
+ * Stored as one settings row, `mall_types`: a JSON list of {type, order, enabled}. The panel writes it
+ * (StoreTypesController), `POST config/app-check` serves it to the app, and the mall endpoints refuse a stopped type.
+ * What a user already owns of a stopped type stays.
+ * A type missing from the stored list is open and goes after the stored ones in the default order.
  */
 final class StoreTypes
 {
@@ -99,7 +95,7 @@ final class StoreTypes
         }, self::storedRows());
     }
 
-    /** the owner's own order and switches, as stored: an add-on that is not installed does not change what the owner chose */
+    /** The saved order and switches, as stored: an add-on that is not installed does not change them. */
     private static function storedRows(): array
     {
         $stored = self::rawStored();
@@ -144,7 +140,7 @@ final class StoreTypes
         return array_values(array_map(fn ($r) => $r['type'], array_filter(self::all(), fn ($r) => $r['enabled'])));
     }
 
-    /** true only for a store type the owner switched off; a type outside the store is not this class's to refuse */
+    /** true only for a store type that was switched off; a type outside the store is not this class's to refuse */
     public static function isStopped(int|string|null $type): bool
     {
         if (! is_numeric($type) || ! in_array((int) $type, self::knownTypes(), true)) {

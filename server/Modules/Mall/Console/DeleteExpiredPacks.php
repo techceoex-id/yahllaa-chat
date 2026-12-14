@@ -7,9 +7,8 @@ use Illuminate\Console\Command;
 use App\Support\FeatureCalls;
 
 /**
- * Deletes the packs and the user VIPs whose time is over (#648). This ran inside GET api/user_info/my_pack for every
- * caller (a table-wide DELETE on a read); it is a scheduled job now, with the same predicate. The reads hide ended rows
- * themselves (Pack::scopeNotEnded, PackService::userPack), so nothing a user sees depends on how recently this ran.
+ * Deletes the packs and the user VIPs whose time is over. The reads hide ended rows themselves (Pack::scopeNotEnded,
+ * PackService::userPack), so nothing a user sees depends on when this ran.
  */
 class DeleteExpiredPacks extends Command
 {

@@ -182,7 +182,7 @@ class FoldWareNameAndTitleCopiesTest extends TestCase
         $this->assertSame(1, DB::table(self::BACKUP)->where('id', $a)->count());
     }
 
-    /** the owner's rule: a second run reads the rows as they are NOW and never puts back what the backup (or the first run) held */
+    /** A second run reads the rows as they are NOW and never puts back what the backup (or the first run) held */
     public function test_with_arabic_as_the_default_what_an_admin_changed_between_two_runs_stays(): void
     {
         $this->setDefault('ar');

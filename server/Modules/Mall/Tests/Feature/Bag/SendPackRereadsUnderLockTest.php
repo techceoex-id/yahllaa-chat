@@ -30,7 +30,7 @@ class SendPackRereadsUnderLockTest extends TestCase
         \App\Services\AppFeatureService::forgetStatus('mall');
         $this->withoutMiddleware([CheckLatestToken::class, UpdateLastSeen::class]);
         foreach (['a', 'b'] as $k) {
-            $id = DB::table('users')->insertGetId(['name' => "SPL-$k", 'uid' => random_int(10000000, 99999999), 'coin_balance' => 0, 'created_at' => now(), 'updated_at' => now()]);
+            $id = DB::table('users')->insertGetId(['name' => "SPL-$k", 'uid' => random_int(10000000, 99999999), 'created_at' => now(), 'updated_at' => now()]);
             $this->$k = User::findOrFail($id);
         }
         Sanctum::actingAs($this->a);

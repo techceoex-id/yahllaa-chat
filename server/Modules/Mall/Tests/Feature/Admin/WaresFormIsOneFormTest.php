@@ -9,19 +9,15 @@ use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
 
 /**
- * Owner 2026-11-08, /admin/wares/create: "it asks for the name in Arabic and in English, and the title too: that contradicts our translation
- * system. And the form of the All tab is not the form of the other tabs: the All form has no picture and no video."
- *
- * One box for the name and one for the title (the default language; the other languages come from the translation screen), and ONE form: the
- * All tab and every kind's tab open the same page, and the type picked in it shows the media fields that kind reads, without a reload.
+ * One box for the name and one for the title (the default language; the other languages come from the translation
+ * screen), and one form: the All tab
+ * and every kind's tab open the same page, and the type picked in it shows the media fields that kind reads, without
+ * a reload.
  */
 class WaresFormIsOneFormTest extends TestCase
 {
     use DatabaseTransactions;
-    use \Modules\Mall\Tests\Support\RequiresFeatures;
     use ProvisionsAdminRbac;
-
-    protected array $needsFeatures = ['Mall'];
 
     private function admin(): Admin
     {
@@ -115,7 +111,8 @@ class WaresFormIsOneFormTest extends TestCase
     {
         $html = $this->page('/admin/wares/create');
 
-        $this->assertSame(1, preg_match('/<div class="[^"]*"[^>]*>(?:(?!<\/div>).)*name="price".*?<\/div>/s', $html), 'the price field is on the page');
+        // a plain search: a pattern can run out of PCRE's backtrack limit on a bigger page (preg_match gives false)
+        $this->assertStringContainsString('name="price"', $html, 'the price field is on the page');
         $this->assertStringContainsString('🪙', $html, 'the coin icon is the symbol of the price');
         $this->assertStringNotContainsString('"digits":2', preg_replace('/\s+/', '', $html), 'a price in coins has no cents');
         $this->assertDoesNotMatchRegularExpression('/input-group-addon[^>]*>\s*\$\s*</', $html, 'no dollar sign beside the price');
@@ -137,7 +134,7 @@ class WaresFormIsOneFormTest extends TestCase
         foreach (['Choose the type', 'Choose the file type'] as $text) {
             $this->assertStringContainsString(json_encode(__($text)), $html, $text);
         }
-        if (\App\Support\FeatureSwitchModules::featureInstalled('vip')) {
+        if ((\Nwidart\Modules\Facades\Module::has('Vip') && \Nwidart\Modules\Facades\Module::isEnabled('Vip'))) {
             $this->assertStringContainsString(json_encode(__('Choose the level')), $html);
         }
     }

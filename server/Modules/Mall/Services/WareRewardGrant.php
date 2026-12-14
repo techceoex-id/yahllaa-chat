@@ -12,8 +12,8 @@ use App\Services\Rewards\RewardSpec;
 use App\Services\Rewards\SkipReason;
 
 /**
- * The older RewardGrant port of the 'ware' kind, for the askers that have not moved to the engine (Levels, DailyPrize, Tasks). It holds no logic of
- * its own: every answer is the one of {@see WareKind}, so those askers get what the engine gives. It goes when the last of them moves (P3).
+ * The older RewardGrant port of the 'ware' kind, for Levels, DailyPrize and Tasks. Every answer is the one of {@see
+ * WareKind}.
  */
 final class WareRewardGrant implements RewardGranter
 {

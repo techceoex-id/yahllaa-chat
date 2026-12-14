@@ -21,7 +21,7 @@ class WaresCallsArePlainValuesTest extends TestCase
     {
         parent::setUp();
         if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->markTestSkipped('needs the MySQL schema');
+            $this->fail('needs the MySQL schema');
         }
         MallServiceProvider::registerBagFeatureCalls();
     }
@@ -47,7 +47,7 @@ class WaresCallsArePlainValuesTest extends TestCase
     public function test_grant_takes_ids_and_puts_the_ware_in_the_bag(): void
     {
         $wareId = $this->ware();
-        $userId = (int) DB::table('users')->insertGetId(['name' => 'WC-user', 'uid' => random_int(10000000, 99999999), 'coin_balance' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        $userId = (int) DB::table('users')->insertGetId(['name' => 'WC-user', 'uid' => random_int(10000000, 99999999), 'created_at' => now(), 'updated_at' => now()]);
 
         $this->assertTrue(FeatureCalls::call('wares.grant', false, $userId, $wareId, 5, null, 'reward'));
         $this->assertSame(1, DB::table('packs')->where('user_id', $userId)->where('target_id', $wareId)->count());
@@ -59,7 +59,7 @@ class WaresCallsArePlainValuesTest extends TestCase
     {
         $this->assertTrue(FeatureCalls::has('mall.grant_ware'), 'RankingReward asks this name; nobody answered it before');
         $wareId = $this->ware();
-        $user = User::findOrFail((int) DB::table('users')->insertGetId(['name' => 'WC-prize', 'uid' => random_int(10000000, 99999999), 'coin_balance' => 0, 'created_at' => now(), 'updated_at' => now()]));
+        $user = User::findOrFail((int) DB::table('users')->insertGetId(['name' => 'WC-prize', 'uid' => random_int(10000000, 99999999), 'created_at' => now(), 'updated_at' => now()]));
 
         $this->assertTrue(FeatureCalls::call('mall.grant_ware', false, $user, $wareId, 7, 'gift-ranking'));
         $pack = DB::table('packs')->where('user_id', $user->id)->where('target_id', $wareId)->first();

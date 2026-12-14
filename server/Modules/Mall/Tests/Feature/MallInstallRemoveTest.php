@@ -199,6 +199,7 @@ final class MallInstallRemoveTest extends TestCase
         return $out;
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:SpecialId')]
     public function test_the_store_and_its_addons_install_and_remove_on_an_empty_server(): void
     {
         $this->buildTheEmptyServer();

@@ -7,17 +7,14 @@ use App\Models\User;
 use App\Services\UserCounterServices;
 
 /**
- * The push and in-app messages of this feature. They lived in the base App\Helpers\CustomNotification; every caller is this
- * feature, so they moved here with their texts, message types and recipients unchanged. The shared senders (charges, multiLang,
+ * The push and in-app messages of this feature. The shared senders (charges, multiLang,
  * appNameOrBrand, officialMessagesCounter) stay in the base notification helper.
  */
 class PackNotifier
 {
     /**
-     * The one map from a ware type to the word the "sent you :ware" message uses for it (#697). It used to be a `match` that had 4 as
-     * the bubble and 5 as the frame (the other way round: 4 is the avatar frame, 5 the bubble), 11 as the entering effect (it is 6;
-     * 12 is the Wabble) and nothing for the speech wave or the profile frame. Every type WearService::WEARABLE can hold has a line here
-     * a type not listed gets the generic wording.
+     * The one map from a ware type to the word the "sent you :ware" message uses. Every type WearService::WEARABLE
+     * can hold has a line here; a type not listed gets the generic wording.
      */
     public const MALL_WARE_LABEL = [
         4 => 'mall_ware_frame',

@@ -9,11 +9,10 @@ use Laravel\Sanctum\Sanctum;
 use Tests\Feature\Regression\RegressionTestCase;
 
 /**
- * Owner 2026-11-16: a product that needs a VIP level says so on its card before the user buys. The list of GET mall/wares carries `vip_level`
+ * A product that needs a VIP level says so on its card before the user buys. The list of GET mall/wares carries `vip_level`
  * (the product's own `level` column: 0 = open to everyone), read from the rows the list already loads: no query per product. A purchase without
  * the level is refused in the reader's language with the level in the text, before a coin moves.
  */
-#[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
 class StoreListShowsTheVipLevelTest extends RegressionTestCase
 {
     use \Modules\Mall\Tests\Support\OpensTheWallet;
@@ -21,7 +20,6 @@ class StoreListShowsTheVipLevelTest extends RegressionTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->openTheWallet();
         $this->withoutMiddleware([CheckLatestToken::class, UpdateLastSeen::class]);
         DB::table('app_features')->updateOrInsert(['slug' => 'mall'], ['status' => 1]);
         \App\Support\FeatureSwitch::flush();
@@ -35,8 +33,10 @@ class StoreListShowsTheVipLevelTest extends RegressionTestCase
         ]);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_the_list_says_which_vip_level_each_product_needs(): void
     {
+        $this->openTheWallet();
         $locked = $this->ware(1);
         $high = $this->ware(7);
         $open = $this->ware(0);
@@ -49,8 +49,10 @@ class StoreListShowsTheVipLevelTest extends RegressionTestCase
         $this->assertSame(0, $rows[$open]['vip_level']);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_product_with_no_level_set_says_zero(): void
     {
+        $this->openTheWallet();
         $id = (int) DB::table('wares')->insertGetId([
             'name' => 'QA-vip-null', 'enable' => 1, 'level' => null, 'exp' => 0, 'type' => 4, 'get_type' => 4,
             'price' => 5, 'expire' => 30, 'num' => 1, 'created_at' => now(), 'updated_at' => now(),
@@ -62,8 +64,10 @@ class StoreListShowsTheVipLevelTest extends RegressionTestCase
         $this->assertSame(0, $row['vip_level']);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_the_level_costs_no_query_per_product(): void
     {
+        $this->openTheWallet();
         Sanctum::actingAs($user = $this->makeUser());
         $this->ware(1);
         $this->ware(2);
@@ -86,8 +90,10 @@ class StoreListShowsTheVipLevelTest extends RegressionTestCase
         $this->assertSame($few, $many, 'the list asks the database a different number of times for 14 products than for 2');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_buying_without_the_level_is_refused_with_the_level_in_the_text_in_both_languages(): void
     {
+        $this->openTheWallet();
         $id = $this->ware(1, 4, 44);
         $user = $this->makeUser(['coin_balance' => 5000]);
         Sanctum::actingAs($user);

@@ -7,12 +7,9 @@ use Modules\Mall\Enums\WareType;
 use Illuminate\Http\Request;
 
 /**
- * Which fields a product form shows for a ware type (voice-room/meow-live-backend#737, owner 2026-10-09): a product form offers
- * what its type reads and nothing else. The inventory behind the table is on the issue: every column here is one the API or
- * the app really reads for that type.
- *
- * The form is built from this (WareController, WareVipController) and the same table decides which posted fields are dropped
- * on save, so a request made without the page cannot write a column the type has no use for.
+ * Which fields a product form shows for a ware type: what the API or the app reads for that type, and nothing else.
+ * The same table decides which posted fields are dropped on save, so a request made without the page cannot write
+ * another column.
  */
 final class WareFormFields
 {
@@ -57,7 +54,7 @@ final class WareFormFields
 
     /**
      * @return string[] the groups of fields the type shows; none for no type yet (a new product that has not picked one)
-     *                  and none for a behaviour (a flag on a VIP level, no picture, #735)
+     *                  and none for a behaviour (a flag on a VIP level, no picture)
      */
     public static function groups(int|string|null $type): array
     {

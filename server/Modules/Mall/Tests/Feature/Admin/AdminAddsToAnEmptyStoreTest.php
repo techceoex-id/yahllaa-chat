@@ -17,7 +17,7 @@ use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
 
 /**
- * Owner 2026-11-05: the store arrives empty and the admin adds the products. On an empty `wares` the products screen opens (every kind's tab),
+ * The store arrives empty and the admin adds the products. On an empty `wares` the products screen opens (every kind's tab),
  * the add form saves a product with its picture, and the app's list shows it with that picture.
  */
 class AdminAddsToAnEmptyStoreTest extends TestCase
@@ -32,7 +32,6 @@ class AdminAddsToAnEmptyStoreTest extends TestCase
         Queue::fake();
         Http::fake(['*' => Http::response([], 200)]);
         CustomNotification::spy();
-        $this->openTheWallet();
         $this->withoutMiddleware([CheckLatestToken::class, UpdateLastSeen::class]);
         DB::table('app_features')->updateOrInsert(['slug' => 'mall'], ['status' => 1]);
         \App\Support\FeatureSwitch::flush();
@@ -50,8 +49,10 @@ class AdminAddsToAnEmptyStoreTest extends TestCase
         return Admin::find($id);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_the_products_screen_opens_empty_and_a_product_added_there_reaches_the_app_with_its_picture(): void
     {
+        $this->openTheWallet();
         Storage::fake('admin');
         $admin = $this->admin();
         $this->assertSame(0, DB::table('wares')->count());

@@ -13,15 +13,12 @@ use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
 
 /**
- * voice-room/meow-live-backend#692 (owner): the bubble (ware type 5) is dynamic in the app, so the panel no longer offers
- * the manual top/left/right/bottom margins. The columns on `wares` and GET mall/padding stay exactly as they were: the apps
- * clients already run still read them.
+ * The bubble (ware type 5) is dynamic in the app, so the panel does not offer manual margins. The columns on `wares`
+ * and GET mall/padding stay for
+ * the apps already installed.
  */
 class BubbleWareHasNoManualPaddingTest extends TestCase
 {
-    use \Modules\Mall\Tests\Support\RequiresFeatures;
-
-    protected array $needsFeatures = ['Mall'];
 
     use DatabaseTransactions;
     use ProvisionsAdminRbac;

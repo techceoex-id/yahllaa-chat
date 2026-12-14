@@ -16,19 +16,17 @@ use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
 
 /**
- * The kinds the features sell through the store (owner 2026-11-12): kind 30 is one picture, kind 31 is a pair (show_img = the open one,
+ * The kinds the features sell through the store: kind 30 is one picture, kind 31 is a pair (show_img = the open one,
  * img2 = the locked one) and the pair is needed whole. Neither shows half image, key or key list.
  */
 class WareFormPicturePairTest extends TestCase
 {
     use DatabaseTransactions;
     use ProvisionsAdminRbac;
-    use \Modules\Mall\Tests\Support\RequiresFeatures;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->requireFeatures('Mall');
         Queue::fake();
         Http::fake(['*' => Http::response([], 200)]);
         CustomNotification::spy();

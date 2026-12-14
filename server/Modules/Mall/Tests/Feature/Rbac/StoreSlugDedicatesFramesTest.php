@@ -13,26 +13,24 @@ use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
 
 /**
- * The store's dedicate action is gated by the store's own slugs (moved from the badges tests, 11-06). Every actor holds slugs taken
+ * The store's dedicate action is gated by the store's own slugs. Every actor holds slugs taken
  * from the database, never slugs the test invents, and the request goes through the real /admin/_handle_action_ executor.
  */
 class StoreSlugDedicatesFramesTest extends TestCase
 {
     use DatabaseTransactions;
     use ProvisionsAdminRbac;
-    use \Modules\Mall\Tests\Support\RequiresFeatures;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->requireFeatures('Mall');
         Http::fake(['*' => Http::response(['name' => 'x'], 200)]);
     }
 
     private function actorHolding(string ...$slugs): Admin
     {
         $id = DB::table('admin_users')->insertGetId([
-            'email' => 'i579_' . uniqid(), 'password' => bcrypt('x'), 'name' => 'issue 579',
+            'email' => 'qa_' . uniqid(), 'password' => bcrypt('x'), 'name' => 'qa',
             'type' => 'employee', 'created_at' => now(), 'updated_at' => now(),
         ]);
 

@@ -19,16 +19,17 @@ use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
 
 /**
- * Tracker 125 / owner item 94 (ZG: "nothing I send from the dashboard works"): the panel's gift of an item (WareDedicateAction) goes to the person the typed
- * number names: his public uid, the special id he wears, or one he changed away from while he still holds it (letters allowed, up to 20). It never goes by the
- * internal users.id: a number that is another person's users.id names the holder of that number, or nobody, never that person. What reaches the bag is still
- * not worn (the owner has not decided that), and the notice tells the user it is in the bag.
+ * The panel's gift of an item (WareDedicateAction) goes to the person the typed number names: his public uid, the
+ * special id he wears, or one he
+ * changed away from while he still holds it (letters allowed, up to 20). It never goes by the internal users.id: a
+ * number that is another person's
+ * users.id names the holder of that number, or nobody. What reaches the bag is not worn, and the notice tells the
+ * user it is in the bag.
  */
 class WareDedicateGoesByTheNumberPeopleSeeTest extends TestCase
 {
     use \Modules\Mall\Tests\Support\RequiresFeatures;
 
-    protected array $needsFeatures = ['Profile', 'SpecialId'];
 
     use DatabaseTransactions;
     use ProvisionsAdminRbac;
@@ -37,7 +38,7 @@ class WareDedicateGoesByTheNumberPeopleSeeTest extends TestCase
     {
         parent::setUp();
         if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->markTestSkipped('needs the MySQL schema');
+            $this->fail('needs the MySQL schema');
         }
         Queue::fake();
 
@@ -66,7 +67,7 @@ class WareDedicateGoesByTheNumberPeopleSeeTest extends TestCase
 
     private function user(array $extra = []): User
     {
-        return User::findOrFail(DB::table('users')->insertGetId($extra + ['name' => 'QARCPUSER', 'uid' => (string) random_int(10000000, 99999999), 'coin_balance' => 0, 'created_at' => now(), 'updated_at' => now()]));
+        return User::findOrFail(DB::table('users')->insertGetId($extra + ['name' => 'QARCPUSER', 'uid' => (string) random_int(10000000, 99999999), 'created_at' => now(), 'updated_at' => now()]));
     }
 
     private function ware(): Ware
@@ -116,8 +117,10 @@ class WareDedicateGoesByTheNumberPeopleSeeTest extends TestCase
         $this->assertSame(0, (int) $pack->is_used, 'not worn at the grant (the owner has not decided otherwise)');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:SpecialId')]
     public function test_the_special_id_he_wears_with_letters_reaches_the_holder(): void
     {
+        $this->requireFeatures('SpecialId');
         $holder = $this->user();
         $value = 'RCP' . random_int(10000, 99999);
         $this->holdNumber($holder, $value, true, time() + 86400);
@@ -129,8 +132,10 @@ class WareDedicateGoesByTheNumberPeopleSeeTest extends TestCase
         $this->assertCount(1, $this->packsOf($holder, $ware));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:SpecialId')]
     public function test_the_special_id_he_changed_away_from_but_still_holds_reaches_him_too(): void
     {
+        $this->requireFeatures('SpecialId');
         $holder = $this->user();
         $old = 'OLD' . random_int(10000, 99999);
         $this->holdNumber($holder, $old, false, time() + 86400);
@@ -153,14 +158,16 @@ class WareDedicateGoesByTheNumberPeopleSeeTest extends TestCase
         $this->assertSame('error', $answer['toastr']['type'] ?? null, json_encode($answer));
         $this->assertCount(0, $this->packsOf($x, $ware), 'the internal id named a person who shows another number');
 
-        // the old hand-built post with only a users.id is not a recipient either
+        // a hand-built post with only a users.id is not a recipient either
         $answer = $this->give($ware, ['user_id' => (string) $x->id]);
         $this->assertSame('error', $answer['toastr']['type'] ?? null, json_encode($answer));
         $this->assertCount(0, $this->packsOf($x, $ware));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:SpecialId')]
     public function test_a_special_id_equal_to_another_persons_users_id_goes_to_the_holder_not_to_that_person(): void
     {
+        $this->requireFeatures('SpecialId');
         $x = $this->user();
         $holder = $this->user();
         $this->holdNumber($holder, (string) $x->id, true, time() + 86400);
@@ -173,8 +180,10 @@ class WareDedicateGoesByTheNumberPeopleSeeTest extends TestCase
         $this->assertCount(0, $this->packsOf($x, $ware), 'the person whose users.id it is got nothing');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:SpecialId')]
     public function test_an_ended_number_names_nobody_and_a_posted_users_id_beside_a_typed_number_does_not_win(): void
     {
+        $this->requireFeatures('SpecialId');
         $holder = $this->user();
         $other = $this->user();
         $ended = 'END' . random_int(10000, 99999);

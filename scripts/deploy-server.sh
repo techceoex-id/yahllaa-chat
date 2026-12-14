@@ -13,6 +13,20 @@ docker inspect "$C" >/dev/null 2>&1 || fail "container $C tidak ada" 10
 # Ambang banner khasbck: pecahan x3/x5 juga harus memunculkan banner (sebelumnya min multiplier 10, jadi hampir tidak pernah tampil).
 docker exec "$C" sh -lc 'cd /app && php artisan tinker --execute="settings()->set(\"lucky_cashback_banner_min_multiplier\", 3); settings()->set(\"lucky_cashback_banner_min_win\", 0); echo \"banner_min_mult=\" . settings()->get(\"lucky_cashback_banner_min_multiplier\") . \" banner_min_win=\" . settings()->get(\"lucky_cashback_banner_min_win\");"' 2>&1 | tail -2 || echo "PERINGATAN: set ambang banner gagal"
 
+# Mall 2.1.136: modul diganti utuh dari repo (folder lama disimpan sebagai .old), migrasi dijalankan, baris panel baru
+# ditanam, registri fitur dibekukan lagi, lalu octane disegarkan.
+if [ -f /tmp/mall.tgz ]; then
+  docker cp /tmp/mall.tgz "$C:/tmp/mall.tgz" || echo "PERINGATAN: arsip Mall tidak tersalin"
+  docker exec "$C" sh -c 'rm -rf /tmp/mall-x && mkdir -p /tmp/mall-x && tar xzf /tmp/mall.tgz -C /tmp/mall-x && rm -rf /app/Modules/Mall.new && cp -a /tmp/mall-x/Mall /app/Modules/Mall.new && rm -rf /app/Modules/Mall.old && mv /app/Modules/Mall /app/Modules/Mall.old && mv /app/Modules/Mall.new /app/Modules/Mall && echo modul-mall-diganti' || echo "PERINGATAN: ganti Mall gagal"
+  docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
+  docker exec "$C" php artisan migrate --force 2>&1 | tail -8 || echo "PERINGATAN: migrate Mall gagal"
+  docker exec "$C" php artisan feature:upgrade mall 2>&1 | tail -8 || echo "PERINGATAN: feature:upgrade mall gagal"
+  docker exec "$C" php artisan feature:cache >/dev/null 2>&1 || true
+  docker exec "$C" php artisan module:list 2>/dev/null | grep -iE "Mall" | head -2
+  docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
+  docker exec "$C" sh -c 'curl -s -o /dev/null -w "mall-api %{http_code}\n" http://127.0.0.1:8000/api/mall/types' || true
+fi
+
 # UTD Games 2.3.1: modul diganti utuh dari repo (folder lama disimpan sebagai .old), migrasi dijalankan, baris panel
 # yang baru ditanam, registri fitur dibekukan lagi, lalu octane disegarkan.
 if [ -f /tmp/gamesutd.tgz ]; then

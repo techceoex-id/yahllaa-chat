@@ -10,14 +10,14 @@ use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
 
 /**
- * #682 (owner decision 2026-10-07): a super package built on the admin panel never holds coins; coins live in event rewards
+ * A super package built on the admin panel never holds coins; coins live in event rewards
  * only. The option is gone from the form AND the store/update refuse a coin item sent by hand (the hidden option is not the guard).
  */
+#[\PHPUnit\Framework\Attributes\Group('needs:AdminPositions')]   // setUp needs its super_package_rewards table
 class SuperPackageHasNoCoinTest extends TestCase
 {
     use \Modules\Mall\Tests\Support\RequiresFeatures;
 
-    protected array $needsFeatures = ['Profile'];
 
     use ProvisionsAdminRbac, DatabaseTransactions;
 
@@ -26,10 +26,10 @@ class SuperPackageHasNoCoinTest extends TestCase
         parent::setUp();
         \Modules\Mall\Tests\Support\FixturePackageRewardKinds::install(fn ($end) => $this->beforeApplicationDestroyed($end));
         if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->markTestSkipped('The admin screens need the MySQL schema.');
+            $this->fail('The admin screens need the MySQL schema.');
         }
         if (! \Illuminate\Support\Facades\Schema::hasTable('super_package_rewards')) {
-            $this->markTestSkipped('needs the feature that owns the super package installed');
+            $this->fail('needs the feature that owns the super package installed');
         }
 
         Cache::flush();
@@ -100,7 +100,7 @@ class SuperPackageHasNoCoinTest extends TestCase
         return ['ware' => ['ware'], 'vip' => ['vip'], 'badge' => ['badge']];
     }
 
-    /** #695: type=ware with no ware chosen used to be saved (only "add & continue" asked for the item). */
+    /** type=ware with no ware chosen must be refused. */
     #[\PHPUnit\Framework\Attributes\DataProvider('itemTypesWithoutTheirItem')]
     public function test_an_item_type_with_no_item_is_refused_on_a_plain_save_too(string $type): void
     {
@@ -132,7 +132,7 @@ class SuperPackageHasNoCoinTest extends TestCase
         ];
     }
 
-    /** #699: the saved item is the one of the chosen type, whatever an old hidden field of another type still carries */
+    /** The saved item is the one of the chosen type, whatever an old hidden field of another type still carries */
     #[\PHPUnit\Framework\Attributes\DataProvider('typeWithAStaleValueInAnotherTypesField')]
     public function test_the_item_saved_is_the_field_of_the_chosen_type_not_the_first_field_that_carries_a_value(string $type, string $own, string $stale): void
     {
@@ -166,7 +166,7 @@ class SuperPackageHasNoCoinTest extends TestCase
         $this->assertSame(1, preg_match_all('/name="quantity"/', $html), 'repeated quantity inputs: PHP keeps the last one posted');
     }
 
-    /** #702: what the operator typed for the chosen type is what is saved, with the other types' copies posted empty */
+    /** What the operator typed for the chosen type is what is saved, with the other types' copies posted empty */
     public function test_a_vip_created_with_expire_30_saves_30_whatever_other_copies_are_posted(): void
     {
         $package = $this->package();

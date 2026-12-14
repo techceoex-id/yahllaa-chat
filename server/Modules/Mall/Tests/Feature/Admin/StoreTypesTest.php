@@ -18,7 +18,7 @@ use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
 
 /**
- * voice-room/meow-live-backend#715: the order of the store's tabs and which kinds are open. One settings row (`mall_types`) is
+ * The order of the store's tabs and which kinds are open. One settings row (`mall_types`) is
  * written by the "Store Types" screen, served to the app by app-check, and enforced by the mall endpoints (a stopped kind is not
  * listed and not sold, neither to oneself nor as a gift; what users own stays).
  */
@@ -32,8 +32,6 @@ class StoreTypesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->requireFeatures('Mall');
-
         Queue::fake();
         Http::fake(['*' => Http::response([], 200)]);
         CustomNotification::spy();
@@ -136,6 +134,7 @@ class StoreTypesTest extends TestCase
         $this->assertSame([1, 2, 3], array_slice(array_column($types, 'order'), 0, 3));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_stopped_kind_is_not_listed_and_is_refused_on_buy_and_gift_with_nothing_charged(): void
     {
         $this->openTheWallet(); // the sale runs through the wallet: with its switch closed every sale is refused, and the refusals below would prove nothing
@@ -159,6 +158,7 @@ class StoreTypesTest extends TestCase
         $this->assertSame(4900, (int) DB::table('users')->where('id', $buyer->id)->value('coin_balance'), 'control: an open kind still sells');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_what_a_user_already_owns_of_a_stopped_kind_stays(): void
     {
         $user = User::factory()->create();
@@ -207,6 +207,7 @@ class StoreTypesTest extends TestCase
         }
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_the_wabble_list_does_not_list_a_stopped_kind(): void
     {
         $user = User::factory()->create();
@@ -220,6 +221,7 @@ class StoreTypesTest extends TestCase
         $this->assertNotContains($wabble, array_column($this->getJson('/api/mall/wabbleAll')->assertOk()->json('data'), 'id'));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_the_bag_still_lists_what_the_user_owns_of_a_stopped_kind(): void
     {
         $user = User::factory()->create();
@@ -232,9 +234,10 @@ class StoreTypesTest extends TestCase
         Sanctum::actingAs($user);
 
         $rows = $this->getJson('/api/user_info/my_pack?type=5')->assertOk()->json('data');
-        $this->assertNotEmpty($rows, 'the bag must keep what the user owns of a stopped kind (#715)');
+        $this->assertNotEmpty($rows, 'the bag must keep what the user owns of a stopped kind');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_the_product_forms_offer_the_six_kinds_and_only_the_purchase_way(): void
     {
         $admin = $this->admin();
@@ -242,15 +245,17 @@ class StoreTypesTest extends TestCase
         $form = $this->actingAs($admin, 'admin')->get('/admin/wares/create')->assertOk()->getContent();
         preg_match('#<select[^>]*id="type"[^>]*>(.*?)</select>#s', $form, $m);
         preg_match_all('#<option value="(\d+)"#', $m[1] ?? '', $opts);
-        // the special id is sold by its own feature and is no ware kind of the store, so the form never draws it
-        $wareKinds = array_values(array_filter(StoreTypes::offeredTypes(), fn (int $type) => \Modules\Mall\Enums\WareType::tryFrom($type) !== null));
-        $this->assertEqualsCanonicalizing($wareKinds, array_map('intval', $opts[1]), 'the product form must offer the six store kinds');
+        // the form offers every kind the store sells right now (WareController::formTypeNames): its own six, and each kind an installed
+        // feature offers (the special id's 25, the room backgrounds' 30 and 31)
+        $this->assertEqualsCanonicalizing(StoreTypes::offeredTypes(), array_map('intval', $opts[1]), 'the product form must offer the six store kinds');
+        $this->assertEmpty(array_diff(array_keys(StoreTypes::OWN_KINDS), array_map('intval', $opts[1])), 'the six store kinds are all on the form');
 
-        // #737: a list with one option is not offered; a new product just takes purchase (4)
+        // A list with one option is not offered; a new product just takes purchase (4)
         $this->assertDoesNotMatchRegularExpression('#<select[^>]*name="get_type"#', $form);
         $this->assertMatchesRegularExpression('#<input[^>]*name="get_type"[^>]*value="4"#', $form, 'limited time purchase (6) is gone, only purchase is taken');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_editing_a_product_of_an_old_kind_keeps_its_kind_in_the_list(): void
     {
         $admin = $this->admin();

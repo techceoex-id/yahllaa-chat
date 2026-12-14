@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\Mall\Tests\Feature\Regression;
+namespace Modules\Mall\Tests\Feature\Admin;
 
 use App\Models\Admin;
 use Illuminate\Http\Request;
@@ -12,28 +12,25 @@ use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
 
 /**
- * backend issue #380: WareController::toggleEnable must not hand an internal exception's text to the admin.
+ * WareController::toggleEnable must not hand an internal exception's text to the admin.
  * Both cases force a real exception (no source-text checks): a missing ware raises nothing and answers 404,
  * and a real QueryException (the wares table renamed away for the call, restored in a finally) answers the
  * generic message while the detail goes to the log only.
  */
-class Issue380WareToggleEnableExceptionLeakTest extends TestCase
+class WareToggleEnableHidesTheExceptionTextTest extends TestCase
 {
-    use \Modules\Mall\Tests\Support\RequiresFeatures;
     use ProvisionsAdminRbac;
-
-    protected array $needsFeatures = ['Mall'];
 
     private function actingAsStarAdmin(): void
     {
         $adminId = DB::table('admin_users')->insertGetId([
-            'email' => 'qa-380-ware-' . uniqid(), 'password' => bcrypt('x'), 'name' => 'QA-380-WARE',
+            'email' => 'qa-ware-' . uniqid(), 'password' => bcrypt('x'), 'name' => 'QA-WARE',
             'created_at' => now(), 'updated_at' => now(),
         ]);
-        $roleId = $this->adminRoleId('qa-380-ware-role-' . uniqid(), ['name' => 'qa-380-ware-role-' . uniqid()]);
+        $roleId = $this->adminRoleId('qa-ware-role-' . uniqid(), ['name' => 'qa-ware-role-' . uniqid()]);
         $permId = DB::table('admin_permissions')->where('slug', '*')->value('id')
             ?: DB::table('admin_permissions')->insertGetId([
-                'name' => 'qa-380-ware-all-' . uniqid(), 'slug' => '*',
+                'name' => 'qa-ware-all-' . uniqid(), 'slug' => '*',
                 'http_method' => '', 'http_path' => '*',
                 'created_at' => now(), 'updated_at' => now(),
             ]);
@@ -47,7 +44,7 @@ class Issue380WareToggleEnableExceptionLeakTest extends TestCase
 
     private function withTableBroken(string $table, callable $callback)
     {
-        $tmp = $table . '_qa380_' . uniqid();
+        $tmp = $table . '_qa_' . uniqid();
         DB::statement("RENAME TABLE {$table} TO {$tmp}");
         try {
             return $callback();

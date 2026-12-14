@@ -9,18 +9,11 @@ use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
 
 /**
- * voice-room/meow-live-backend#140 follow-up.
- *
- * The select that picks a reward form's when() branch (type / target_type)
- * had no rule. A blank or unknown value opens no branch, so no target field is
- * demanded, the model's creating hook maps no target, and the insert hits the
- * NOT NULL `target` column: a 500 instead of a form error. Each parent now
- * carries required|in:<its when() values>.
+ * The select that picks a reward form's when() branch (type / target_type) needs required|in:<its when() values>. A
+ * blank or unknown value opens no
+ * branch, so no target field is demanded and the insert hits the NOT NULL `target` column: a 500 instead of a form
+ * error.
  */
-#[\PHPUnit\Framework\Attributes\Group('needs:HostLevel')]
-#[\PHPUnit\Framework\Attributes\Group('needs:Milestones')]
-#[\PHPUnit\Framework\Attributes\Group('needs:EventChargeKing')]
-#[\PHPUnit\Framework\Attributes\Group('needs:Vip')]
 class RewardTypeParentFieldIsValidatedTest extends TestCase
 {
     use DatabaseTransactions;
@@ -34,7 +27,7 @@ class RewardTypeParentFieldIsValidatedTest extends TestCase
         $this->withoutMiddleware(\App\Http\Middleware\VerifyCsrfToken::class);
 
         $adminId = DB::table('admin_users')->insertGetId([
-            'email' => 'nour140-reward-' . uniqid(), 'password' => bcrypt('x'), 'name' => 'nour', 'type' => 'employee',
+            'email' => 'qa-reward-' . uniqid(), 'password' => bcrypt('x'), 'name' => 'qa', 'type' => 'employee',
             'created_at' => now(), 'updated_at' => now(),
         ]);
         $roleId = $this->adminRoleId('administrator');
@@ -60,15 +53,15 @@ class RewardTypeParentFieldIsValidatedTest extends TestCase
                 return ["/admin/host-level-reward/{$owner}", 'host_level_rewards', 'host_level_id', 'type',
                     ['host_level_id' => $owner, 'type' => 'coins', 'target3' => '5']];
             case 'milestone':
-                $owner = DB::table('milestones')->insertGetId(['name' => 'nour140', 'slug' => 'nour140-' . uniqid(), 'created_at' => now(), 'updated_at' => now()]);
+                $owner = DB::table('milestones')->insertGetId(['name' => 'qa', 'slug' => 'qa-' . uniqid(), 'created_at' => now(), 'updated_at' => now()]);
 
                 return ["/admin/milestone-rewards/{$owner}", 'milestone_rewards', 'milestone_id', 'type',
-                    ['milestone_id' => $owner, 'type' => 'vip', 'rewardable_id2' => (string) DB::table('o_vips')->insertGetId(['name' => 'nour140-vip-' . uniqid(), 'created_at' => now(), 'updated_at' => now()]), 'expire' => '10']];
+                    ['milestone_id' => $owner, 'type' => 'vip', 'rewardable_id2' => (string) DB::table('o_vips')->insertGetId(['name' => 'qa-vip-' . uniqid(), 'created_at' => now(), 'updated_at' => now()]), 'expire' => '10']];
             case 'charge_event':
                 $owner = DB::table('charge_events')->insertGetId(['created_at' => now(), 'updated_at' => now()]);
 
                 return ["/admin/target-events-gift/{$owner}", 'reward_charges', 'charge_event_id', 'type',
-                    ['charge_event_id' => $owner, 'type' => 'coins', 'target3' => '5', 'expire' => '1']];
+                    ['charge_event_id' => $owner, 'type' => 'coins', 'target_coins' => '5', 'expire' => '1']];
         }
 
         throw new \LogicException($name);
@@ -79,7 +72,10 @@ class RewardTypeParentFieldIsValidatedTest extends TestCase
         return ['host level reward' => ['host_level'], 'milestone reward' => ['milestone'], 'charge event reward' => ['charge_event']];
     }
 
-    /** @dataProvider screens */
+    #[\PHPUnit\Framework\Attributes\Group('needs:HostLevel')]
+    #[\PHPUnit\Framework\Attributes\Group('needs:Milestones')]
+    #[\PHPUnit\Framework\Attributes\Group('needs:Vip')]
+    #[\PHPUnit\Framework\Attributes\DataProvider('screens')]
     public function test_a_valid_create_still_saves(string $name): void
     {
         [$uri, $table, $ownerColumn, , $payload] = $this->screen($name);
@@ -91,10 +87,13 @@ class RewardTypeParentFieldIsValidatedTest extends TestCase
         $this->assertSame(1, DB::table($table)->where($ownerColumn, $payload[$ownerColumn])->count());
     }
 
-    /** @dataProvider screens */
+    #[\PHPUnit\Framework\Attributes\Group('needs:HostLevel')]
+    #[\PHPUnit\Framework\Attributes\Group('needs:Milestones')]
+    #[\PHPUnit\Framework\Attributes\Group('needs:Vip')]
+    #[\PHPUnit\Framework\Attributes\DataProvider('screens')]
     public function test_a_blank_or_unknown_branch_value_is_a_form_error_not_a_500(string $name): void
     {
-        foreach (['blank' => '', 'unknown' => 'nour140-none-of-them'] as $kind => $value) {
+        foreach (['blank' => '', 'unknown' => 'qa-none-of-them'] as $kind => $value) {
             [$uri, $table, $ownerColumn, $parent, $payload] = $this->screen($name);
             $payload[$parent] = $value;
 

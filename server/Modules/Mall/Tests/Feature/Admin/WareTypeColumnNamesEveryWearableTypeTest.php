@@ -10,10 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
 
-/**
- * voice-room/meow-live-backend#693: the Type column of the wares screen listed 1/3/4/5/6/28 only, so a ware of type 7 (a
- * kind the owner adds from the panel) showed as a blank type. Every type a user can wear has a name there.
- */
+/** Every type a user can wear has a name in the Type column of the wares screen. */
 class WareTypeColumnNamesEveryWearableTypeTest extends TestCase
 {
     use DatabaseTransactions;
@@ -34,7 +31,7 @@ class WareTypeColumnNamesEveryWearableTypeTest extends TestCase
             $this->assertArrayHasKey($type, $names, "type {$type} is wearable but has no name in the Type column");
         }
     }
-    /** the owner knows type 12 only as «الوابل»: no Arabic text of the panel or the app may call it «تأثير الدخول» */
+    /** type 12 is the wabble everywhere: no Arabic text of the panel or the app may call it an entrance effect */
     public function test_no_arabic_text_calls_the_wabble_the_entry_effect(): void
     {
         $ar = json_decode(file_get_contents(module_path('Mall', 'Resources/lang/ar.json')), true);

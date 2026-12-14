@@ -41,11 +41,8 @@ class WareRepository extends AbstractRepository
             return [];
         }
 
-        // get_type 1 = an exclusive VIP-only ware; 4/6 = a store item a VIP
-        // level can point to instead of forcing a duplicate copy (owner
-        // decision, voice-room/meow-live-backend#329). `level` is what scopes
-        // this to VIP-granted rows either way - a plain store item never has
-        // one set.
+        // get_type 1 = a VIP-only ware; 4/6 = a store item a VIP level can point to instead of a copy. `level` is
+        // what scopes this to VIP-granted rows: a plain store item never has one.
         $rows = $this->model->query()->whereIn('get_type', [1, 4, 6])
             ->whereIn('type', $types)
             ->whereIn('level', $levels)

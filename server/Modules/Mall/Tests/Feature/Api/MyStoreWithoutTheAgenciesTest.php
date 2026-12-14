@@ -13,10 +13,11 @@ use Modules\Mall\Http\Resources\MyStoreResource;
 use Tests\TestCase;
 
 /**
- * GET my-store answered 500 on a server that has the store and the wallet but not the agencies (and not the family): the resource read
- * `$user->totalUserSalary->sum(...)`, a relation only the agencies feature adds, so it was null there. On a server that lists the
- * relation's null twin (Config/null_relations.php of the agencies, read from disk) the bug hides, which is why the suite never saw it:
- * the test takes every relation the features add to User away, which is how that server is.
+ * GET my-store answers on a server that has the store and the wallet but not the agencies or the family:
+ * `$user->totalUserSalary` is a relation only
+ * the agencies feature adds. A server that lists the relation's null twin (Config/null_relations.php of the agencies)
+ * hides a mistake here, so the test
+ * takes every relation the features add to User away.
  */
 class MyStoreWithoutTheAgenciesTest extends TestCase
 {
@@ -24,6 +25,9 @@ class MyStoreWithoutTheAgenciesTest extends TestCase
 
     /** @var array<class-string, array<string, \Closure>> the relations every model had when the test began */
     private array $resolvers = [];
+
+    /** @var array<string, array> the screens' sections the test took away, put back when it ends */
+    private array $sections = [];
 
     protected function setUp(): void
     {
@@ -41,6 +45,9 @@ class MyStoreWithoutTheAgenciesTest extends TestCase
     {
         (new \ReflectionProperty(Model::class, 'relationResolvers'))->setValue(null, $this->resolvers);
         parent::tearDown();
+        foreach ($this->sections as $property => $value) {
+            (new \ReflectionProperty(\App\Support\UserInfoSections::class, $property))->setValue(null, $value);
+        }
     }
 
     /** The features that add relations to User are "not installed": Eloquent no longer knows one of them, and nothing stands in for it. */
@@ -55,6 +62,15 @@ class MyStoreWithoutTheAgenciesTest extends TestCase
             }
         }
         $prop->setValue(null, $all);
+        // the sections the other features hang on the my-store screen (the agencies' earnings) go with them: a feature that is installed here
+        // would still ask for its relation
+        foreach (['relations', 'afterLoad'] as $property) {
+            $sections = new \ReflectionProperty(\App\Support\UserInfoSections::class, $property);
+            $this->sections[$property] = $sections->getValue();
+            $all = $sections->getValue();
+            unset($all['my_store']);
+            $sections->setValue(null, $all);
+        }
         $this->assertFalse((new User)->isRelation('totalUserSalary'), 'precondition: the salary relation is really gone');
     }
 

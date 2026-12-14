@@ -8,25 +8,15 @@ use Illuminate\Http\RedirectResponse;
 use Tests\TestCase;
 
 /**
- * Regression: a store item with no animation file could not be created.
- *
- * WareController's saving() refused whenever the media type could not be
- * resolved — and on CREATE with no svga uploaded there is nothing to resolve
- * from (no file, no posted type, no stored one). The refusal was a
- * flash + redirect, which the pjax form submit swallows: the admin filled the
- * whole form, pressed save, and the page did nothing at all. The animation
- * file is optional, so that item is legitimate and must save.
- *
- * The sibling screens (WareTabController, OvipGiftTapController) already
- * scoped the same check to editing; these tests pin the rule and the fact that
- * a refusal is now visible.
+ * A store item with no animation file can be created: on create with no svga uploaded there is no media type to
+ * resolve, and the animation file is
+ * optional. A refusal while editing must be visible to the admin.
  */
 class WareCreateWithoutAnimationTest extends TestCase
 {
     /**
-     * The exact inputs of "creating an item with no animation file": nothing
-     * detected, nothing posted, nothing stored. Null here is what used to
-     * abort the save.
+     * The exact inputs of "creating an item with no animation file": nothing detected, nothing posted, nothing
+     * stored. Null here must not abort the save.
      */
     public function test_resolver_returns_null_when_there_is_no_animation_anywhere(): void
     {
@@ -38,10 +28,11 @@ class WareCreateWithoutAnimationTest extends TestCase
     }
 
     /**
-     * The guard in every screen that still enforces a type must be reachable
-     * only while editing. A create-time `is_null(...)` check with no
-     * isEditing() beside it is the bug.
+     * The guard in every screen that enforces a type must be reachable only while editing: an `is_null(...)` check
+     * with no isEditing() beside it would
+     * also refuse a new item.
      */
+    #[\PHPUnit\Framework\Attributes\Group('needs:Vip')]
     public function test_type_guards_are_scoped_to_editing(): void
     {
         $guards = [
@@ -61,10 +52,9 @@ class WareCreateWithoutAnimationTest extends TestCase
     }
 
     /**
-     * A refusal has to be something the admin can actually see. The old
-     * flash('show_alert') + redirect relied on a JS alert() on the next render,
-     * which pjax never triggered; laravel-admin renders an `error` MessageBag
-     * from the session instead (partials/alerts.blade.php).
+     * A refusal has to be something the admin can see: laravel-admin renders an `error` MessageBag from the session
+     * (partials/alerts.blade.php), while
+     * a flashed alert() is lost in a pjax submit.
      */
     public function test_refusal_carries_a_visible_error_bag(): void
     {
@@ -82,6 +72,7 @@ class WareCreateWithoutAnimationTest extends TestCase
      * The screens that stopped enforcing (or never enforced) must not carry the
      * old invisible pattern either.
      */
+    #[\PHPUnit\Framework\Attributes\Group('needs:Vip')]
     public function test_no_ware_screen_still_uses_the_invisible_flash_refusal(): void
     {
         $screens = [

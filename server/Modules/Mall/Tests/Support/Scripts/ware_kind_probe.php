@@ -28,7 +28,7 @@ try {
         \App\Services\AppFeatureService::forgetStatus($slug);
     }
 
-    $userId = DB::table('users')->insertGetId(['name' => 'QA-WK-PROBE', 'uid' => random_int(10000000, 99999999), 'coin_balance' => 0, 'created_at' => now(), 'updated_at' => now()]);
+    $userId = DB::table('users')->insertGetId(['name' => 'QA-WK-PROBE', 'uid' => random_int(10000000, 99999999), 'created_at' => now(), 'updated_at' => now()]);
     $wareId = DB::table('wares')->insertGetId([
         'name' => 'QA-WK-PROBE-' . uniqid(), 'enable' => 1, 'level' => 0, 'exp' => 0, 'type' => 5, 'get_type' => 4, 'price' => 100, 'expire' => 30, 'num' => 1,
         'created_at' => now(), 'updated_at' => now(),

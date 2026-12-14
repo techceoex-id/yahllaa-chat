@@ -9,33 +9,15 @@ use App\Models\User;
 use Modules\Mall\Services\Wear\PackEligibility;
 
 /**
- * THE reader of which privilege a user is wearing for each type (#607): frame 4, bubble 5, intro 6, anonymous 17,
- * colored name 18. my-data and every list of users read through it, so they cannot disagree.
- *
- * Two sources used to answer this question and did not agree: packs.is_used (my-data) and users.dress_N (the
- * lists of users). This reads packs only and never looks at dress_N, which stays a cache written by the one writer
- * (WearService).
- *
- * The rule, per (user, type): among the packs that are worn (is_used = 1) and still held (expire = 0 or in the
- * future, an unstarted pack with expire NULL is not held, and a pack that came with a VIP ends with that VIP: the
- * same PackEligibility::holdsItem as WearService::worn, so the two cannot disagree), the one worn
- * last wins. "Worn last" is COALESCE(worn_at, updated_at) descending, then id descending on a tie. worn_at is
- * stamped by WearService every time a pack is worn; a row nobody has worn since that column existed has it NULL
- * and falls back to updated_at, until the one-off unification script fills it. Owner decision B6: the last one
- * worn wins, in both directions. The id is only the tie-break, never the main key: an old pack worn again beats a
- * newer-id pack worn earlier.
- *
- * Types: 4 frame, 5 bubble, 6 intro, 12 wabble (its own slot, not the intro's), 17 anonymous, 18 colored name,
- * 28 profile frame.
- *
- * The cost is two queries for the whole crowd (the packs, then their wares), whatever the number of users or
- * types. It sets the result on each User model as the `activePrivileges` relation (a Collection of the winning
- * packs, wares loaded; empty for a user who wears nothing), so a resource that is handed the model finds it
- * already there and never lazy-loads.
- *
- * It answers "what is worn", not "what is owned": a privilege that is owned but switched off, such as an
- * anonymous pack with is_used 0, is absent here by design. Code that asks about ownership keeps using
- * UserPackHelper::hasPack().
+ * The one reader of which privilege a user is wearing for each type. my-data and every list of users read through it,
+ * so they cannot disagree. It reads packs only, never users.dress_N, which is a cache written by WearService.
+ * The rule, per (user, type): among the packs that are worn (is_used = 1) and still held
+ * (PackEligibility::holdsItem), the one worn last wins: COALESCE(worn_at, updated_at) descending, then id descending.
+ * The id is only the tie-break: an old pack worn again beats a newer one.
+ * Types: 4 frame, 5 bubble, 6 intro, 12 wabble (its own slot), 17 anonymous, 18 colored name, 28 profile frame.
+ * Two queries for any number of users (the packs, then their wares). It sets the result on each User model as the
+ * `activePrivileges` relation, so a resource never lazy-loads.
+ * It answers "what is worn", not "what is owned": for ownership use UserPackHelper::hasPack().
  */
 final class ActivePrivilegeReader
 {

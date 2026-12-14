@@ -9,13 +9,12 @@ use Tests\Support\TwoProcessRace;
 use Tests\TestCase;
 
 /**
- * voice-room/meow-live-backend#646 (from #645): buying a ware one already owns EXTENDS the pack; the decision "does he own
- * one" was made from a read before the transaction and `packs` has no unique key, so two purchases of the same ware
- * landing together both wrote a row: two packs, two charges, the second never extending the first. The holder's row is
- * now locked and the pack read again under it; the purchase that finds one is rolled back whole and placed as the
+ * Buying a ware one already owns EXTENDS the pack. `packs` has no unique key, so the holder's row is locked and the
+ * pack read again under it: of two
+ * purchases of the same ware landing together, the one that finds a pack is rolled back whole and placed as the
  * extension it is.
- *
- * Real committed rows and two real PHP processes released together (no DatabaseTransactions: one connection would hide it).
+ * Real committed rows and two real PHP processes released together (no DatabaseTransactions: one connection would
+ * hide it).
  */
 class MallBuyConcurrentSameWareTest extends TestCase
 {
@@ -29,7 +28,6 @@ class MallBuyConcurrentSameWareTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->openTheWallet();
 
         if (DB::connection()->getDriverName() !== 'mysql') {
             $this->fail('this guard needs MySQL row locks; point DB_DATABASE at a migrated MySQL/MariaDB database.');
@@ -85,8 +83,10 @@ class MallBuyConcurrentSameWareTest extends TestCase
         return DB::table('packs')->where('user_id', $userId)->where('target_id', $wareId)->whereNull('deleted_at')->get();
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_two_simultaneous_purchases_of_a_ware_he_does_not_own_make_one_pack_and_extend_it(): void
     {
+        $this->openTheWallet();
         $ware = $this->ware();
 
         for ($round = 0; $round < 4; $round++) {
@@ -99,12 +99,14 @@ class MallBuyConcurrentSameWareTest extends TestCase
             $this->assertCount(1, $packs, "one pack for one ware, not two: {$why}");
             $this->assertSame(2, (int) $packs->first()->days, "the second purchase extended the first (1 + 1 days): {$why}");
             $this->assertSame(800, (int) DB::table('users')->where('id', $buyer->id)->value('coin_balance'), "both were paid: {$why}");
-            $this->assertSame(2, DB::table('user_coin_logs')->where('user_id', $buyer->id)->count(), "both are in the ledger (#652): {$why}");
+            $this->assertSame(2, DB::table('user_coin_logs')->where('user_id', $buyer->id)->count(), "both are in the ledger: {$why}");
         }
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_with_the_balance_for_one_exactly_one_goes_through_and_there_is_one_pack(): void
     {
+        $this->openTheWallet();
         $ware = $this->ware();
 
         for ($round = 0; $round < 3; $round++) {
@@ -120,8 +122,10 @@ class MallBuyConcurrentSameWareTest extends TestCase
         }
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_two_different_senders_gifting_the_same_ware_to_one_receiver_make_one_pack(): void
     {
+        $this->openTheWallet();
         $ware = $this->ware();
 
         for ($round = 0; $round < 3; $round++) {

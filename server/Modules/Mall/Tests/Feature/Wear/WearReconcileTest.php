@@ -8,8 +8,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * #607: wear:reconcile. Dry run writes nothing; --apply puts the shapes the old writers left right and a
- * second run finds nothing; --only-expired is the hourly sweep. Every user below is built in a broken shape.
+ * wear:reconcile. Dry run writes nothing; --apply puts broken shapes right and a second run finds nothing;
+ * --only-expired is the hourly sweep. Every user
+ * below is built in a broken shape.
  */
 class WearReconcileTest extends TestCase
 {
@@ -19,13 +20,13 @@ class WearReconcileTest extends TestCase
     {
         parent::setUp();
         if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->markTestSkipped('needs the MySQL schema');
+            $this->fail('needs the MySQL schema');
         }
     }
 
     private function user(array $extra = []): int
     {
-        return DB::table('users')->insertGetId($extra + ['name' => 'WEARRC', 'uid' => random_int(10000000, 99999999), 'coin_balance' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        return DB::table('users')->insertGetId($extra + ['name' => 'WEARRC', 'uid' => random_int(10000000, 99999999), 'created_at' => now(), 'updated_at' => now()]);
     }
 
     private function ware(int $type): int

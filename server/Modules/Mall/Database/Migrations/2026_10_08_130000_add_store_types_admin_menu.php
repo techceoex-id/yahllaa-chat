@@ -5,7 +5,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * voice-room/meow-live-backend#715: the "Store Types" screen (order + on/off of the kinds the store sells) gets its sidebar
+ * The "Store Types" screen (order + on/off of the kinds the store sells) gets its sidebar
  * row under Store. No new permission: it is gated by the products screen's own (browse-store to see, edit-store to save).
  *
  * Idempotent; an install without the Store section is left alone (the seeder back-fills the row once it exists).

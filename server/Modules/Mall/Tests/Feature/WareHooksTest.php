@@ -22,7 +22,7 @@ class WareHooksTest extends TestCase
 
     private function user(): int
     {
-        return (int) DB::table('users')->insertGetId(['name' => 'WH1', 'uid' => random_int(10000000, 99999999), 'coin_balance' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        return (int) DB::table('users')->insertGetId(['name' => 'WH1', 'uid' => random_int(10000000, 99999999), 'created_at' => now(), 'updated_at' => now()]);
     }
 
     private function pack(int $user, int $type, int $target): int

@@ -41,8 +41,8 @@ class WareController extends MainController
 
 
     /**
-     * The kinds the product form offers: the ones the store sells (StoreTypes, #715; a kind whose add-on is not installed is not offered). A product already saved with another
-     * kind keeps it in the list, so opening it and saving does not blank its type.
+     * The kinds the product form offers: the ones the store sells (StoreTypes). A saved product of another kind keeps
+     * it in the list, so saving does not blank its type.
      *
      * @return array<int, string>
      */
@@ -73,7 +73,7 @@ class WareController extends MainController
 
     public function index(Content $content)
     {
-        // #714: the one products screen: a tab per store kind (StoreTypes, the owner's order) above the list of every product
+        // One products screen: a tab per store kind above the list of every product.
         return parent::index($content
             ->title(trans('Products'))
             ->row(function (Row $row) {
@@ -84,7 +84,11 @@ class WareController extends MainController
             }));
     }
 
-    /** @return array<int, string> the store kinds as tabs, in the order the owner arranged them */
+    /**
+     * The store kinds as tabs, in the order the admin arranged them.
+     *
+     * @return array<int, string> the store kinds as tabs, in the order the owner arranged them
+     */
     public static function tabTypes(): array
     {
         $names = \Modules\Mall\Services\StoreTypes::names();
@@ -99,13 +103,6 @@ class WareController extends MainController
         return $tabs;
     }
 
-    /**
-     * Show interface.
-     *
-     * @param mixed $id
-     * @param Content $content
-     * @return Content
-     */
     public function show($id, Content $content)
     {
         return parent::show($id, $content
@@ -113,13 +110,6 @@ class WareController extends MainController
             ->body($this->detail($id)));
     }
 
-    /**
-     * Edit interface.
-     *
-     * @param mixed $id
-     * @param Content $content
-     * @return Content
-     */
     public function edit($id, Content $content)
     {
         return parent::edit($id, $content
@@ -169,7 +159,6 @@ class WareController extends MainController
     protected function grid()
     {
         $grid = new Grid(app(\Modules\Mall\Contracts\WareCatalog::class)->model());
-        // $grid->model()->whereNot('get_type', 1);
         $grid->model()->where('get_type', '!=', 1);
 
         $grid->filter(function (Grid\Filter $filter) {
@@ -197,8 +186,6 @@ class WareController extends MainController
         $grid->column('name', __('name'))->editable();
         if (Admin::user()->can('edit_ware_price') || Admin::user()->can('*')) {
             $grid->column('price', __('price'))->editable();
-            // $grid->setResource('wares/toggle-enable');
-            //  $grid->column('enable', __('enable'))->switch(Common::getSwitchStates());
             $grid->column('enable', __('Status'))->display(function ($value) {
                 return \App\Admin\Grid\KitCell::toggle((bool) $value, admin_url('wares/toggle-enable/' . $this->id), __('Status'));
             });
@@ -206,7 +193,7 @@ class WareController extends MainController
             $grid->column('price', __('price'));
         }
 
-        // #770: a kind with no picture draws its own columns (its add-on says so)
+        // A kind with no picture draws its own columns (its add-on says so).
         $kindColumns = StoreKindHooks::get(request()->get('type'), 'gridColumns');
         if ($kindColumns instanceof \Closure) {
             $kindColumns($grid);
@@ -228,7 +215,6 @@ class WareController extends MainController
             'on' => ['value' => 1, 'text' => 'open', 'color' => 'primary'],
             'off' => ['value' => 0, 'text' => 'close', 'color' => 'default'],
         ];
-        //        $grid->score('score');
         if (self::buyGate() !== null) {
             $grid->level(__('level'));
         }
@@ -244,7 +230,7 @@ class WareController extends MainController
         $grid->disableExport();
 
 
-        // #714: "add" opens the form on the kind of the open tab
+        // "Add" opens the form on the kind of the open tab.
         $openType = request()->get('type');
         if (is_numeric($openType) && Admin::user()->can('create-' . $this->permission_name)) {
             $grid->disableCreateButton();
@@ -295,7 +281,7 @@ class WareController extends MainController
         if ($form->isEditing()) {
             $form->display('id', __('ID'));
         }
-        // #737: the one way to get a product is purchase, so there is nothing to pick: a new product takes it, an old one keeps its own
+        // Purchase is the only way to get a product: a new one takes it, an old one keeps its own.
         $stored = $form->isEditing() ? app(\Modules\Mall\Contracts\WareCatalog::class)->find(request()->route('ware')) : null;
         // a delete builds this form only to reach Form::destroy, which wipes the files of the form's own file fields ahead of the row and for the
         // one kind the request names (a batch holds several): the form of a delete has no file field, and the model removes the pictures of
@@ -307,7 +293,8 @@ class WareController extends MainController
         $form->select('type', trans('type'))->options(
             fn ($current) => self::formTypeNames($current)
         )->attribute(['id' => 'type'])->config('placeholder', ['id' => '', 'text' => __('Choose the type')])->default(request('type'))->rules(['required', 'in:' . implode(',', array_keys(self::formTypeNames($stored?->type)))]);
-        // one box each, in the default language (the owner's rule: only that one is required); the other languages come from the translation screen
+        // One box each, in the default language, which is the only required one; the others come from the translation
+        // screen.
         $form->text('name', trans('name'))->rules(['required', 'string', 'max:255']);
         $form->text('title', trans('title'))->rules(['nullable', 'string', 'max:255']);
         // "buy with a level": a feature that gates a purchase by a level registers it under mall.buy_gate (label key, options); none, no field
@@ -322,25 +309,20 @@ class WareController extends MainController
         if (!$form->isEditing()) {
             if (Admin::user()->can('add_ware_price') || Admin::user()->can('*')) {
                 $form->currency('price', __('price'))->symbol('🪙')->digits(0)->rules(self::PRICE_RULES, self::priceMessages());
-                // $form->switch('enable', trans('enable'))->states(Common::getSwitchStates());
             }
         }
         if ($form->isEditing()) {
             if (Admin::user()->can('edit_ware_price') || Admin::user()->can('*')) {
                 $form->currency('price', __('price'))->symbol('🪙')->digits(0)->rules(self::PRICE_RULES, self::priceMessages());
-                // $form->switch('enable', trans('enable'))->states(Common::getSwitchStates());
             }
         }
-        //        $form->number('score', trans('score'));
-        // $form->number('level', trans('level'));
         $states = [
             'on' => ['value' => 1, 'text' => 'open', 'color' => 'primary'],
             'off' => ['value' => 0, 'text' => 'close', 'color' => 'default'],
         ];
-        // $form->switch('is_active_for_vip', __("active vip"))->states($states);
-        // $form->number('exp', __('exp'));
-        // ONE form for the "All" tab and for every kind's tab: the media fields are all on the page and the type picked in it shows the ones that
-        // kind reads (WareFormFields::map(), no reload). A delete builds this form only to reach Form::destroy, so it keeps no file field.
+        // One form for the "All" tab and for every kind: all the media fields are on the page, and the picked type
+        // shows the ones its kind reads (WareFormFields::map()). A delete builds this form only to reach
+        // Form::destroy, so it keeps no file field.
         if (! $this->isDeleting()) {
             // the kind's own names for its pictures (its add-on gave them); a kind that gave none keeps the usual words; with no kind yet (the "All"
             // form) the words are neutral, since the picture's meaning is the kind's
@@ -351,7 +333,8 @@ class WareController extends MainController
             $form->switch('half_image_profile', trans('half image'))->states(Common::getSwitchStates());
             $form->file('img2', $secondLabel);
             $form->select('image_type1', __('animation file type'))->config('placeholder', ['id' => '', 'text' => __('Choose the file type')])
-                ->options(\Modules\AnimatedMedia\Support\AnimatedMedia::formOptions())
+                // An animated WebP is a kind of its own here: the detection names it and selects it.
+                ->options(\Modules\AnimatedMedia\Support\AnimatedMedia::formOptions([...\Modules\AnimatedMedia\Support\AnimatedMedia::types(), \App\Services\Media\MediaTypeDetector::WEBP]))
                 ->help(__('animation file type help'))
                 ->attribute(['id' => 'image_type1'])
                 ;
@@ -369,21 +352,17 @@ class WareController extends MainController
             ])->render())->plain();
         }
 
-        //        $form->file('img3', trans('video'));
-        // $form->color('color', trans('color'));
-        // #420: a product always has a duration (1-255 days); 0 / blank used to mean permanent.
+        // A product always has a duration (1-255 days); 0 or blank would mean permanent.
         $form->duration('expire', __('Duration in days'))->help(__('From 1 to :max days.', ['max' => \App\Support\DayCount::maxDays()]));
 
-        //        $form->number('sort', 'sort');
-        // $form->number('num', __('num'));
-        // the on/off switch lives in the list of products, not in this form; a new product starts on
+        // The on/off switch is in the list, not in this form; a new product starts on.
         if (! $form->isEditing()) {
             $form->hidden('enable')->default(1);
         }
         $form->saving(function (Form $form) {
-            // a product with no picture at all is refused (the guard the retired Ware Management form had, #714); the coloured
-            // name (18) is a colour, not a picture
-            // input($key, $value) WRITES $value when it is not null, so the kind is read with a plain input() and the stored one is the fallback
+            // A product with no picture is refused, except the coloured name (18), which is a colour.
+            // input($key, $value) WRITES $value when it is not null, so the kind is read with a plain input() and the
+            // stored one is the fallback.
             $finalType = (int) ($form->input('type') ?? $form->model()->type);
             if (WareFormFields::has($finalType, WareFormFields::PICTURE)) {
                 $hasShowImg = $form->show_img || $form->model()->show_img;
@@ -403,18 +382,12 @@ class WareController extends MainController
             }
 
             $resolved = WareFormFields::has($finalType, WareFormFields::ANIMATION)
-                ? MediaTypeForm::resolveOnSaving($form, 'img2', 'image_type1', assignTo: 'image_type')
+                ? MediaTypeForm::resolveOnSaving($form, 'img2', 'image_type1', assignTo: 'image_type', context: \App\Services\Media\MediaTypeResolver::CONTEXT_ANIMATED_WEBP)
                 : 'none';
 
-            // Only editing can demand a type. resolveOnSaving returns null when
-            // there is no animation file, no posted type AND no stored one —
-            // which on CREATE is simply an item that has no animation (the svga
-            // field is optional; a plain image in show_img is a complete item).
-            // Blocking it here made creating any such item impossible, and the
-            // refusal was invisible: the form posts through pjax, which
-            // swallows this redirect, so the admin filled everything in,
-            // pressed save, and nothing happened. WareTabController and
-            // WareSaveService already scope the same check to editing.
+            // Only editing can demand a type. With no file, no posted type and no stored one, a new product simply
+            // has no animation (show_img alone is a complete item). Refusing it here would be invisible, because pjax
+            // swallows the redirect.
             if ($form->isEditing() && is_null($resolved)) {
                 return MediaTypeForm::typeRequiredResponse()->withInput();
             }
@@ -423,8 +396,8 @@ class WareController extends MainController
         });
         $form->disableReset();
 
-        // No delete guard hangs on this form: wares are deleted through several admin routes, and a hook on one form left the others able to
-        // repeat #101. A product a feature still gives as a prize (WareUsage, the store's) is refused on the model's 'deleting' event, where every delete path passes.
+        // No delete guard hangs on this form, because wares are deleted through several admin routes. A product a
+        // feature still uses (WareUsage) is refused on the model's 'deleting' event, which every path passes.
 
         return $form;
     }
@@ -443,17 +416,9 @@ class WareController extends MainController
     }
 
     /**
-     * Drops key/value rows whose KEY is blank before the field is saved.
-     *
-     * The vendor keyvalue view marks each key input `required`, which — inside
-     * the collapsed "Advanced settings" fieldset — is a required control the
-     * browser cannot focus, so it refused to submit the form at all and said so
-     * only in the console. The local view override removes that attribute, and
-     * the rule lives here instead, where a blank row can be dropped quietly
-     * rather than stopping the save.
-     *
-     * Encore's KeyValue::prepare() runs array_combine(keys, values), so a blank
-     * key would otherwise be stored as an empty-string entry.
+     * Drops key/value rows whose key is blank before the field is saved: KeyValue::prepare() runs array_combine(keys,
+     * values) and would store an empty key. The local view does not mark the key `required`, because a required input
+     * inside the collapsed fieldset stops the whole form from being submitted.
      */
     private function dropBlankKeyValueRows(Form $form, string $column): void
     {
@@ -487,8 +452,8 @@ class WareController extends MainController
     }
 
     /**
-     * The inline edits of the list: only the name and the price may be changed by an in-cell edit, and the two switches by their
-     * toggle (the allow-list the retired Ware Management screen had, #714); a full form save goes the usual way.
+     * The inline edits of the list: only the name, the price and the two switches. A full form save goes the usual
+     * way.
      */
     public function update($id)
     {
@@ -526,8 +491,7 @@ class WareController extends MainController
             return response()->json(['status' => true, 'message' => __('Updated successfully')]);
         }
 
-        // #737: the form carries the fields of the kind it was built for; a save naming another kind (one the list does not offer)
-        // must not write them
+        // The form carries the fields of the kind it was built for; a save naming another kind must not write them.
         $type = $request->input('type', app(\Modules\Mall\Contracts\WareCatalog::class)->valueOf($id, 'type'));
         WareFormFields::scrub($request, $type);
         self::normalizeEnable($request);
@@ -540,8 +504,7 @@ class WareController extends MainController
         Permission::check('edit-wares');
 
         try {
-            // #380: findOrFail() leaked a ModelNotFoundException whose
-            // default message names the Eloquent model class.
+            // findOrFail() would show the Eloquent class name in its message.
             $ware = app(\Modules\Mall\Contracts\WareCatalog::class)->find($id);
             if (!$ware) {
                 return response()->json([
@@ -562,7 +525,6 @@ class WareController extends MainController
             $ware->enable = $enable;
 
             $ware->save();
-            // dd($ware);
             return response()->json([
                 'status' => true,
                 'message' => __('Status updated successfully.'),

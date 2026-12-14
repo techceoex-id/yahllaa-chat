@@ -5,16 +5,14 @@ declare(strict_types=1);
 namespace Modules\Mall\Contracts;
 
 /**
- * PORT (bag): what a user OWNS of one kind of product, for a feature that lets him use it somewhere else.
- * That feature asks this port and never reads the wares or the packs itself. The bag binds the real one from its provider; a base
- * without it binds NullOwnedWares: nothing is held, nothing starts, nothing is revoked, and a grant is refused.
- *
- * Owner decision 11-03: the duration of what a user owns starts at its FIRST USE (start()); only an item a feature grants itself
- * (grantOwn(), an upload) starts running at once. Nothing here wears an item, writes a user column, moves coins or broadcasts.
- *
- * Held item shape: ['pack_id' => int, 'ware_id' => int, 'name' => ?string, 'image' => ?string, 'expires_at' => ?int, 'days' => int,
- * 'source' => 'shop'|'upload'|'gift'|'reward', 'images' => ['show_img' => ?string, 'img2' => ?string]]. images are the product's raw pictures
- * (an item with an open and a locked picture keeps them there); image stays the product's one picture (show_img). expires_at: null = not started yet, 0 = held for good (old data), else the unix end.
+ * PORT (bag): what a user OWNS of one kind of product, for a feature that lets him use it somewhere else. That
+ * feature asks this port and never reads the wares or the packs itself. Without the bag, NullOwnedWares answers:
+ * nothing is held or started, and a grant is refused.
+ * The duration of an owned item starts at its first use (start()); only an item a feature grants itself (grantOwn(),
+ * an upload) runs at once. Nothing here wears an item, writes a user column, moves coins or broadcasts.
+ * Held item shape: ['pack_id' => int, 'ware_id' => int, 'name' => ?string, 'image' => ?string, 'expires_at' => ?int,
+ * 'days' => int, 'source' => 'shop'|'upload'|'gift'|'reward', 'images' => ['show_img' => ?string, 'img2' =>
+ * ?string]]. expires_at: null = not started yet, 0 = held for good (old data), else the unix end.
  */
 interface OwnedWares
 {

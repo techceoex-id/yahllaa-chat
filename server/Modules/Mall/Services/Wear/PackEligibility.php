@@ -6,16 +6,13 @@ use Modules\Mall\Models\Pack;
 use App\Support\FeatureCalls;
 
 /**
- * The one answer to "does this pack still hold its item", for every wear, refresh, read and
- * clean-up (#607). Three things end a pack and the older code checked a different one each time:
- * the row is deleted, its time is over, or it came with a VIP and that VIP is gone or over
- * (VIP's findByIdWithPack never looked at the parent).
- *
+ * The one answer to "does this pack still hold its item", for every wear, refresh, read and clean-up. Three things
+ * end a pack: the row is deleted, its time is over, or it came with a VIP that is gone or over.
  * Two questions, not one:
- *  - holdsItem(allowUnstarted: true)  a user may put it on: a bought pack not yet opened
- *    (expire NULL, days > 0) counts, and wearing it starts its clock.
- *  - holdsItem(allowUnstarted: false) it is worn: the clock is running or the pack is permanent.
- *    Readers, refresh and the clean-up use this one and never open a clock themselves.
+ * - holdsItem(allowUnstarted: true): a user may put it on. A pack not yet opened (expire NULL, days > 0) counts, and
+ *   wearing it starts its clock.
+ * - holdsItem(allowUnstarted: false): it is worn. The clock is running or the pack is permanent. Readers, refresh and
+ *   the clean-up use this one and never open a clock.
  */
 final class PackEligibility
 {
@@ -67,7 +64,7 @@ final class PackEligibility
     }
 
     /**
-     * The user's VIPs that are on: not deleted, not past their end, and switched ON with the main VIP button (#651): a VIP
+     * The user's VIPs that are on: not deleted, not past their end, and switched on with the main VIP button. A VIP
      * that is off holds none of its items. The VIP feature decides (vip.valid_ids); without it there is none.
      *
      * @return array<int, true>

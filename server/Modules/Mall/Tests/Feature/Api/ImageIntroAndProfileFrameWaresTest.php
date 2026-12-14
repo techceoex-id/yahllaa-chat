@@ -8,28 +8,25 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
-use Modules\Mall\Tests\Support\RequiresFeatures;
 use Tests\TestCase;
 
 /** The two routes of the store that had no test of their own: GET image-intro/{id} (public) and GET profile-frame-wares (the bag's profile-frame tab). */
 class ImageIntroAndProfileFrameWaresTest extends TestCase
 {
     use DatabaseTransactions;
-    use RequiresFeatures;
 
     private int $seq = 0;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->requireFeatures('Mall');
         $this->withoutMiddleware([CheckLatestToken::class, UpdateLastSeen::class]);
     }
 
     private function user(): User
     {
         $id = DB::table('users')->insertGetId([
-            'name' => 'ii-user' . ++$this->seq, 'uid' => random_int(10000000, 99999999) . $this->seq, 'coin_balance' => 0,
+            'name' => 'ii-user' . ++$this->seq, 'uid' => random_int(10000000, 99999999) . $this->seq,
             'created_at' => now(), 'updated_at' => now(),
         ]);
 

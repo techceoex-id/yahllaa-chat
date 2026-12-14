@@ -17,16 +17,14 @@ use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
 
 /**
- * voice-room/meow-live-backend#737 (owner 2026-10-09): the product form shows what the product's kind reads and nothing else.
- * The special ID has no picture, no animation file, no "advanced settings": it is a value, a category, an effect from the fixed
- * library, a colour and a duration.
- *
- * What each kind reads is on the issue; the table below is that inventory, written out so a field that creeps back in fails here.
+ * The product form shows what the product's kind reads and nothing else. The special ID has no picture, no animation
+ * file, no "advanced settings":
+ * it is a value, a category, an effect from the fixed library, a colour and a duration.
+ * The table below is what each kind reads, written out so a field that creeps back in fails here.
  */
 class WareFormShowsOnlyTheTypesFieldsTest extends TestCase
 {
     use DatabaseTransactions;
-    use \Modules\Mall\Tests\Support\RequiresFeatures;
     use ProvisionsAdminRbac;
 
     private const COMMON = ['type', 'name', 'title', 'price', 'expire'];
@@ -98,7 +96,7 @@ class WareFormShowsOnlyTheTypesFieldsTest extends TestCase
     }
 
     /**
-     * ONE form for every kind (owner 2026-11-08): every media control is on the page and the type picked in it shows the ones its kind reads.
+     * ONE form for every kind: every media control is on the page and the type picked in it shows the ones its kind reads.
      * What a kind reads is the table WareFormFields::map() puts on the page, so that is what is compared with the inventory.
      */
     private function assertFormCarries(int $type, array $names): void
@@ -132,13 +130,13 @@ class WareFormShowsOnlyTheTypesFieldsTest extends TestCase
         $admin = $this->admin();
         $before = $this->controls($this->actingAs($admin, 'admin')->get('/admin/wares/create?type=4')->assertOk()->getContent());
         // beside the VIP feature the gate is already registered (the field is the point of it); alone, nobody has registered one
-        if (\App\Support\FeatureSwitchModules::featureInstalled('vip')) {
+        if ((\Nwidart\Modules\Facades\Module::has('Vip') && \Nwidart\Modules\Facades\Module::isEnabled('Vip'))) {
             $this->assertContains('level', $before, 'the VIP registered the gate: the field is there');
         } else {
             $this->assertNotContains('level', $before, 'no gate registered: no field');
         }
 
-        if (\App\Support\FeatureSwitchModules::featureInstalled('vip')) {
+        if ((\Nwidart\Modules\Facades\Module::has('Vip') && \Nwidart\Modules\Facades\Module::isEnabled('Vip'))) {
             return; // the VIP's own gate is the one the form reads; the shape of a gate is judged alone, with the test's own
         }
 
@@ -204,7 +202,7 @@ class WareFormShowsOnlyTheTypesFieldsTest extends TestCase
         $this->assertEmpty($frameRow->key);
         $this->assertSame(0, (int) $frameRow->half_image_profile);
         $this->assertEmpty($frameRow->value);
-        $this->assertEmpty($frameRow->id_animation);
+        $this->assertEmpty($frameRow->id_animation ?? null);
     }
 
     public function test_changing_the_kind_of_an_old_product_is_saved(): void
@@ -215,7 +213,7 @@ class WareFormShowsOnlyTheTypesFieldsTest extends TestCase
             'type' => 4, 'get_type' => 4, 'name' => 'QA-737-kind', 'price' => 70, 'expire' => 7, 'enable' => 'on',
         ]);
 
-        $this->assertSame(4, (int) DB::table('wares')->where('id', $id)->value('type'), 'the form used to write the stored kind over the chosen one');
+        $this->assertSame(4, (int) DB::table('wares')->where('id', $id)->value('type'), 'the chosen kind is the one saved');
     }
 
     private function privilege(int $type): void
@@ -223,9 +221,9 @@ class WareFormShowsOnlyTheTypesFieldsTest extends TestCase
         DB::table('vip_privileges')->insert(['type' => $type, 'name' => 'QA-737-' . $type, 'created_at' => now(), 'updated_at' => now()]);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Vip')]
     public function test_the_vip_product_form_follows_the_same_table(): void
     {
-        $this->requireFeatures('Vip');
         $admin = $this->admin();
         foreach ([4, 28, 9] as $type) {
             $this->privilege($type);
@@ -247,9 +245,9 @@ class WareFormShowsOnlyTheTypesFieldsTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('#<select[^>]*name="get_type"#', $html);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Vip')]
     public function test_a_vip_product_of_a_behaviour_saves_without_a_picture_and_drops_posted_media_fields(): void
     {
-        $this->requireFeatures('Vip');
         $this->privilege(9);
         $name = 'QA-737-vip-' . uniqid();
 
@@ -266,9 +264,9 @@ class WareFormShowsOnlyTheTypesFieldsTest extends TestCase
         $this->assertEmpty($row->show_img ?? null);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Vip')]
     public function test_a_vip_save_naming_a_behaviour_cannot_write_the_wearable_fields(): void
     {
-        $this->requireFeatures('Vip');
         $this->privilege(28);
         $id = $this->ware(28, ['get_type' => 1, 'level' => 2, 'show_img' => 'a.png', 'img2' => 'a.svga', 'image_type' => 'svga']);
 
@@ -295,6 +293,8 @@ class WareFormShowsOnlyTheTypesFieldsTest extends TestCase
 
     public function test_every_kind_of_the_store_has_an_entry_in_the_table(): void
     {
+        // a kind another feature offers (room backgrounds: 30, 31) has its fields in that feature, like the special id
+        StoreTypes::flush();
         foreach (array_diff(StoreTypes::knownTypes(), [25]) as $type) {   // 25: the special id is an add-on with its own screens
             $this->assertArrayHasKey($type, self::EXPECTED, "store kind {$type} has no inventory row");
         }

@@ -113,24 +113,18 @@ final class LegacyCalcs
     }
 
 
-    //دخلي
-
     public static function vipByLevelAndType($level, $type)
     {
         return LevelTier::where('level', $level)->where('type', $type)->first();
     }
 
-    //مركز الصف
-
     public static function getNextLevelDataFromCache($type, $currentLevel, $vipsData)
     {
-        // تحقق من وجود البيانات في المصفوفة
         if (!isset($vipsData[$type])) return ['next_exp' => 0, 'next_level' => 0];
 
         $data = $vipsData[$type];
         $nextData = ['next_exp' => 0, 'next_level' => 0];
 
-        // البحث عن المستوى التالي
         foreach ($data as $row) {
             if ($row->level > $currentLevel) {
                 $nextData['next_exp'] = $row->exp;
@@ -139,7 +133,6 @@ final class LegacyCalcs
             }
         }
 
-        // تعيين القيم القصوى في حالة عدم وجود مستوى أعلى
         if ($nextData['next_exp'] == 0) {
             $nextData['next_exp'] = $data->last()->exp ?? 0;
         }
@@ -155,7 +148,6 @@ final class LegacyCalcs
     {
         if (!$type || !$field || !isset($vipsData[$type])) return 0;
 
-        // الحصول على بيانات المستوى من المصفوفة المجمعة
         $levelData = $vipsData[$type]->where('level', '=', $level)->first();
 
         return $levelData ? $levelData->$field : 0;
@@ -170,7 +162,6 @@ final class LegacyCalcs
             $user = $user_id;
         }
         $expPercentages  = Config::get('exp_percentages') ?? [0, 0];
-        // $user            = User::find($user_id);
         $diamondReceived = @$user->total_received_diamonds;
         $receivedNum        =  floor($diamondReceived  * $expPercentages['exp_received_percentage']);
         $diamondSend             = @$user->total_sender_diamonds;
@@ -180,7 +171,6 @@ final class LegacyCalcs
         $star_level      = @$user->total_received_level;
 
         $firstVip_type1          = $user->receiverLevel;
-        // self::vipByLevelAndType($star_level, 1);
 
         $star_level_img = !is_null($firstVip_type1) ? $firstVip_type1->img : '';
         $vipsData = self::getVipsDataCached();
@@ -190,15 +180,10 @@ final class LegacyCalcs
         $gold_level             = @$user->total_sender_level;
 
         $firstVip_type2          = $user->senderLevel;
-        //self::vipByLevelAndType($gold_level, 2);
         $gold_level_img = !is_null($firstVip_type2) ? $firstVip_type2->img : '';
 
-        // $current_gold_num   = self::getCurrentLevel(2, $gold_level, 'exp');
-        // $next_gold_num   = self::getNextLevel(2, $gold_level, 'exp');
-        // $next_gold_level = self::getNextLevel(2, $gold_level, 'level');
         $current_gold_num = self::getCurrentLevelFromCache(2, $gold_level, 'exp', $vipsData);
 
-        // استخدام الدالة للحصول على المستوى التالي من المصفوفة
         $nextStarData = self::getNextLevelDataFromCache(1, $star_level, $vipsData);
         $nextGoldData = self::getNextLevelDataFromCache(2, $gold_level, $vipsData);
 
@@ -375,23 +360,18 @@ final class LegacyCalcs
             $user = $user_id;
         }
         $expPercentages  = Config::get('exp_percentages') ?? [0, 0];
-        // $user            = User::find($user_id);
         $diamondReceived = $user->total_received_diamonds;
         $receivedNum        =  floor($diamondReceived  * $expPercentages['exp_received_percentage']);
         $diamondSend             = $user->total_sender_diamonds;
 
         $senderNum        = floor($diamondSend  * $expPercentages['exp_sender_percentage']);
-        //$senderNum        = floor(2000000000000000000000  * $expPercentages[0]);
 
         $star_level      = $user->total_received_level;
 
 
-        // $current_star_num       = self::getCurrentLevel(1, $star_level, 'exp');
-        //        $vipsData = DB::table('level_tiers')->get();
         $vipsData = LevelTier::collectionBuilder()->orderBy('level')->get();
 
         $firstVip_type1 = self::searchVipByLevelAndType($vipsData, $star_level, 1);
-        //        $firstVip_type1          = self::vipByLevelAndType($star_level, 1);
 
         $star_level_img = !is_null($firstVip_type1) ? $firstVip_type1->img : '';
 
@@ -399,24 +379,17 @@ final class LegacyCalcs
         $gold_level             = $user->total_sender_level;
 
         $firstVip_type2 = self::searchVipByLevelAndType($vipsData, $gold_level, 2);
-        //        $firstVip_type2          = self::vipByLevelAndType($gold_level, 2);
 
 
         $vipsData = $vipsData->groupBy('type');
-        //        LevelTier::where('level', $level)->where('type', $type)->first();
 
-        // تعريف المتغيرات المطلوبة من المصفوفة المجمعة
         $current_star_num = self::getCurrentLevelFromCache(1, $star_level, 'exp', $vipsData);
 
 
         $gold_level_img = !is_null($firstVip_type2) ? $firstVip_type2->img : '';
 
-        // $current_gold_num   = self::getCurrentLevel(2, $gold_level, 'exp');
-        // $next_gold_num   = self::getNextLevel(2, $gold_level, 'exp');
-        // $next_gold_level = self::getNextLevel(2, $gold_level, 'level');
         $current_gold_num = self::getCurrentLevelFromCache(2, $gold_level, 'exp', $vipsData);
 
-        // استخدام الدالة للحصول على المستوى التالي من المصفوفة
         $nextStarData = self::getNextLevelDataFromCache(1, $star_level, $vipsData);
         $nextGoldData = self::getNextLevelDataFromCache(2, $gold_level, $vipsData);
 
@@ -546,11 +519,7 @@ final class LegacyCalcs
         $next_gold_num   = self::getNextLevel(2, $gold_level, 'exp');
         $next_gold_level = self::getNextLevel(2, $gold_level, 'level');
 
-        // $data['receiver_num']        = (integer)$star_num;
         $data['receiver_img']        = $star_level_img;
-        // $data['sender_num']          = (integer)$gold_num;
-        // $data['sender_rem']          = (integer)(($next_gold_num - $current_gold_num) -($gold_num - $current_gold_num));
-        // $data['receiver_rem']        = (integer)(($next_star_num - $current_star_num) - ($star_num - $current_star_num));
         $data['sender_img']          = $gold_level_img;
 
         $data['sender_level'] = @$user->total_sender_level;
@@ -587,7 +556,6 @@ final class LegacyCalcs
 
         return $data;
     }
-    //مركز الأعضاء
 
     public static function ovip_center($user_id)
     {
@@ -643,7 +611,6 @@ final class LegacyCalcs
 
         $cacheKey = "ware_{$vip->level}_{10}";
         $vipIcon = self::cachedWares($cacheKey, $vip, 10);
-        //        $vipIcon = Ware::where('level', $vip->level)->where('type', 10)->where('get_type', 1)->first();
         $hasColor = \Modules\Mall\Services\Packs\PackAccessService::hasInPackV2($user->packs, 18, true);
         return [
             'id'        => 1,
@@ -679,15 +646,6 @@ final class LegacyCalcs
         $vipIcon = Ware::where('level', $vip->level)->where('type', 12)->where('get_type', 1)->first();
 
         return $vip->level;
-        // [
-        // 'id'        => 1,
-        // 'level'     => $vip->level?? 0,
-        // 'name'      => $vip->name?? '',
-        // 'price'     => $vip->price ??0,
-        // 'image'     => $vip->image??'',
-        // 'image_from_wares'     => $vipIcon->show_img??'',
-        // 'expire'    => $vip->expire??0
-        // ];
 
     }
 
@@ -716,18 +674,7 @@ final class LegacyCalcs
         if (!$vip) return '';
         $vipIcon = Ware::where('level', $vip->level)->where('type', 10)->where('get_type', 1)->first();
 
-        // return $vip->level;
-        // [
         return @$vipIcon->show_img ?? '';
-        // [
-        // 'id'        => 1,
-        // 'level'     => $vip->level?? 0,
-        // 'name'      => $vip->name?? '',
-        // 'price'     => $vip->price ??0,
-        // 'image'     => $vip->image??'',
-        // 'image_from_wares'     => $vipIcon->show_img??'',
-        // 'expire'    => $vip->expire??0
-        // ];
 
     }
 
@@ -843,7 +790,6 @@ final class LegacyCalcs
         return ($value === 'NULL' || $value === null) ? '' : $value;
     }
 
-    //حقيبتي
     public static function my_store($user_id)
     {
         $user     = User::query()->find($user_id);
@@ -876,7 +822,6 @@ final class LegacyCalcs
 
 
 
-    //المستوى الأقصى ونقاط الخبرة
     public static function getNextLevel($type = null, $level = 0, $field = null)
     {
         if (!$type || !$field) return 0;

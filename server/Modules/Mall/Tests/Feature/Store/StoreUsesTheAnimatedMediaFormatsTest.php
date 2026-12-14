@@ -5,8 +5,8 @@ namespace Modules\Mall\Tests\Feature\Store;
 use Tests\TestCase;
 
 /**
- * Owner 2026-11-11: no duplication of the animation kinds. The store used to carry its own copy of the formats (WareAnimatedTypes,
- * WareAnimationDetector); it requires `animated_media` now and reads the kinds and the select options from it.
+ * No duplication of the animation kinds: the store requires `animated_media` and reads the kinds and the select
+ * options from it.
  */
 class StoreUsesTheAnimatedMediaFormatsTest extends TestCase
 {

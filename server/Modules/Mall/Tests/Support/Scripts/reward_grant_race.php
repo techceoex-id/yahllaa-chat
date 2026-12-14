@@ -50,7 +50,7 @@ if ($scenario === 'gap') {
     // takes that gap and the inserts deadlock (1213); every grant must still land.
     $workers = (int) ($argv[4] ?? 4);
     for ($i = 0; $i < $iterations; $i++) {
-        $mk = fn () => DB::table('users')->insertGetId(['name' => 'QARGRGAP', 'uid' => random_int(10000000, 99999999), 'coin_balance' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        $mk = fn () => DB::table('users')->insertGetId(['name' => 'QARGRGAP', 'uid' => random_int(10000000, 99999999), 'created_at' => now(), 'updated_at' => now()]);
         $mkWare = fn () => DB::table('wares')->insertGetId(['name' => 'QA-RGRG-' . uniqid(), 'enable' => 1, 'level' => 0, 'exp' => 0, 'type' => 5, 'get_type' => 4, 'price' => 100, 'expire' => 30, 'num' => 1, 'created_at' => now(), 'updated_at' => now()]);
         $wid = $mkWare();
         $other = $mkWare();
@@ -89,7 +89,7 @@ if ($scenario === 'gap') {
 }
 
 for ($i = 0; $i < $iterations; $i++) {
-    $uid = DB::table('users')->insertGetId(['name' => 'QARGR', 'uid' => random_int(10000000, 99999999), 'coin_balance' => 0, 'created_at' => now(), 'updated_at' => now()]);
+    $uid = DB::table('users')->insertGetId(['name' => 'QARGR', 'uid' => random_int(10000000, 99999999), 'created_at' => now(), 'updated_at' => now()]);
     $wid = DB::table('wares')->insertGetId(['name' => 'QA-RGR-' . uniqid(), 'enable' => 1, 'level' => 0, 'exp' => 0, 'type' => 5, 'get_type' => 4, 'price' => 100, 'expire' => 30, 'num' => 1, 'created_at' => now(), 'updated_at' => now()]);
     unset($pid);
     if ($scenario === 'held') {

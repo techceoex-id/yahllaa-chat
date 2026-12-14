@@ -2,7 +2,7 @@
     "contract": "2.1",
     "slug": "mall",
     "kind": "feature",
-    "version": "2.1.130",
+    "version": "2.1.136",
     "name": {
         "key": "mall::feature.name"
     },

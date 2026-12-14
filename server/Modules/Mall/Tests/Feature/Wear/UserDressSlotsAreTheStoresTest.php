@@ -8,9 +8,10 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * Measured hard sample 2 of the "items and bag as its own feature" estimate: the dress relations (dress1/2/3) and the frame / intro / bubble
- * attributes are no longer declared by the User model; the store registers them (resolveRelationUsing + UserExtensions::attribute). Real rows pin
- * that the answers are the ones the model gave: each slot's ware, and the image of the worn item.
+ * The dress relations (dress1/2/3) and the frame / intro / bubble attributes are not declared by the User model; the
+ * store registers them
+ * (resolveRelationUsing + UserExtensions::attribute). Real rows pin the answers: each slot's ware, and the image of
+ * the worn item.
  */
 class UserDressSlotsAreTheStoresTest extends TestCase
 {
@@ -22,7 +23,7 @@ class UserDressSlotsAreTheStoresTest extends TestCase
         // a test that ran before asked for users "without the profile appends" and that switch is static: it would switch the frame attribute off here
         User::$withoutAppends = false;
         if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->markTestSkipped('needs the MySQL schema');
+            $this->fail('needs the MySQL schema');
         }
     }
 
@@ -44,7 +45,7 @@ class UserDressSlotsAreTheStoresTest extends TestCase
         $frame = $this->ware(4, 'frame.png');
         $bubble = $this->ware(5, 'bubble.png');
         $intro = $this->ware(6, 'intro.png');
-        $id = DB::table('users')->insertGetId(['name' => 'DS-user', 'uid' => random_int(10000000, 99999999), 'coin_balance' => 0, 'dress_1' => $frame, 'dress_2' => $bubble, 'dress_3' => $intro, 'created_at' => now(), 'updated_at' => now()]);
+        $id = DB::table('users')->insertGetId(['name' => 'DS-user', 'uid' => random_int(10000000, 99999999), 'dress_1' => $frame, 'dress_2' => $bubble, 'dress_3' => $intro, 'created_at' => now(), 'updated_at' => now()]);
         $this->wear($id, 4, $frame);
         $this->wear($id, 5, $bubble);
         $this->wear($id, 6, $intro);
@@ -62,7 +63,7 @@ class UserDressSlotsAreTheStoresTest extends TestCase
 
     public function test_a_user_with_nothing_worn_has_no_slot_and_empty_attributes(): void
     {
-        $id = DB::table('users')->insertGetId(['name' => 'DS-bare', 'uid' => random_int(10000000, 99999999), 'coin_balance' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        $id = DB::table('users')->insertGetId(['name' => 'DS-bare', 'uid' => random_int(10000000, 99999999), 'created_at' => now(), 'updated_at' => now()]);
 
         $user = User::with(['dress1', 'dress2', 'dress3'])->findOrFail($id);
 

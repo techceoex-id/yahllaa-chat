@@ -7,16 +7,10 @@ namespace Modules\Mall\Support\Packs;
 use App\Models\User;
 
 /**
- * PORT PackGrant (W6 U2): how the base GIVES a user an item or a VIP level (the admin tools, the event/reward distributors,
- * the shop's gift paths: ~125 callers of the UserCommon::add*ToUser family) without naming the store or VIP features.
- *
- * The callers ask this port directly (UserCommon no longer forwards). The store binds the real grant (the
- * 450-line engine UserCommon used to carry: duration rules, couple-slots cards, stacking, wear-on-receive, notification);
- * VIP's createUserVip is reached through it. A base without them binds {@see NullPackGrant}: nothing is ever written.
- *
- * Duration rule the implementation keeps (product decision): an `expire` of 0/absent on a ware that has no duration of its own is
- * the product default and logs a warning; there is no "forever" by accident.
- *
+ * PORT PackGrant: how the base gives a user an item or a VIP level (the admin tools, the event and reward
+ * distributors, the shop's gift paths) without naming the store or the VIP. The store binds the real grant; without
+ * it {@see NullPackGrant} writes nothing.
+ * An `expire` of 0 or absent on a ware with no duration of its own gets the product default and logs a warning.
  * `$vip` / `$ware` are the feature's own models (OVip / Ware); the base never types them.
  */
 interface PackGrant

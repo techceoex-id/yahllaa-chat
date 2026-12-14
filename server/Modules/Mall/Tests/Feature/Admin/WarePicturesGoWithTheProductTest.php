@@ -10,27 +10,30 @@ use Modules\Mall\Models\Ware;
 use Modules\Mall\Support\WarePictures;
 use Modules\Mall\Support\WareUsage;
 use Modules\Mall\Tests\Support\LogsInAsWareDeleter;
-use Modules\Mall\Tests\Support\RequiresFeatures;
 use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
 
 /**
- * A product's pictures go with the product (voice-room/meow-live-backend#737 left them behind): the panel's delete names no kind and the product
- * form is built per kind, so Form::destroy found no file field and wiped nothing. The store now removes the files of each deleted row itself,
- * by that row's kind, once the row is gone and its transaction has committed, and never a file another product still shows.
- *
- * Every test puts real files on a fake 'admin' disk (the disk the panel uploads to) and looks at the disk, not at a flag.
+ * A product's pictures go with the product. The panel's delete names no kind and the product form is built per kind,
+ * so Form::destroy finds no file
+ * field: the store removes the files of each deleted row itself, by that row's kind, once the row is gone and its
+ * transaction has committed, and never
+ * a file another product still shows.
+ * Every test puts real files on a fake 'admin' disk (the disk the panel uploads to) and looks at the disk, not at a
+ * flag.
  */
 class WarePicturesGoWithTheProductTest extends TestCase
 {
     use DatabaseTransactions;
     use LogsInAsWareDeleter;
     use ProvisionsAdminRbac;
-    use RequiresFeatures;
 
     private const OWNER = 'qa_ware_pictures_feature';
 
-    /** the panel's own delete icon names no kind; the second shape names one, which used to make the form carry the picture fields */
+    /**
+     * the panel's own delete icon names no kind; the second shape names one, which makes the form carry the picture
+     * fields
+     */
     private const SHAPES = ['the panel as it sends it' => [''], 'naming the kind' => ['?type=4']];
 
     /** @var list<int> the products a pretend feature still gives as a prize */
@@ -41,7 +44,7 @@ class WarePicturesGoWithTheProductTest extends TestCase
         parent::setUp();
 
         if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->markTestSkipped('requires the real MySQL test DB');
+            $this->fail('requires the real MySQL test DB');
         }
 
         $this->openTheStoreAndLogInAsSuperAdmin();
@@ -187,8 +190,8 @@ class WarePicturesGoWithTheProductTest extends TestCase
 
     public function test_a_value_that_climbs_out_of_the_disk_deletes_nothing_and_keeps_no_other_file_back(): void
     {
-        // the disk refuses a path that leaves its root by throwing, and what throws after the commit is swallowed: it used to stop the files that
-        // came after it in the same row
+        // the disk refuses a path that leaves its root by throwing: the files that come after it in the same row must
+        // still be removed
         $outside = dirname(rtrim(Storage::disk('admin')->path(''), '/\\')) . '/qa-outside-' . uniqid() . '.txt';
         file_put_contents($outside, 'a file beside the disk, not on it');
 
@@ -327,10 +330,10 @@ class WarePicturesGoWithTheProductTest extends TestCase
         $this->assertOnDisk($refusedPicture, 'the picture of a product the row icon was refused for');
     }
 
-    /** @dataProvider vipScreens */
+    #[\PHPUnit\Framework\Attributes\DataProvider('vipScreens')]
+    #[\PHPUnit\Framework\Attributes\Group('needs:Vip')]
     public function test_the_vip_product_screens_take_the_files_of_an_exclusive_row_too(string $screen): void
     {
-        $this->requireFeatures('Vip');
         DB::table('o_vips')->updateOrInsert(['level' => 7], ['name' => 'QA level', 'price' => 0, 'created_at' => now(), 'updated_at' => now()]);
         $picture = $this->file('vip');
         $animation = $this->file('vip-anim', 'svga');

@@ -9,17 +9,14 @@ use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
 
 /**
- * Owner 2026-11-08 (Khaled's review of the products list): the "get_type" column shows its raw name, and two columns carry the same title (the
+ * The "get_type" column shows its raw name, and two columns carry the same title (the
  * picture and the animation). The list has one picture column (the picture and, beside it, the animation file) and the base type has a name
  * that comes from the translation.
  */
 class WaresListColumnsTest extends TestCase
 {
     use DatabaseTransactions;
-    use \Modules\Mall\Tests\Support\RequiresFeatures;
     use ProvisionsAdminRbac;
-
-    protected array $needsFeatures = ['Mall'];
 
     private function page(string $uri): string
     {

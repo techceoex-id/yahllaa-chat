@@ -34,19 +34,21 @@ class SeatCardSaleThroughTheWalletCallsTest extends RegressionTestCase
     public function test_the_sale_takes_the_price_through_the_wallet_call_and_grants_the_card(): void
     {
         $this->fakeWallet();
-        $user = $this->makeUser(['coin_balance' => 1000]);
+        $user = $this->makeUser();
+        $this->giveCoins($user, 1000);
         $ware = $this->card();
 
         $this->assertSame(SeatCards::SOLD, app(SeatCards::class)->sell($user, $ware->id)['result']);
 
-        $this->assertSame(700, (int) DB::table('users')->where('id', $user->id)->value('coin_balance'));
+        $this->assertSame(700, $this->coinsOf($user));
         $this->assertSame(1, Pack::query()->where('user_id', $user->id)->where('target_id', $ware->id)->count());
     }
 
     public function test_a_short_balance_answers_insufficient_and_grants_nothing(): void
     {
         $this->fakeWallet();
-        $user = $this->makeUser(['coin_balance' => 100]);
+        $user = $this->makeUser();
+        $this->giveCoins($user, 100);
         $ware = $this->card();
 
         $sale = app(SeatCards::class)->sell($user, $ware->id);
@@ -54,14 +56,15 @@ class SeatCardSaleThroughTheWalletCallsTest extends RegressionTestCase
         $this->assertSame(SeatCards::NOT_ENOUGH_COINS, $sale['result']);
         $this->assertSame(300, $sale['required']);
         $this->assertSame(100, $sale['available']);
-        $this->assertSame(100, (int) DB::table('users')->where('id', $user->id)->value('coin_balance'));
+        $this->assertSame(100, $this->coinsOf($user));
         $this->assertSame(0, Pack::query()->where('user_id', $user->id)->where('target_id', $ware->id)->count());
     }
 
     public function test_a_balance_that_drops_between_the_check_and_the_charge_rolls_the_card_back(): void
     {
         $this->fakeWallet();
-        $user = $this->makeUser(['coin_balance' => 1000]);
+        $user = $this->makeUser();
+        $this->giveCoins($user, 1000);
         $ware = $this->card();
         FeatureCalls::register('wallet.charge_coins', 'mall', fn () => null);
 
@@ -73,11 +76,12 @@ class SeatCardSaleThroughTheWalletCallsTest extends RegressionTestCase
 
     public function test_without_the_wallet_the_card_is_not_sold(): void
     {
-        $user = $this->makeUser(['coin_balance' => 1000]);
+        $user = $this->makeUser();
+        $this->giveCoins($user, 1000);
         $ware = $this->card();
 
         $this->assertSame(SeatCards::NO_SUCH_PRODUCT, app(SeatCards::class)->sell($user, $ware->id)['result']);
-        $this->assertSame(1000, (int) DB::table('users')->where('id', $user->id)->value('coin_balance'));
+        $this->assertSame(1000, $this->coinsOf($user));
         $this->assertSame(0, Pack::query()->where('user_id', $user->id)->count());
     }
 }

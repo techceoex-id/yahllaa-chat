@@ -11,9 +11,8 @@ use Illuminate\Support\Facades\DB;
 use App\Services\UserCounterServices;
 
 /**
- * The real PackGrant: the grant engine UserCommon used to carry, moved here unchanged (W6 U2). UserCommon::add*ToUser forwards to it.
- * DRAFT moved mechanically for the store's owner to take over: the bodies are the old ones; `grantPushData` (the FCM data of a grant
- * announcement) moved in with them.
+ * The real PackGrant: every grant of an item or a pack to a user. `grantPushData` is the FCM data of its
+ * announcement.
  */
 final class EloquentPackGrant implements PackGrant
 {
@@ -37,10 +36,8 @@ final class EloquentPackGrant implements PackGrant
         $receiveType = $receiveType ?? 'not-sending';
         $packAttributes = array_intersect_key($packAttributes, array_flip(['expire', 'is_used', 'using', 'dash_user_id']));
 
-        // #420: a prize whose product has no duration is SKIPPED (and logged
-        // by PackDuration), never thrown: the callers are distributors that
-        // already paid coins / wrote a marker, and one bad product must not
-        // stop the rest of the batch.
+        // A prize whose product has no duration is skipped and logged, never thrown: the callers have already paid
+        // coins or written a marker, and one bad product must not stop the rest of the batch.
         $days = \Modules\Mall\Support\PackDuration::resolveOrNull($ware, $expire);
         if ($days === null) {
             return false;
@@ -70,23 +67,20 @@ final class EloquentPackGrant implements PackGrant
             $arr['get_type'] = $ware->get_type;
             $arr['target_id'] = $ware->id;
             $arr['num'] = 1; //$qty;
-            //            $arr['expire'] = $expir ? time() + ($expir * 86400) : ($ware->expire ? time() + ($ware->expire * 86400) : 0);
             $arr['is_read'] = 1;
-            // #420: a reward's own day count when it is a real one, else the
-            // product's duration; never null/0 (that read as "forever").
+            // A reward's own day count when it is a real one, else the product's duration; never null or 0, which
+            // would read as permanent.
             $arr['days'] = $days;
             $arr['receive_type']      = $receiveType;
             $arr = array_merge($arr, $packAttributes);
 
-            // #465: the same product given again ADDS to the pack the user holds, as a purchase does
-            // (MallService::updatePack), from the row read under lock and with relative writes: an unstarted pack
-            // gets more days (its clock still starts on first use), a running one a later end, a permanent one
-            // already holds the item for good (nothing to add: skipped), an expired one is replaced.
-            // The couple-slots card keeps its own rule (#425, the CP card).
+            // The same product given again adds to the pack the user holds, as a purchase does, from the row read
+            // under lock: an unstarted pack gets more days, a running one a later end, a permanent one is skipped, an
+            // expired one is replaced. The couple-slots card keeps its own rule.
             $pack = null;
-            $putOn = false;   // #607: true only when THIS grant started the pack (a new row, or an unopened one it opened)
-            $startsOn = false;    // #630: a NEW pack the caller asked to start on
-            $opensHeld = false;   // #630: the pack was already the user's, unopened, and this grant opens it (put on after the write below)
+            $putOn = false;   // true only when THIS grant started the pack
+            $startsOn = false;    // a NEW pack the caller asked to start on
+            $opensHeld = false;   // the pack was already the user's, unopened, and this grant opens it
             if (! \Modules\Mall\Support\SeatsCard::is($ware)) {
                 // users first, packs second (the order every money transaction takes): two grants of the same product
                 // at once - with no pack yet there is no row to lock - take turns on the user's row.
@@ -138,7 +132,7 @@ final class EloquentPackGrant implements PackGrant
             }
 
             if (! $pack) {
-                // #630: a new pack is written OFF and put on after, through the one writer (the caller's is_used = 1 is asked for, not written here)
+                // A new pack is written OFF and put on after, through the one writer.
                 $startsOn = (int) ($arr['is_used'] ?? 0) === 1 && ! \Modules\Mall\Support\SeatsCard::is($ware);
                 unset($arr['is_used']);
                 $pack = \Modules\Mall\Support\SeatsCard::is($ware)
@@ -148,12 +142,11 @@ final class EloquentPackGrant implements PackGrant
                 $pack->save();
                 $putOn = true;
             }
-            // #607: a grant that opens the item puts it on, through the one writer: the pack, the others of its type and
-            // users.dress_N change together (this path used to write is_used alone). A wear that cannot happen is logged
-            // and the grant stands.
+            // A grant that opens the item puts it on through the one writer: the pack, the others of its type and
+            // users.dress_N change together. A wear that cannot happen is logged and the grant stands.
             if ($opensHeld) {
-                // #630: the unopened pack the user held is put on through the one writer too (it used to be written is_used = 1 here).
-                // A grant is not a use the user made: use_num stays. An item with no slot (icon, colour ...) is switched on.
+                // The unopened pack the user held is put on through the one writer too. A grant is not a use the user
+                // made: use_num stays. An item with no slot (icon, colour ...) is switched on.
                 if (\Modules\Mall\Services\Wear\WearService::isWearable((int) $ware->type)) {
                     app(\Modules\Mall\Services\Wear\WearService::class)->wearQuietly($user, $pack, \Modules\Mall\Services\Wear\WearSource::fromReceiveType($receiveType), false);
                 } else {
@@ -166,10 +159,8 @@ final class EloquentPackGrant implements PackGrant
             }
             DB::commit();
             $granted = true;
-            // Nothing that can fail runs after the commit inside this try: the announcement is below, outside it (#656).
-            // A throw here used to land in the catch, which rolled back AFTER the commit: inside a caller's transaction that
-            // rolled the CALLER's whole transaction back, logged "grant not written" for a grant that stood, and still
-            // returned true.
+            // Nothing that can fail runs after the commit inside this try: a throw here would roll back the caller's
+            // whole transaction for a grant that stands. The announcement is below, outside it.
         } catch (\Exception $exception) {
             DB::rollBack();
             // A deadlock or a lock wait timeout (1213 / 1205) means nothing was written: take the turns again
@@ -180,8 +171,7 @@ final class EloquentPackGrant implements PackGrant
                 usleep(random_int(20000, 80000));
                 continue;
             }
-            // #420: this catch has always swallowed the failure; a refused
-            // grant (no duration anywhere) must at least be visible.
+            // The failure is swallowed, so a refused grant must at least be logged.
             \Log::error('UserCommon::addWareToUser: grant not written', [
                 'user_id' => $user->id,
                 'ware_id' => $ware->id,
@@ -233,10 +223,8 @@ final class EloquentPackGrant implements PackGrant
             $data['image'] = StorageHelper::url($img);
         }
 
-        // #420: a prize whose product has no duration is SKIPPED (and logged
-        // by PackDuration), never thrown: the callers are distributors that
-        // already paid coins / wrote a marker, and one bad product must not
-        // stop the rest of the batch.
+        // A prize whose product has no duration is skipped and logged, never thrown: the callers have already paid
+        // coins or written a marker, and one bad product must not stop the rest of the batch.
         $days = \Modules\Mall\Support\PackDuration::resolveOrNull($ware, $expir);
         if ($days === null) {
             return false;
@@ -278,7 +266,7 @@ final class EloquentPackGrant implements PackGrant
 
             // Announced only once the caller's transaction commits (a milestone
             // grant, a reward job): a push cannot be rolled back. Outside a
-            // transaction this runs immediately, as before.
+            // transaction this runs immediately.
             $data = array_merge($data, self::grantPushData($ware, $pack));
             \App\Support\AfterCommit::guarded(function () use ($user, $title, $body, $data) {
                 Common::sendOfficialMessage($user->id, $title, $body);
@@ -310,9 +298,7 @@ final class EloquentPackGrant implements PackGrant
         }
     }
 
-    /**
-     * FCM `data` of a grant announcement (#678): kind=grant tells the app to refetch its bag / avatar. Short ids only, no PII.
-     */
+    /** FCM `data` of a grant announcement: kind=grant tells the app to refetch its bag and avatar. Short ids only. */
     private static function grantPushData($ware, $pack = null): array
     {
         $data = ['kind' => 'grant', 'ware_type' => (string) $ware->type];

@@ -10,10 +10,12 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * v13 crawl 2026-11-05: GET mall/padding listed VIP 2's bubble (get_type 1, price 0) while mall/wares?type=5 did not. The question: can a plain user
- * buy it, or be sent it, through the store? No: a product the store lists and sells is enable = 1 with get_type 4 or 6 (EloquentWareCatalog::onSale / forSale);
- * a VIP product is get_type 1 and is neither listed by the store's lists nor bought or sent, whatever its price, kind or level.
- * mall/padding and mall/wabbleAll are catalogues the app reads to DRAW what people wear (every product of the kind, by id); they sell nothing.
+ * A VIP product is never sold by the store: a product the store lists and sells is enable = 1 with get_type 4 or 6
+ * (EloquentWareCatalog::onSale /
+ * forSale); a VIP product is get_type 1 and is neither listed by the store's lists nor bought or sent, whatever its
+ * price, kind or level.
+ * mall/padding and mall/wabbleAll are catalogues the app reads to DRAW what people wear (every product of the kind,
+ * by id); they sell nothing.
  */
 class VipOnlyItemIsNotSoldByTheStoreTest extends TestCase
 {
@@ -23,7 +25,6 @@ class VipOnlyItemIsNotSoldByTheStoreTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->openTheWallet();
     }
 
     private function user(int $coins): User
@@ -56,8 +57,10 @@ class VipOnlyItemIsNotSoldByTheStoreTest extends TestCase
     }
 
     #[DataProvider('kinds')]
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_plain_user_cannot_buy_or_be_sent_a_vip_item(int $type, ?int $level): void
     {
+        $this->openTheWallet();
         $id = $this->ware($type, ['level' => $level]);
         $payer = $this->user(100000);
         $receiver = $this->user(0);
@@ -72,8 +75,10 @@ class VipOnlyItemIsNotSoldByTheStoreTest extends TestCase
         $this->assertNotContains($id, $mall->getWares($payer->id, $type)->pluck('id')->all(), 'the store list shows it');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_the_control_a_store_item_of_the_same_shape_is_listed_and_sold(): void
     {
+        $this->openTheWallet();
         $id = $this->ware(5, ['get_type' => 4, 'level' => null, 'price' => 10]);
         $payer = $this->user(100);
         $mall = app(MallService::class);

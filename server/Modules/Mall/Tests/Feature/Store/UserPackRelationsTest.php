@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Mall\Providers\MallServiceProvider;
 use Tests\Feature\Regression\RegressionTestCase;
 
-/** W5-3a-store: the pack relations and readers live in the store's provider, with the constraints User.php had */
+/** The pack relations and readers live in the store's provider, with their constraints */
 class UserPackRelationsTest extends RegressionTestCase
 {
     protected function setUp(): void

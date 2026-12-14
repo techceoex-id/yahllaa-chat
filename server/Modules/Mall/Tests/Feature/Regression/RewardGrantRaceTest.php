@@ -6,17 +6,16 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * #465: two reward grants of the same product to the same user at the same instant (a real race: two PHP processes
- * against committed rows, Modules/Mall/Tests/Support/Scripts/reward_grant_race.php). With no pack yet each used to create its own
- * row; with one, each would write absolute numbers over the other's. Both must end up in ONE pack, exactly once.
- * (The purchase half of the card's "reward and purchase" race is not here: it needs the whole store flow.)
+ * Two reward grants of the same product to the same user at the same instant (a real race: two PHP processes against
+ * committed rows,
+ * Modules/Mall/Tests/Support/Scripts/reward_grant_race.php). Both must end up in ONE pack, exactly once.
  */
 class RewardGrantRaceTest extends TestCase
 {
     private function race(string $scenario, int $iterations = 3, int $workers = 2): array
     {
         if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->markTestSkipped('A real race needs MySQL row locks.');
+            $this->fail('A real race needs MySQL row locks.');
         }
 
         $process = proc_open(
@@ -44,9 +43,9 @@ class RewardGrantRaceTest extends TestCase
     }
 
     /**
-     * Mariam, #465: locking the search (user_id, target_id) when the user has no pack takes a gap lock, and different
-     * users without packs - next to users who have one - deadlocked on their inserts (1213); the catch swallowed it and
-     * the reward was lost. Every one of N different users must get the reward.
+     * Locking the search (user_id, target_id) when the user has no pack takes a gap lock, and different users without
+     * packs, next to users who have one,
+     * deadlock on their inserts (1213). Every one of N different users must get the reward.
      */
     public function test_many_different_users_without_packs_all_get_their_reward(): void
     {

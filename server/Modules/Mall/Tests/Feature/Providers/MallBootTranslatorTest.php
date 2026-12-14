@@ -13,12 +13,13 @@ use Tests\Feature\Regression\RegressionTestCase;
  */
 class MallBootTranslatorTest extends RegressionTestCase
 {
+    #[\PHPUnit\Framework\Attributes\Group('needs:Profile')]
     public function test_a_json_key_of_another_feature_is_translated_with_the_store_installed(): void
     {
         $this->assertTrue(\Nwidart\Modules\Facades\Module::has('Mall'));
         $key = 'country_admin.in_use';
         if (! is_file(base_path('Modules/Profile/Resources/lang/en.json')) || ! \Nwidart\Modules\Facades\Module::isEnabled('Profile')) {
-            $this->markTestSkipped('Profile is not installed in this tree');
+            $this->fail('Profile is not installed in this tree');
         }
         $this->assertNotSame($key, __($key, [], 'en'));
         $this->assertNotSame($key, __($key, [], 'ar'));

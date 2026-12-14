@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * voice-room/meow-live-backend#607: the one reader of the privilege a user is wearing per type. Worn (is_used = 1)
+ * The one reader of the privilege a user is wearing per type. Worn (is_used = 1)
  * and still held (expire = 0 or in the future), the one worn last wins (updated_at desc, id desc), packs only -
  * users.dress_N is never read - and the cost is two queries for the whole crowd.
  */
@@ -22,7 +22,7 @@ class ActivePrivilegeReaderTest extends TestCase
     private function user(array $attrs = []): User
     {
         $id = DB::table('users')->insertGetId($attrs + [
-            'name' => 'i607-r' . ++$this->seq, 'uid' => random_int(10000000, 99999999) . $this->seq, 'coin_balance' => 0,
+            'name' => 'i607-r' . ++$this->seq, 'uid' => random_int(10000000, 99999999) . $this->seq,
             'created_at' => now(), 'updated_at' => now(),
         ]);
 

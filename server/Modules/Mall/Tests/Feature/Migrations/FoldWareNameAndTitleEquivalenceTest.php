@@ -8,8 +8,9 @@ use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
- * The fold migration no longer calls application code (the translation models and helpers, the language registry). It must write exactly the rows it wrote
- * before: the migration as it was (the .txt fixture) and the one now run on the same products, and every row of the keys, the values, the wares and the backup is compared.
+ * The fold migration calls no application code. It must write exactly the rows the first version of it wrote: that
+ * version (the .txt fixture) and the one
+ * run now work on the same products, and every row of the keys, the values, the wares and the backup is compared.
  * Includes the registry's rule that a deleted language does not count.
  */
 class FoldWareNameAndTitleEquivalenceTest extends TestCase

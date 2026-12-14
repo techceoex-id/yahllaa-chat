@@ -25,7 +25,7 @@ class ProfileActivePacksKeepsTheVipIconTest extends TestCase
         parent::setUp();
         User::$withoutAppends = false;
         if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->markTestSkipped('needs the MySQL schema');
+            $this->fail('needs the MySQL schema');
         }
         DB::table('app_features')->updateOrInsert(['slug' => 'mall'], ['status' => 1]);
         \Illuminate\Support\Facades\Cache::flush();

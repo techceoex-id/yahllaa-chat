@@ -23,7 +23,7 @@ trait IdentityLookSupport
     protected function user(): User
     {
         // a row, not the factory: creating a user through the model also writes the store's column of user_settings, which a database that did not install the store lacks
-        $id = (int) DB::table('users')->insertGetId(['name' => 'IdLook', 'uid' => random_int(10000000, 99999999), 'coin_balance' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        $id = (int) DB::table('users')->insertGetId(['name' => 'IdLook', 'uid' => random_int(10000000, 99999999), 'created_at' => now(), 'updated_at' => now()]);
         $user = User::query()->findOrFail($id);
         Cache::forget(IdentityAttributes::pendingKey($user->id));
 

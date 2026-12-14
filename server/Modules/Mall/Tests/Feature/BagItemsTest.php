@@ -11,12 +11,11 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * The port the base's list screens use to eager-load what a user holds, instead of naming the pack relations: the bag answers the
- * entries the screens used to write by hand (same constraint, same keys); without the bag nothing is asked for.
+ * The port the base's list screens use to eager-load what a user holds, instead of naming the pack relations. Without
+ * the bag nothing is asked for.
  */
 class BagItemsTest extends TestCase
 {
-    use \Modules\Mall\Tests\Support\RequiresFeatures;
 
     use DatabaseTransactions;
 
@@ -47,9 +46,9 @@ class BagItemsTest extends TestCase
         $this->assertSame(['owner.eligiblePacks.ware'], $port->eager('owner', BagItems::ELIGIBLE));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:VoiceRooms')]
     public function test_a_nested_path_reaches_the_user_through_its_owner(): void
     {
-        $this->requireFeatures('VoiceRooms');
         $owner = $this->user();
         $this->pack($owner, 25, $this->ware(25, '5557777'), 1);
         $roomId = (int) DB::table('rooms')->insertGetId(['numid' => (string) random_int(100000, 999999) . random_int(10, 99), 'uid' => $owner, 'room_name' => 'BI-room', 'type' => 'voice', 'target_lifetime_diamonds' => 0, 'created_at' => now(), 'updated_at' => now()]);

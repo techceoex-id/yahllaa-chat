@@ -14,17 +14,18 @@ use Laravel\Sanctum\Sanctum;
 use Tests\Feature\Regression\RegressionTestCase;
 
 /**
- * Money and security attack surface of the store, from the 11-03 review (Mariam): the price comes from the server, a quantity is a whole number,
- * a level-locked or unknown-kind product is never delivered, a failing delivery gives the coins back, packs of other users cannot be touched.
+ * The money rules of the store: the price comes from the server, a quantity is a whole number, a level-locked or
+ * unknown-kind product is never delivered, a failing delivery gives the coins back, packs of other users cannot be
+ * touched.
  */
-class MallAttackSurfaceTest extends RegressionTestCase
+#[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
+class StoreMoneyRulesTest extends RegressionTestCase
 {
     use \Modules\Mall\Tests\Support\OpensTheWallet;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->openTheWallet();
         Queue::fake();
         Http::fake();
         CustomNotification::spy();
@@ -45,16 +46,20 @@ class MallAttackSurfaceTest extends RegressionTestCase
 
     private function bal(int $id): int { return (int) DB::table('users')->where('id', $id)->value('coin_balance'); }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_A_price_in_the_body_is_ignored(): void
     {
+        $this->openTheWallet();
         $u = $this->makeUser(['coin_balance' => 1000]); $w = $this->ware();
         Sanctum::actingAs($u);
         $this->postJson('/api/mall/buy', ['ware_id' => $w, 'qty' => 1, 'price' => 1, 'total' => 1, 'amount' => 1, 'total_price' => 1])->assertOk();
         $this->assertSame(900, $this->bal($u->id));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_B_bad_quantities_move_nothing(): void
     {
+        $this->openTheWallet();
         $u = $this->makeUser(['coin_balance' => 100000]); $w = $this->ware();
         Sanctum::actingAs($u);
         foreach ([-1, '-1', 1.5, '1.5', '1e1', [1], 'abc', true, '+2', '0x2', 2.0e30, '99999999999999999999'] as $q) {
@@ -65,8 +70,10 @@ class MallAttackSurfaceTest extends RegressionTestCase
         }
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_B2_zero_like_quantity_is_one_unit_charged_one_unit(): void
     {
+        $this->openTheWallet();
         foreach ([0, '0', null, [], ''] as $q) {
             $u = $this->makeUser(['coin_balance' => 1000]); $w = $this->ware();
             Sanctum::actingAs($u);
@@ -77,8 +84,10 @@ class MallAttackSurfaceTest extends RegressionTestCase
         }
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_C_send_pack_does_not_hand_a_level_locked_item_to_a_user_without_the_level(): void
     {
+        $this->openTheWallet();
         $a = $this->makeUser(['coin_balance' => 1000]); $b = $this->makeUser(['coin_balance' => 0]);
         UserPayload::register('membership_held', 'vip', fn ($uid, $r, $ctx) => (int) $uid === (int) $a->id);
         $w = $this->ware(['level' => 3]);
@@ -95,8 +104,10 @@ class MallAttackSurfaceTest extends RegressionTestCase
         $this->assertNull(DB::table('users')->where('id', $b->id)->value('dress_1'));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_C2_send_pack_to_a_user_who_has_the_level_still_works(): void
     {
+        $this->openTheWallet();
         $a = $this->makeUser(['coin_balance' => 1000]); $b = $this->makeUser(['coin_balance' => 0]);
         UserPayload::register('membership_held', 'vip', fn ($uid, $r, $ctx) => true);
         $w = $this->ware(['level' => 3]);
@@ -107,8 +118,10 @@ class MallAttackSurfaceTest extends RegressionTestCase
         $this->assertSame($b->id, (int) DB::table('packs')->where('id', $pid)->value('user_id'));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
 public function test_D_send_pack_to_a_holder_is_refused_and_keeps_one_row(): void
     {
+        $this->openTheWallet();
         $a = $this->makeUser(['coin_balance' => 1000]); $b = $this->makeUser(['coin_balance' => 1000]);
         $w = $this->ware();
         Sanctum::actingAs($b);
@@ -121,8 +134,10 @@ public function test_D_send_pack_to_a_holder_is_refused_and_keeps_one_row(): voi
         $this->assertSame($a->id, (int) DB::table('packs')->where('id', $pid)->value('user_id'));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_D2_send_pack_replaces_an_expired_row_of_the_receiver(): void
     {
+        $this->openTheWallet();
         $a = $this->makeUser(['coin_balance' => 1000]); $b = $this->makeUser();
         $w = $this->ware();
         $stale = $this->packFor($b->id, $w, ['expire' => time() - 100, 'using' => 1]);
@@ -134,8 +149,10 @@ public function test_D_send_pack_to_a_holder_is_refused_and_keeps_one_row(): voi
         $this->assertNotNull(DB::table('packs')->where('id', $stale)->value('deleted_at'), 'the ended row is replaced, not kept beside it');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
 public function test_E_other_users_packs_cannot_be_worn_taken_off_or_sent(): void
     {
+        $this->openTheWallet();
         $a = $this->makeUser(['coin_balance' => 1000]); $m = $this->makeUser(['coin_balance' => 0]);
         $w = $this->ware();
         Sanctum::actingAs($a);
@@ -149,8 +166,10 @@ public function test_E_other_users_packs_cannot_be_worn_taken_off_or_sent(): voi
         $this->assertEquals($before, (array) DB::table('packs')->where('id', $pid)->first());
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_F_duration_starts_at_first_wear_and_rewear_does_not_renew(): void
     {
+        $this->openTheWallet();
         $u = $this->makeUser(['coin_balance' => 10000]); $w = $this->ware();
         Sanctum::actingAs($u);
         $this->postJson('/api/mall/buy', ['ware_id' => $w])->assertOk();
@@ -172,8 +191,10 @@ public function test_E_other_users_packs_cannot_be_worn_taken_off_or_sent(): voi
         $this->assertSame(1, DB::table('packs')->where('user_id', $u->id)->count());
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_G_disabled_unsold_and_stopped_kind_are_refused(): void
     {
+        $this->openTheWallet();
         $u = $this->makeUser(['coin_balance' => 10000]); Sanctum::actingAs($u);
         $off = $this->ware(['enable' => 0]);
         $notForSale = $this->ware(['get_type' => 2]);
@@ -189,8 +210,10 @@ public function test_E_other_users_packs_cannot_be_worn_taken_off_or_sent(): voi
         $this->assertSame(10000, $this->bal($u->id));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_H_a_kind_the_store_does_not_know_is_not_sold_or_gifted(): void
     {
+        $this->openTheWallet();
         $u = $this->makeUser(['coin_balance' => 10000]); $other = $this->makeUser(); Sanctum::actingAs($u);
         $w = $this->ware(['type' => 99]);
         $this->postJson('/api/mall/buy', ['ware_id' => $w])->assertStatus(422);
@@ -199,8 +222,10 @@ public function test_E_other_users_packs_cannot_be_worn_taken_off_or_sent(): voi
         $this->assertSame(0, DB::table('packs')->where('target_id', $w)->count());
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
 public function test_I_a_failing_delivery_gives_the_coins_back(): void
     {
+        $this->openTheWallet();
         $u = $this->makeUser(['coin_balance' => 1000]); $w = $this->ware();
         Sanctum::actingAs($u);
         Event::listen('eloquent.creating: ' . \Modules\Mall\Models\Pack::class, function () { throw new \RuntimeException('boom'); });
@@ -210,8 +235,10 @@ public function test_I_a_failing_delivery_gives_the_coins_back(): void
         $this->assertSame(0, DB::table('packs')->where('user_id', $u->id)->count());
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_J_gift_charges_the_sender_only_and_delivers_to_receiver_once(): void
     {
+        $this->openTheWallet();
         $s = $this->makeUser(['coin_balance' => 1000]); $r = $this->makeUser(['coin_balance' => 500]); $w = $this->ware();
         Sanctum::actingAs($s);
         $this->postJson('/api/mall/send', ['ware_id' => $w, 'to_id' => $r->id, 'qty' => 2])->assertOk();
@@ -220,8 +247,10 @@ public function test_I_a_failing_delivery_gives_the_coins_back(): void
         $this->assertSame(0, DB::table('packs')->where('user_id', $s->id)->count());
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_K_negative_or_fraction_price_rows_do_not_pay_the_buyer(): void
     {
+        $this->openTheWallet();
         // the column is unsigned: a negative cannot exist; a zero price is refused by the wallet call (amount must be positive)
         $u = $this->makeUser(['coin_balance' => 1000]); $w = $this->ware(['price' => 0]);
         Sanctum::actingAs($u);
@@ -235,8 +264,10 @@ public function test_I_a_failing_delivery_gives_the_coins_back(): void
             'is_used' => 0, 'using' => 0, 'use_num' => 1, 'price' => 100, 'days' => 7, 'expire' => null, 'created_at' => now(), 'updated_at' => now()]);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_L_a_started_or_worn_or_vip_pack_cannot_be_sent(): void
     {
+        $this->openTheWallet();
         $a = $this->makeUser(); $b = $this->makeUser(); $w = $this->ware();
         Sanctum::actingAs($a);
         $running = $this->packFor($a->id, $w, ['expire' => time() + 86400, 'using' => 1]);
@@ -249,8 +280,10 @@ public function test_I_a_failing_delivery_gives_the_coins_back(): void
         }
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_M_a_ware_with_no_duration_is_not_sold_and_nothing_is_charged(): void
     {
+        $this->openTheWallet();
         $u = $this->makeUser(['coin_balance' => 1000]); Sanctum::actingAs($u);
         foreach ([0, null] as $e) {
             $w = $this->ware(['expire' => $e]);
@@ -260,8 +293,10 @@ public function test_I_a_failing_delivery_gives_the_coins_back(): void
         $this->assertSame(0, DB::table('packs')->where('user_id', $u->id)->count());
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_N_a_permanent_holder_cannot_be_bought_or_gifted_onto(): void
     {
+        $this->openTheWallet();
         $u = $this->makeUser(['coin_balance' => 1000]); $s = $this->makeUser(['coin_balance' => 1000]); $w = $this->ware();
         $this->packFor($u->id, $w, ['expire' => 0, 'using' => 1, 'is_used' => 1]);
         Sanctum::actingAs($u);
@@ -271,8 +306,10 @@ public function test_I_a_failing_delivery_gives_the_coins_back(): void
         $this->assertSame(1000, $this->bal($u->id)); $this->assertSame(1000, $this->bal($s->id));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_O_an_ended_pack_cannot_be_worn_and_a_huge_gift_quantity_is_refused(): void
     {
+        $this->openTheWallet();
         $u = $this->makeUser(['coin_balance' => 10000000]); $w = $this->ware();
         $p = $this->packFor($u->id, $w, ['expire' => time() - 10, 'using' => 1]);
         Sanctum::actingAs($u);
@@ -285,8 +322,10 @@ public function test_I_a_failing_delivery_gives_the_coins_back(): void
         $this->assertSame(10000000, $this->bal($u->id));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_P_gift_to_a_missing_or_garbage_receiver_charges_nothing(): void
     {
+        $this->openTheWallet();
         $u = $this->makeUser(['coin_balance' => 1000]); $w = $this->ware(); Sanctum::actingAs($u);
         foreach ([99999999, 'abc', [1], '12abc', 0, -1] as $to) {
             $r = $this->postJson('/api/mall/send', ['ware_id' => $w, 'to_id' => $to], ['Idempotency-Key' => uniqid('k')]);
@@ -301,8 +340,10 @@ public function test_I_a_failing_delivery_gives_the_coins_back(): void
             'price' => 300, 'expire' => 30, 'num' => 6, 'created_at' => now(), 'updated_at' => now()]);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_Q_a_stopped_or_prize_only_seat_card_is_not_sold(): void
     {
+        $this->openTheWallet();
         $u = $this->makeUser(['coin_balance' => 1000]);
         foreach ([['enable' => 0], ['get_type' => 7], ['enable' => 0, 'get_type' => 7]] as $o) {
             $this->assertSame(\Modules\Mall\Contracts\SeatCards::NO_SUCH_PRODUCT, app(\Modules\Mall\Contracts\SeatCards::class)->sell($u, $this->card($o))['result']);
@@ -311,15 +352,19 @@ public function test_I_a_failing_delivery_gives_the_coins_back(): void
         $this->assertSame(0, DB::table('packs')->where('user_id', $u->id)->count());
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_R_a_free_seat_card_is_refused_not_thrown(): void
     {
+        $this->openTheWallet();
         $u = $this->makeUser(['coin_balance' => 1000]);
         $this->assertSame(\Modules\Mall\Contracts\SeatCards::NO_SUCH_PRODUCT, app(\Modules\Mall\Contracts\SeatCards::class)->sell($u, $this->card(['price' => 0]))['result']);
         $this->assertSame(1000, $this->bal($u->id));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_R2_a_card_on_sale_is_sold(): void
     {
+        $this->openTheWallet();
         $u = $this->makeUser(['coin_balance' => 1000]);
         foreach ([100, 4, 6] as $getType) {
             $this->assertSame(\Modules\Mall\Contracts\SeatCards::SOLD, app(\Modules\Mall\Contracts\SeatCards::class)->sell($u, $this->card(['get_type' => $getType]))['result']);
@@ -327,8 +372,10 @@ public function test_I_a_failing_delivery_gives_the_coins_back(): void
         $this->assertSame(100, $this->bal($u->id));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_T_a_send_that_lost_the_race_cannot_take_the_pack_from_its_new_holder(): void
     {
+        $this->openTheWallet();
         $a = $this->makeUser(); $b = $this->makeUser(); $d = $this->makeUser(); $w = $this->ware();
         $pid = $this->packFor($a->id, $w);
         $moved = false;

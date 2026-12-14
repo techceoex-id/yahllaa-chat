@@ -22,7 +22,7 @@ class MyStoreCoinBalanceIsTheWalletsTest extends TestCase
 
     private function user(): User
     {
-        $id = DB::table('users')->insertGetId(['name' => 'MS-coins', 'uid' => (string) random_int(70000000, 79999999), 'coin_balance' => 111, 'created_at' => now(), 'updated_at' => now()]);
+        $id = DB::table('users')->insertGetId(['name' => 'MS-coins', 'uid' => (string) random_int(70000000, 79999999), 'created_at' => now(), 'updated_at' => now()]);
 
         return User::findOrFail($id);
     }

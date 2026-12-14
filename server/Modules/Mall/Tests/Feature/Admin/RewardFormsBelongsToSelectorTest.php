@@ -5,25 +5,17 @@ namespace Modules\Mall\Tests\Feature\Admin;
 use App\Models\Admin;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
-use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
 
 /**
- * Eleven reward forms picked a ware, a badge or a gift with `$form->belongsTo('col', Selectable::class, label, function ($form) {...})`.
- * Encore's BelongsTo field reads only the label from its arguments: that fourth closure NEVER runs. Everything in it (a select2 with
- * data-load-url => admin_url('wares-by-id'), a preview div, $this->addWareJs(), a gifts-by-id preview) was dead code, and it pointed at a
- * route that never existed, which is how it looked like a broken picker. The real picker is Encore's modal selector, and it works.
- *
- * Measured before the dead code was deleted (2026-10-04): every one of these create pages answered 200 and carried the modal selector and
- * no data-load-url. This pins that, and pins that the dead pattern cannot come back.
+ * A reward form picks a ware, a badge or a gift with Encore's modal selector. BelongsTo reads only the label from its
+ * arguments, so a closure
+ * passed as a fourth argument never runs: this pins that every create page carries the selector and that the dead
+ * pattern does not come back.
  */
 class RewardFormsBelongsToSelectorTest extends TestCase
 {
-    use \Modules\Mall\Tests\Support\RequiresFeatures;
-
-    protected array $needsFeatures = ['Profile'];
-
     use ProvisionsAdminRbac, DatabaseTransactions;
 
     protected function setUp(): void
@@ -33,7 +25,7 @@ class RewardFormsBelongsToSelectorTest extends TestCase
         \Modules\Mall\Tests\Support\FixturePackageRewardKinds::install(fn ($end) => $this->beforeApplicationDestroyed($end));
 
         if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->markTestSkipped('The reward screens need the MySQL schema.');
+            $this->fail('The reward screens need the MySQL schema.');
         }
 
         DB::table('admin_users')->where('id', 1)->delete();
@@ -45,32 +37,9 @@ class RewardFormsBelongsToSelectorTest extends TestCase
         $this->actingAs(Admin::find($id), 'admin');
     }
 
-    public static function forms(): array
+    /** One test per form, each carrying the group of the feature that owns the screen: a run without that feature leaves the form out, a run with it must render it. */
+    private function assertTheFormCarriesTheModalSelector(string $uri): void
     {
-        return [
-            'super package rewards' => ['/admin/super-package-rewards/create'],
-            'ranking types' => ['/admin/ranking-types/create'],
-            'host level rewards' => ['/admin/host-level-reward/1/create'],
-            'cp level gifts' => ['/admin/cp-level-gifts/1/create'],
-            'milestone rewards' => ['/admin/milestone-rewards/1/create?reloaded=1'],
-            'pk event gifts' => ['/admin/pk-events-gift/1/1/1/create'],
-            'target event gifts' => ['/admin/target-events-gift/1/create'],
-            'weekly cp gifts' => ['/admin/weekly-cp-gift/1/1/create'],
-            'weekly event gifts' => ['/admin/weekly-events-gift/1/1/create'],
-            'role rewards' => ['/admin/role-rewards/1/create'],
-            'room boom rewards' => ['/admin/room_boom_rewards/1/create'],
-        ];
-    }
-
-    #[DataProvider('forms')]
-    public function test_the_form_renders_and_carries_the_modal_selector(string $uri): void
-    {
-        try {
-            app('router')->getRoutes()->match(\Illuminate\Http\Request::create($uri));
-        } catch (\Symfony\Component\HttpKernel\Exception\NotFoundHttpException) {
-            $this->markTestSkipped("{$uri}: the feature that owns this screen is not installed");
-        }
-
         $response = $this->get($uri);
 
         $response->assertOk();
@@ -78,6 +47,72 @@ class RewardFormsBelongsToSelectorTest extends TestCase
         $this->assertStringContainsString('belongsto', $html, "{$uri}: the modal selector (the real picker) is missing");
         $this->assertStringNotContainsString('data-load-url', $html, $uri);
         $this->assertStringNotContainsString('data-image-select', $html, $uri);
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('needs:AdminPositions')]
+    public function test_the_super_package_rewards_form_renders_and_carries_the_modal_selector(): void
+    {
+        $this->assertTheFormCarriesTheModalSelector('/admin/super-package-rewards/create');
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('needs:RankingReward')]
+    public function test_the_ranking_types_form_renders_and_carries_the_modal_selector(): void
+    {
+        $this->assertTheFormCarriesTheModalSelector('/admin/ranking-types/create');
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('needs:HostLevel')]
+    public function test_the_host_level_rewards_form_renders_and_carries_the_modal_selector(): void
+    {
+        $this->assertTheFormCarriesTheModalSelector('/admin/host-level-reward/1/create');
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('needs:CP')]
+    public function test_the_cp_level_gifts_form_renders_and_carries_the_modal_selector(): void
+    {
+        $this->assertTheFormCarriesTheModalSelector('/admin/cp-level-gifts/1/create');
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('needs:Milestones')]
+    public function test_the_milestone_rewards_form_renders_and_carries_the_modal_selector(): void
+    {
+        $this->assertTheFormCarriesTheModalSelector('/admin/milestone-rewards/1/create?reloaded=1');
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('needs:EventPk')]
+    public function test_the_pk_event_gifts_form_renders_and_carries_the_modal_selector(): void
+    {
+        $this->assertTheFormCarriesTheModalSelector('/admin/pk-events-gift/1/1/1/create');
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('needs:EventChargeKing')]
+    public function test_the_target_event_gifts_form_renders_and_carries_the_modal_selector(): void
+    {
+        $this->assertTheFormCarriesTheModalSelector('/admin/target-events-gift/1/create');
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('needs:EventWeeklyCp')]
+    public function test_the_weekly_cp_gifts_form_renders_and_carries_the_modal_selector(): void
+    {
+        $this->assertTheFormCarriesTheModalSelector('/admin/weekly-cp-gift/1/1/create');
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('needs:EventWeeklyStar')]
+    public function test_the_weekly_event_gifts_form_renders_and_carries_the_modal_selector(): void
+    {
+        $this->assertTheFormCarriesTheModalSelector('/admin/weekly-events-gift/1/1/create');
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('needs:RoleRewards')]
+    public function test_the_role_rewards_form_renders_and_carries_the_modal_selector(): void
+    {
+        $this->assertTheFormCarriesTheModalSelector('/admin/role-rewards/1/create');
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('needs:RoomBoom')]
+    public function test_the_room_boom_rewards_form_renders_and_carries_the_modal_selector(): void
+    {
+        $this->assertTheFormCarriesTheModalSelector('/admin/room_boom_rewards/1/create');
     }
 
     /** @return array<string, list<string>> file => the belongsTo calls that carry a closure as 4th argument */

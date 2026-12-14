@@ -10,7 +10,10 @@ use Modules\Mall\Contracts\OwnedWares;
 use Modules\Mall\Models\Pack;
 use Modules\Mall\Models\Ware;
 
-/** The real OwnedWares: what a user holds, read from the packs; the rules of a duration are WearService's and PackDuration's (#420). */
+/**
+ * The real OwnedWares: what a user holds, read from the packs; the rules of a duration are WearService's and
+ * PackDuration's.
+ */
 final class EloquentOwnedWares implements OwnedWares
 {
     /** the pack / product get_type of an item the user put there himself */

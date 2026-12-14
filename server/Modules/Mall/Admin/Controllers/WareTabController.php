@@ -6,10 +6,9 @@ use App\Admin\Controllers\MainController;
 use Encore\Admin\Layout\Content;
 
 /**
- * voice-room/meow-live-backend#714: "Ware Management" is gone; its screen is the one products screen, /admin/wares
- * (WareController). The old addresses stay so a saved link or an old bookmark still lands: a page redirects (302) to the same
- * thing on the products screen, a write verb redirects with 308 (method and body kept). The permission check is the route's own
- * (EnforceResourcePermission, MainController::getMiddleware) and again on the screen the redirect lands on.
+ * The old addresses of the products screen, kept for saved links. A page redirects (302) to /admin/wares, a write
+ * redirects with 308 (method and body
+ * kept). The permission is the route's own, and the target screen checks it again.
  */
 class WareTabController extends MainController
 {

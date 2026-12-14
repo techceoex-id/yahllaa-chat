@@ -13,7 +13,7 @@ use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
 
 /**
- * Owner decision 2026-11-04: a product another feature still gives as a prize cannot be deleted; the admin is told where (feature and prize),
+ * A product another feature still gives as a prize cannot be deleted; the admin is told where (feature and prize),
  * removes it there, and then the delete goes through. The store names no feature: a feature registers in WareUsage, and the test plays one.
  */
 class WareInUseDeleteTest extends TestCase
@@ -32,7 +32,7 @@ class WareInUseDeleteTest extends TestCase
         parent::setUp();
 
         if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->markTestSkipped('requires the real MySQL test DB');
+            $this->fail('requires the real MySQL test DB');
         }
 
         $this->openTheStoreAndLogInAsWareDeleter();
@@ -166,11 +166,11 @@ class WareInUseDeleteTest extends TestCase
         $this->delete("/admin/wares/{$off}")->assertJson(['status' => true]);
     }
 
-    /** owner decision 2026-11-04: a product that is switched off is still granted as a prize; only its delete is refused while used */
+    /** A product that is switched off is still granted as a prize; only its delete is refused while used */
     public function test_a_switched_off_product_is_still_granted_as_a_prize(): void
     {
         $off = $this->ware(['enable' => 0]);
-        $userId = (int) DB::table('users')->insertGetId(['name' => 'WIU-user', 'uid' => random_int(10000000, 99999999), 'coin_balance' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        $userId = (int) DB::table('users')->insertGetId(['name' => 'WIU-user', 'uid' => random_int(10000000, 99999999), 'created_at' => now(), 'updated_at' => now()]);
 
         $this->assertTrue(\App\Support\FeatureCalls::call('wares.grant', false, $userId, $off, 5, null, 'reward'));
         $this->assertSame(1, DB::table('packs')->where('user_id', $userId)->where('target_id', $off)->count());

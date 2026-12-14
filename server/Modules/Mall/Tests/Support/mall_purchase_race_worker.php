@@ -1,6 +1,6 @@
 <?php
 
-// Worker for MallBuyConcurrentSameWareTest (#646): one PHP PROCESS that waits at the barrier, then makes one purchase or
+// Worker for MallBuyConcurrentSameWareTest: one PHP PROCESS that waits at the barrier, then makes one purchase or
 // one gift through MallService. Last line printed: ok | refused:<message> | EXC <class>.
 //   php mall_purchase_race_worker.php buy  <buyerId> <wareId>
 //   php mall_purchase_race_worker.php send <payerId> <wareId> <receiverId>

@@ -12,7 +12,7 @@ use Modules\Mall\Support\Packs\PackGrant;
 use Tests\TestCase;
 
 /**
- * The bag moved into the store. A feature that still named a class of the retired Inventory feature would throw a
+ * The bag is the store's. A feature that still named a class of the retired Inventory feature would throw a
  * BindingResolutionException when a prize is given, and the prize would be lost. Every `Modules\Mall\...` class a feature names
  * must exist, and the two calls the reward features make (find a ware, grant it) must work on the real store.
  */
@@ -23,6 +23,7 @@ class EveryFeatureReachesARealMallTest extends TestCase
     /** @var string a class the store dropped with the single-holder kind; the VIP test that expects it is stale (reported, not hidden) */
     private const KNOWN_DEAD = 'Modules' . "\\" . 'Mall' . "\\" . 'Exceptions' . "\\" . 'WareHasHolder';
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Vip')]
     public function test_every_mall_class_another_feature_names_exists(): void
     {
         $missing = [];

@@ -12,22 +12,15 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
- * The one writer of what a user wears (voice-room/meow-live-backend#607).
- *
- *
- * `packs` is the truth: a worn item is the pack with is_used = 1 whose clock is running, and when
- * two claim it the one worn last (worn_at, else updated_at, then id) wins. `users.dress_1..4` is a
- * copy of that, written here and nowhere else, because the older readers still take it from the
- * column. Before this class four writers touched one of the two and none touched both.
- *
- * Rule (owner): the last thing the user put on is what stays on, whatever it came from (bag, gift,
- * VIP center). Nothing comes back by itself when it is taken off or ends.
- *
- * Every method runs in a transaction that can nest inside the caller's (a grant already holds one).
- * Lock order is the money order: the user's row first, then that user's packs of the type by primary
- * key (ids read plainly, then locked by id, never a locked search: with nothing to find that takes a
- * gap lock and two users deadlock on their inserts). Every read a decision rests on is made under
- * those locks. A refusal is thrown, never returned: a `return` inside DB::transaction() commits.
+ * The one writer of what a user wears.
+ * `packs` is the truth: a worn item is the pack with is_used = 1 whose clock is running, and when two claim it the
+ * one worn last wins. `users.dress_1..4` is a copy for the older readers, written here and nowhere else.
+ * The last thing the user put on is what stays on, whatever it came from (bag, gift, VIP center). Nothing comes back
+ * by itself when it is taken off or ends.
+ * Every method runs in a transaction that can nest inside the caller's. Lock order: the user's row first, then that
+ * user's packs of the type by primary key (ids read plainly, then locked by id: a locked search that finds nothing
+ * takes a gap lock, and two users would deadlock). A refusal is thrown, never returned: a `return` inside
+ * DB::transaction() commits.
  */
 final class WearService
 {
@@ -46,21 +39,23 @@ final class WearService
     public const NO_DRESS_COLUMN = [12, 28];
 
     /**
-     * Owner decision (10-07, #696): the wabble (12) is worn for a DURATION like the frame, not spent by a count. Its pack never
-     * carries a use count: a purchase or a grant starts it at 0 whatever wares.num says (the column is "times worn" for the rest).
+     * The wabble (12) is worn for a duration, not spent by a count: its pack starts at 0 whatever wares.num says (the
+     * column is "times worn" for the rest).
      */
     public static function initialUseNum(int $type, $wareNum): int
     {
         return $type === 12 ? 0 : (int) $wareNum;
     }
 
-    /** Privilege types whose pack is switched ON the moment an admin grants it (hide-online, anti-ban ...): a plain on/off, no slot to share. Not 12: the wabble is a worn item since #696 (it waits in the bag, its clock starts at the first wear). */
+    /**
+     * Privilege types whose pack is switched ON the moment an admin grants it (hide-online, anti-ban ...): a plain
+     * on/off, no slot to share. Not 12: the wabble is a worn item, its clock starts at the first wear.
+     */
     public const SWITCHED_ON_AT_GRANT = [8, 9, 14, 17];
 
     /**
-     * What a NEW pack looks like when an admin grants it from the panel: the one place that decides its is_used.
-     * A privilege (SWITCHED_ON_AT_GRANT) starts on with its clock running for $days; everything else, dress items
-     * included, starts off and unopened - WearService::wear() is what puts those on.
+     * What a new pack looks like when an admin grants it from the panel. A privilege (SWITCHED_ON_AT_GRANT) starts on
+     * with its clock running for $days; everything else starts off and unopened, and WearService::wear() puts it on.
      *
      * @return array{is_used:int, using:int, expire?:int}
      */
@@ -82,14 +77,13 @@ final class WearService
      */
     public static function startingAttributes(int $days, bool $putOn, ?int $type = null): array
     {
-        // owner decision 10-07: a WORN item's duration starts at its first wear, not at the grant. No expire here: the pack is written
-        // unopened (expire NULL, days = the duration) and wear() starts the clock, now, when it is put on (at once if $putOn).
+        // A worn item's duration starts at its first wear, not at the grant. The pack is written unopened (expire
+        // NULL, days = the duration) and wear() starts the clock when it is put on (at once if $putOn).
         if ($type !== null && self::isWearable($type)) {
             return ['is_used' => $putOn ? 1 : 0];
         }
 
-        // #732: clamped to the last second the column holds (the duration limit is fixed, the clock is not: a long grant made late
-        // would otherwise write an end the INT cannot take)
+        // Clamped to the last second the column holds: a long grant could write an end the INT cannot take.
         return ['expire' => min(now()->getTimestamp() + ($days * 86400), \App\Support\DayCount::horizon()), 'is_used' => $putOn ? 1 : 0];
     }
 
@@ -114,12 +108,9 @@ final class WearService
     }
 
     /**
-     * Put the pack on; everything else of its type comes off (the VIP's too). A bought pack not yet
-     * opened is accepted and its clock starts now, as it always has. Wearing what is already worn
-     * changes nothing.
-     *
-     * $countsAsUse false is for a grant (a VIP starting, an admin giving a pack the user already holds): putting the item on
-     * is not a use the user made, so use_num stays as it was.
+     * Put the pack on; everything else of its type comes off. A pack not yet opened is accepted and its clock starts
+     * now. Wearing what is already worn changes nothing.
+     * $countsAsUse false is for a grant (a VIP starting, an admin giving a pack): use_num stays as it was.
      */
     public function wear(User $user, Pack $pack, WearSource $source, bool $countsAsUse = true): Pack
     {
@@ -131,7 +122,8 @@ final class WearService
         return DB::transaction(function () use ($user, $pack, $type, $source, $countsAsUse) {
             $row = $this->lockUser((int) $user->id);
             if ($pack->vip_user_id !== null) {
-                // #700: an item of a VIP nobody switched on yet starts the whole subscription (the packs are read after, so they are the opened ones)
+                // An item of a VIP nobody switched on yet starts the whole subscription. The packs are read after, so
+                // they are the opened ones.
                 \App\Support\FeatureCalls::call('vip.activate_on_first_wear', null, $user, (int) $pack->vip_user_id);
             }
             $packs = $this->lockPacks((int) $user->id, $type);
@@ -152,9 +144,8 @@ final class WearService
 
             $now = now();
             if ((int) $target->using === 0 || $target->expire === null) {
-                // first wear: the clock starts now, exactly as the bag's first use always did. A pack with using = 1 but no expire
-                // (a grant that set the flag and no clock) is opened here too (#650): it used to be worn with no expire at all, which
-                // the reader reads as "not held" while users.dress_N says it is on.
+                // First wear: the clock starts now. A pack with using = 1 but no expire is opened here too, because
+                // the reader takes no expire as "not held".
                 $target->update(['is_used' => 1, 'using' => 1, 'expire' => $this->firstWearExpire($target), 'worn_at' => $now, 'use_num' => 1]);
             } elseif ((int) $target->is_used !== 1) {
                 $target->update(['is_used' => 1, 'worn_at' => $now]
@@ -191,8 +182,8 @@ final class WearService
 
             return null;
         } catch (\Illuminate\Database\DeadlockException $e) {
-            // #1306: inside a caller's transaction Laravel does not retry a deadlock, it throws DeadlockException (a PDOException, not a QueryException):
-            // same as above - the caller's transaction is gone and its own retry must see it, so it is not swallowed as a quiet failure
+            // Inside a caller's transaction Laravel does not retry a deadlock: it throws DeadlockException (a
+            // PDOException, not a QueryException). The caller's transaction is gone and its own retry must see it.
             throw $e;
         } catch (\Throwable $e) {
             $this->quietFailure($user, $pack, $source, $e);
@@ -340,13 +331,13 @@ final class WearService
         if ($pack->expire) {
             return (int) $pack->expire;
         }
-        // #732: no item is "for ever". A never-opened pack with no days (legacy rows, direct inserts) used to come out of its first
-        // wear as expire = 0, i.e. permanent; it is refused instead.
+        // No item is for ever: a never-opened pack with no days is refused, because its first wear would write expire
+        // = 0.
         if ((int) $pack->days < 1) {
             throw new WearException("pack {$pack->id} has no duration, it cannot be opened");
         }
 
-        // #420: a legacy pack may carry an absurd day count; the clamp is what PackService::usedPack always applied
+        // An old pack may carry an absurd day count, so it is clamped.
         return (int) min(now()->addDays(min((int) $pack->days, \App\Support\DayCount::maxDays()))->timestamp, \App\Support\DayCount::horizon());
     }
 

@@ -15,8 +15,8 @@ class PackSender
 {
     public function send(User $user, Request $request)
     {
-        // Owner 2026-11-05: the receiver is picked by the number shown on his name, but what runs goes by his small id (users.id), which never
-        // changes and never repeats; a number shown on a name is not accepted here.
+        // The receiver is picked by the number shown on his name, but what runs here goes by his small id (users.id),
+        // which never changes or repeats.
         $toUserId = \App\Support\Ids::one($request->to_user_id);
         if ($toUserId === null) return Common::apiResponse(0, 'invalid receiver id', null, 422);
         $pack = app(PackRepository::class)->UnusedPack($request->pack_id, $user->id);
@@ -25,11 +25,9 @@ class PackSender
         if (!$ware) return Common::apiResponse(0, 'product not found', null, 404);
         $to = User::query()->find($toUserId);
         if (!$to) return Common::apiResponse(0, 'user not found', null, 404);
-        // Owner 2026-10-16: a pack is sent, but only while it is unopened (the clock has not started).
-        // The sender's row is locked, as the wear locks it, and the pack is read again under that lock, so a wear or a second
-        // send racing this one cannot move a pack that was just put on or just given away. Moving the row hands the item over:
-        // it keeps its one holder (an unworn pack is not on anybody).
-        // The level a product is locked to is the RECEIVER's to hold, as in a purchase and in mall/send: the item ends up on him.
+        // A pack is sent only while it is unopened. The sender's row is locked and the pack is read again under that
+        // lock, so a pack that was just put on or given away cannot move. The level a product is locked to is the
+        // receiver's to hold, as in a purchase.
         if ($refusal = WareLevelGate::refusal((int) $to->id, $ware)) return $refusal;
 
         $moved = DB::transaction(function () use ($user, $request, $to) {

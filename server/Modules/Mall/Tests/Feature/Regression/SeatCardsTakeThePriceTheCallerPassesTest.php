@@ -11,7 +11,6 @@ use Tests\Feature\Regression\RegressionTestCase;
  * Null is today's behaviour. The refusal of a level-locked card, of a zero price and of a short balance all judge the price that is charged.
  * The couple-slots card product is added by a migration when the server has none, once.
  */
-#[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
 class SeatCardsTakeThePriceTheCallerPassesTest extends RegressionTestCase
 {
     use \Modules\Mall\Tests\Support\OpensTheWallet;
@@ -21,7 +20,6 @@ class SeatCardsTakeThePriceTheCallerPassesTest extends RegressionTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->openTheWallet();
         DB::table('app_features')->updateOrInsert(['slug' => 'mall'], ['status' => 1]);
         \App\Support\FeatureSwitch::flush();
         DB::table('wares')->where('type', 100)->delete();
@@ -45,8 +43,10 @@ class SeatCardsTakeThePriceTheCallerPassesTest extends RegressionTestCase
         return app(SeatCards::class);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_no_price_charges_the_product_price_as_before(): void
     {
+        $this->openTheWallet();
         $id = $this->card(100);
         $user = $this->makeUser(['coin_balance' => 1000]);
 
@@ -55,8 +55,10 @@ class SeatCardsTakeThePriceTheCallerPassesTest extends RegressionTestCase
         $this->assertSame(900, $this->coins($user->id));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_price_passed_in_is_what_is_charged_and_what_is_asked_of_a_short_balance(): void
     {
+        $this->openTheWallet();
         $id = $this->card(100);
         $user = $this->makeUser(['coin_balance' => 1000]);
 
@@ -71,8 +73,10 @@ class SeatCardsTakeThePriceTheCallerPassesTest extends RegressionTestCase
         $this->assertSame(0, DB::table('packs')->where('user_id', $short->id)->count());
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_price_passed_in_sells_a_card_whose_own_price_is_zero_and_zero_is_not_sold(): void
     {
+        $this->openTheWallet();
         $id = $this->card(0);
         $user = $this->makeUser(['coin_balance' => 1000]);
 
@@ -82,8 +86,10 @@ class SeatCardsTakeThePriceTheCallerPassesTest extends RegressionTestCase
         $this->assertSame(960, $this->coins($user->id));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_the_level_gate_still_comes_first_with_a_price_passed_in(): void
     {
+        $this->openTheWallet();
         \App\Support\UserPayload::register('membership_held', 'vip', fn () => false);
         $id = $this->card(100, ['level' => 3]);
         $user = $this->makeUser(['coin_balance' => 1000]);
@@ -92,8 +98,10 @@ class SeatCardsTakeThePriceTheCallerPassesTest extends RegressionTestCase
         $this->assertSame(1000, $this->coins($user->id));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_the_card_on_offer_shows_the_price_passed_in(): void
     {
+        $this->openTheWallet();
         $id = $this->card(100);
         $user = $this->makeUser();
 
@@ -101,8 +109,10 @@ class SeatCardsTakeThePriceTheCallerPassesTest extends RegressionTestCase
         $this->assertSame(['id' => $id, 'price' => 250, 'num' => 6], $this->shop()->held($user->id, 250)['product']);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_price_passed_in_is_not_the_price_of_any_other_product(): void
     {
+        $this->openTheWallet();
         $offered = $this->card(5000, ['num' => 6]);
         $bigger = $this->card(9000, ['num' => 15, 'expire' => 3650]);
         $user = $this->makeUser(['coin_balance' => 20000]);
@@ -116,8 +126,10 @@ class SeatCardsTakeThePriceTheCallerPassesTest extends RegressionTestCase
         $this->assertSame(15000, $this->coins($user->id));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_product_dearer_than_the_price_passed_in_is_sold_to_a_balance_between_the_two(): void
     {
+        $this->openTheWallet();
         $id = $this->card(500);
         $user = $this->makeUser(['coin_balance' => 200]);
 
@@ -125,8 +137,10 @@ class SeatCardsTakeThePriceTheCallerPassesTest extends RegressionTestCase
         $this->assertSame(100, $this->coins($user->id));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_price_below_one_offers_no_card(): void
     {
+        $this->openTheWallet();
         $this->card(100);
         $user = $this->makeUser();
 
@@ -135,8 +149,10 @@ class SeatCardsTakeThePriceTheCallerPassesTest extends RegressionTestCase
         $this->assertNotNull($this->shop()->held($user->id, 1)['product']);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_the_migration_adds_the_card_once_and_leaves_any_existing_card_alone(): void
     {
+        $this->openTheWallet();
         $migration = require self::MIGRATION;
 
         $migration->up();
@@ -152,8 +168,10 @@ class SeatCardsTakeThePriceTheCallerPassesTest extends RegressionTestCase
         $this->assertSame(77, (int) DB::table('wares')->where('id', $own)->value('price'));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_the_migration_down_removes_only_its_own_card_and_not_a_held_one(): void
     {
+        $this->openTheWallet();
         $migration = require self::MIGRATION;
         $migration->up();
         $id = (int) DB::table('wares')->where('type', 100)->value('id');

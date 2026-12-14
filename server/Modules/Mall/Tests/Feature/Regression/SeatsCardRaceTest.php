@@ -7,20 +7,20 @@ use Tests\TestCase;
 
 /**
  * Two purchases of the seats card by the same user at the same instant (a real race: two PHP processes against
- * committed rows, Modules/Mall/Tests/Support/Scripts/cp_card_race.php). The card is read under lock after the debit, always: with no
- * card yet the second used to find none either, create its own, and leave the buyer with two debits and one dead card
- * (readers take the first). Every purchase that answered 200 must be in the one card, exactly once.
+ * committed rows,
+ * Modules/Mall/Tests/Support/Scripts/cp_card_race.php). The card is read under lock after the debit, always:
+ * otherwise two first purchases each create
+ * a card, and readers take only the first. Every purchase that answered 200 must be in the one card, exactly once.
  */
 class SeatsCardRaceTest extends TestCase
 {
     use \Modules\Mall\Tests\Support\RequiresFeatures;
 
-    protected array $needsFeatures = ['Wallet'];
 
     private function race(string $scenario, int $iterations = 3): array
     {
         if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->markTestSkipped('A real race needs MySQL row locks.');
+            $this->fail('A real race needs MySQL row locks.');
         }
 
         $process = proc_open(
@@ -47,8 +47,10 @@ class SeatsCardRaceTest extends TestCase
         return count(array_filter($iteration['workers'], fn ($w) => (json_decode($w, true)['status'] ?? null) === 200));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_two_first_purchases_at_once_are_one_card_holding_both(): void
     {
+        $this->requireFeatures('Wallet');
         foreach ($this->race('first') as $n => $it) {
             $this->assertSame(2, $this->succeeded($it), "run {$n}: both purchases had the coins and the room: " . json_encode($it));
             $this->assertSame(1, $it['packs'], "run {$n}: two purchases, two cards: " . json_encode($it));
@@ -59,8 +61,10 @@ class SeatsCardRaceTest extends TestCase
         }
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_two_renewals_at_once_both_extend_the_card(): void
     {
+        $this->requireFeatures('Wallet');
         foreach ($this->race('running') as $n => $it) {
             $this->assertSame(2, $this->succeeded($it), "run {$n}: " . json_encode($it));
             $this->assertSame(1, $it['packs'], "run {$n}: " . json_encode($it));
@@ -73,8 +77,10 @@ class SeatsCardRaceTest extends TestCase
 
     // The users-row lock of a purchase serialises purchases of the same user, but a reward (a prize handed over by a
     // job) takes no lock on that row: only the lock on the card itself makes the two add up.
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_reward_and_a_purchase_at_once_both_land_in_the_card(): void
     {
+        $this->requireFeatures('Wallet');
         foreach ($this->race('reward_running') as $n => $it) {
             $this->assertSame(2, $this->succeeded($it), "run {$n}: " . json_encode($it));
             $this->assertSame(1, $it['packs'], "run {$n}: " . json_encode($it));

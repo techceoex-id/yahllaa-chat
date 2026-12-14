@@ -16,10 +16,13 @@ use Modules\Mall\Services\StoreTypes;
 use Tests\Feature\Regression\RegressionTestCase;
 
 /**
- * The frames (4 and 28), the bubble (5), the entrance (6) and the wabble (12) are the store's own kinds, sold whenever the store is open; a
- * feature that sells its own kind (the special id, 25) offers it through StoreTypes::offer and sells it only while that feature is installed
- * and its app switch is open. What the owner arranged in the Store Types screen is kept for a kind whose feature is away, what users own
- * stays in their bag, and a feature's own rules reach the store through StoreKindHooks, never by name.
+ * The frames (4 and 28), the bubble (5), the entrance (6) and the wabble (12) are the store's own kinds, sold
+ * whenever the store is open; a feature
+ * that sells its own kind (the special id, 25) offers it through StoreTypes::offer and sells it only while that
+ * feature is installed and its app switch
+ * is open. What the admin arranged in the Store Types screen is kept for a kind whose feature is away, what users own
+ * stays in their bag, and a
+ * feature's own rules reach the store through StoreKindHooks, never by name.
  */
 class StoreKindsAddonTest extends RegressionTestCase
 {
@@ -29,6 +32,8 @@ class StoreKindsAddonTest extends RegressionTestCase
     {
         parent::setUp();
 
+        // the kinds the other installed features offered at boot (the room backgrounds' 30 and 31 in a run with every need) are not this test's
+        StoreTypes::flush();
         StoreTypes::offer(25, 'special_id', 60);
         Queue::fake();
         Http::fake();
@@ -94,6 +99,7 @@ class StoreKindsAddonTest extends RegressionTestCase
         $this->assertFalse(collect(StoreTypes::all())->firstWhere('type', 25)['installed']);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_kind_off_sale_is_not_listed_and_not_sold_not_even_as_a_gift_and_costs_nothing(): void
     {
         StoreTypes::save([4, 5, 12, 25, 28, 6], [4, 5, 12, 25, 28]);
@@ -131,7 +137,8 @@ class StoreKindsAddonTest extends RegressionTestCase
         StoreTypes::save([25, 4, 5, 6, 12, 28], [25, 4, 5, 6, 12, 28]);
         $this->close('special_id');
 
-        // the owner saves the screen again while the feature is away: its row has no switch there, so what was chosen stays
+        // the admin saves the screen again while the feature is away: its row has no switch there, so what was chosen
+        // stays
         StoreTypes::save([25, 4, 5, 6, 12, 28], [4, 5, 6, 12, 28]);
         $this->assertSame([25, 4, 5, 6, 12, 28], array_column(StoreTypes::all(), 'type'));
 
@@ -167,16 +174,17 @@ class StoreKindsAddonTest extends RegressionTestCase
         $this->assertNull(StoreKindHooks::get('abc', 'listing'), 'a non-numeric kind has no hooks');
     }
 
-    public function test_the_special_id_addon_registers_its_rules_in_the_hooks(): void
+    /**
+     * The special id keeps its rules on its own screens (its numbers screen and its own API): it offers its kind to
+     * the store and registers no StoreKindHooks, so the store's products screen carries none of them.
+     */
+    #[\PHPUnit\Framework\Attributes\Group('needs:SpecialId')]
+    public function test_the_special_id_offers_its_kind_and_keeps_its_rules_on_its_own_screens(): void
     {
-        if (! StoreKindHooks::has(25, 'listing')) {
-            $this->markTestSkipped('the special id feature is not installed here');
+        $this->assertTrue(StoreTypes::isOffered(25));
+        foreach (['listing', 'decorate', 'taken', 'maxQuantity', 'gridColumns', 'formFields', 'normalize'] as $name) {
+            $this->assertFalse(StoreKindHooks::has(25, $name), $name);
         }
-        $this->assertSame([1, 'a special id is bought one at a time'], StoreKindHooks::get(25, 'maxQuantity'));
-        foreach (['listing', 'decorate', 'taken', 'gridColumns', 'formFields', 'normalize'] as $name) {
-            $this->assertTrue(StoreKindHooks::has(25, $name), $name);
-        }
-        $this->assertFalse(StoreKindHooks::has(5, 'maxQuantity'));
     }
 
     public function test_the_store_names_no_addon_class_and_no_pack(): void

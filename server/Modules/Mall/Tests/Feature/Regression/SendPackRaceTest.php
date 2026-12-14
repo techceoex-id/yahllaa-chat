@@ -16,7 +16,7 @@ class SendPackRaceTest extends TestCase
     public function test_two_senders_to_one_receiver_one_lands_and_the_other_is_refused_cleanly(): void
     {
         if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->markTestSkipped('A real race needs MySQL row locks.');
+            $this->fail('A real race needs MySQL row locks.');
         }
 
         $process = proc_open(

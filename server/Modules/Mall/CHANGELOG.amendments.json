@@ -1,0 +1,274 @@
+{
+    "amendments": [
+        {
+            "version": "2.0.0",
+            "before": "9a51fbf22e81008dd26a6d2b1c13fc71b47b7c7188bb1b916f2c381740c2d574",
+            "after": "717d9b293df4fb3f8f442dbf641697f16259f3549d9c830cf005a041de78024b",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.15",
+            "before": "0928ef98c4f93a60cd8fb0fb0abbab00060339f3ed98104ad22449e674ec8323",
+            "after": "b61ba75173df58400a70f32ed4e9644ec4bc56b316de7fbaee3f8d24b3b16dd8",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.17",
+            "before": "7b334d34ac74b745ef04317d34d5bf018852d91c6d68d55c15bac5172e2fd703",
+            "after": "1ff52849c4e3298d29204cc0032d16d3475630040dda3f45144a94068e5d395b",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.25",
+            "before": "02e59dab305b3eb5294f1f54fdb9e91567520368d37843caed75047a65dcf4ea",
+            "after": "ce331f99d2d8cd731fbbebb76b23fab46e122b19334ee014791e12a118fc3535",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.26",
+            "before": "1403165c9116a9db5c1dcd66eb0a75c2245c33513dd6aea813c6c01da4016254",
+            "after": "087495493821451251ea15ff75206c0af2ea9facc239f26f84a3fd7d9448ac06",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.30",
+            "before": "aaed66e88b64d492ae094fa4026a4b1640e2b5e790af22f468506b46016072fd",
+            "after": "31b1b107227856d2f079e3e9f766be84c443e4873f780d84133afb6fb54d0de4",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.42",
+            "before": "3e89b93eb2c73d96952aba371654a1c21e629d3f1a6452bed53fa901b0749d3d",
+            "after": "f34d6891a2ddd6a8337d6d8b7c09fd3e5cf45a3d4095d577ff285d339b59cfcf",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.43",
+            "before": "f53a60390a1127ff8e1f2b16ab2f4366c10a28ad0f8a0419c0e37f14bd006730",
+            "after": "aa305135f44a42248ffe876ade4612f9b70a7cc0edbea883668357ce67f79b0f",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.44",
+            "before": "e169b3e2b334cac12406b32e146f70802a5a7815e0701d878dd3bc1434cd8bc0",
+            "after": "bc55102e35f5cd552dd815bd9031cbf111b4ec357ef197121f92bdb8530f57c9",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.52",
+            "before": "bec98ca3804a14b11da8671b7315e1e3158929a33474253f28676386bdf72b92",
+            "after": "2349a77db4bada36358eb543c48b0bd391cf2270829e7ccf67acd2513a3ea347",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.56",
+            "before": "586aead9569d854037b8159caaf0225c66122086beb2ea42df3bc0b50e89ddd0",
+            "after": "7817cfff93dd7bb38a8e2941c33c789efa571ef271c7dd6b6e2205758c215053",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.58",
+            "before": "b1e2ce4bc38b82c3ed4a5a34d2a19f368af6040a4e3b3adc53ba727cc8142eb8",
+            "after": null,
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.59",
+            "before": "8ee58036962973a817671ed816e72006a3ecba194f21ee49aa0eb3e09b0b9455",
+            "after": null,
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.60",
+            "before": "5798e3fdf886beddd1f30c5e533e7a8a367666644628fec6dde873ff9c5005a0",
+            "after": null,
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.61",
+            "before": "1b811246fc0d54d72f14bdd72aec46ec67a3ee6190061bdb4c321d5aab73f166",
+            "after": null,
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.63",
+            "before": "206e3e74f8c97aedb0f98b00dbe986385a75fc91b6c4dff81cc320a6ede52766",
+            "after": null,
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.64",
+            "before": "cdfe84fdb982fa4593b1179df20e3dcf66a8ea84be93dd704be91b4b01c1384c",
+            "after": null,
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.67",
+            "before": "dce962ec48b15b616235233dd1ef867e5953053c5918af2e1ecbcbfa559118c2",
+            "after": "a6cc845a0803731874d6771ca6808eb4c1d4464792b4af614289bc5476d84bad",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.73",
+            "before": "d303a7fc3762951f26da5ac8eb8a038bf5539c8d725cda6509d3858be46bc116",
+            "after": "dd376ab909c5b45d66a1a6ca879929908f5414f46cfa4481be37b3f39ce78d33",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.83",
+            "before": "5777f2d9af023cb70df29788191d6ec4a5ab56ab02f9c2574558b9e9d6caeced",
+            "after": "4b254cf5b318e71e845ed727954f39c8d9d1a68f01e0cf0d48f569c66f5d06cb",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.88",
+            "before": "896ba7be87349a0413071e2e70d568a4e007e19b2541cb5124a2f4e889a715cd",
+            "after": "f677a7f95bd71001e02032d5a64b2be0de5c9075055f0dc9d87771436bcc15b7",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.89",
+            "before": "f92d8faa89aedf00e56a318ac713413d1761855894e2bdb5fcba57870b338f18",
+            "after": "382cfd27a07e1d2d81a4ad66c75f2d42b5a0ddfd794bcf6c30e57119fd0fb5f3",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.90",
+            "before": "c59098842ac4a72a9326536338b8baeee8beeacf8f0f97fb65d352d56e443169",
+            "after": "52341afd828433ad25829fccedce79216af5913e5227e8dfb406c8c13960f0fa",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.91",
+            "before": "6eb4b340fa2b3bdc210166ff1335371dde540c6ba9ad5307609719d122eea018",
+            "after": "2f2d56ada5c86f1819907b7161740cba61942b4809c37fe17980220a7b327fd1",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.92",
+            "before": "e1f34461c437817f2462baf55a47020b189e96153436d04926a8d15737522d8b",
+            "after": "ce6484bd3eabd1b44fc273859ca668ebe42912d54cde34c485fb1b1b78485fa8",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.93",
+            "before": "9036ba3c614abc8b26ec4fe0b898e03eb2fbdee20e20c876788fc24eb0a64569",
+            "after": "9f8e49cbb7a567b026dcf5460b4177bad2311877fec625361666c0295e49649d",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.94",
+            "before": "06aeb55028ea848a1f1dcff7c4bfc25a13c9ebafff969918d1900634c5e81b5a",
+            "after": "8e7528046da75ea57184e22441d641b8acc668081f7d552cd943311c95c35b5d",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.95",
+            "before": "6b01073826f08cae59bf9eee04359b428eea72b750510d194a3716282ffc734c",
+            "after": "79a9a8ba90a19707e39d7b890f6616bf80c4b3e0f4ac2fec4a29cf5d4d68227e",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.98",
+            "before": "842505f9615b1d7f02894a00da32ddcb1f2b21d24c3358e6939afe3a3ad3aee2",
+            "after": "7ce0ff25801514a2266bb1696852d236a37c5625194c947c1bbc836988b3b662",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.100",
+            "before": "11e106668bb60cbcb5461f44e123f8302e7fb79185281dd982c01fbc3038ef60",
+            "after": null,
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.101",
+            "before": "ef264d90225247dd05515fc5c83850fb7c4a989eb81b4967dfc5166723407477",
+            "after": null,
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.102",
+            "before": "2cbc6984b279967dfdd14c405a18ebeaa162a2f37347edd13333ce3f80e4c7e9",
+            "after": null,
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.110",
+            "before": "3f50d3dab376a620dd2649b3ab2d1b05bbfddc3596f3e5772cae32e5a3bcb98a",
+            "after": "d8cd2f67296248f84da7345a58878ebd0bf96cdac197b4544edf46f2012884dc",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.117",
+            "before": "ab4722eedf92a998d7492586dd3ac23e01bf0c529b348572c5523ce313c2db2e",
+            "after": "229b812ba7587e3646bd8833c3a527f56992943a6b57a25273d5ebd99bb3c504",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.118",
+            "before": "45808fa991aa2a74b167b2789a5e5e8cae8b92b2ec0244338cd33528953123b3",
+            "after": null,
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.119",
+            "before": "d955a8e37952fe36294e4809575c71961e49c9c53539a1a8ed5614a4ff2eebb7",
+            "after": null,
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.121",
+            "before": "fe1a602191fa4ffc2cae2224c2ebd784090aee0c7ddcb7438a8e1475e022598f",
+            "after": "5c8403852951151088c597dad2c0766a089c83c77655b633c19401c1bf8460f4",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.122",
+            "before": "2a4932d7321c300438be68667b040daf3532281bfeadd21664a70a4787d0e46e",
+            "after": "cc9c6bf1b13cc56b8be15b91c0915ca5eba3d31c88ac904f397a030ddea5f836",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.126",
+            "before": "0913f7aee0af4148bf8a7ff60729dbad12f3ba3a5bf31bb917bf8da74dfcdee4",
+            "after": "39a0ac3ced492ee7a02cda19872d90194dec7b49245a4e06133bbfc37bc67957",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.130",
+            "before": "fb443fdb9896c58d1c8a91b96acf468030cafe5d346221fb5117980836576e65",
+            "after": "a1860f63253115014ca38885f33ad140f0066f059ad2c832fb4acd43dfc0276b",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.134",
+            "before": "a1f08c34c1a4cd4cf57bd7668da2a88e5c7f567fcd36b4aef90f8d74083d1b4a",
+            "after": "864144f4470cc3afaa6b9ee4c5ff16238e866c63462238fd20793a28ac684db7",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.135",
+            "before": "f00758bdafa49972dde106ae6a24cc84e807a6c0f7008dc6015356bc243657f9",
+            "after": "3129e09d87e43e9c9e488859b5b5ec5b92f6b06671fbbc2b5a69041128352373",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.7",
+            "before": "c9f59fb66bec407ae791d19674d1832d6b84af194c08200f3d56ece791c98687",
+            "after": "19595c6bb045b6771df5a2373f3d715cfb5d4cb6edef5ef083196d2718b4f3fb",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.8",
+            "before": "fb8896d4e730819d41e7cc073ccb5a961a2ad36895a7431d848537eb941b3977",
+            "after": "05de0f177c5625bf2338ec40aef2321f6a4843df6b912a144e9c236c0d8b4875",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        },
+        {
+            "version": "2.1.24",
+            "before": "81676709bee9cecaac2279b96b84fdea16a79b9cc641229b35d9f84010fd741c",
+            "after": "b76629a5de8c3aaf2d3027cfa2d23744cb929ed27c75ea787f987af1b4d0812c",
+            "reason": "Wording only: internal references removed, facts unchanged"
+        }
+    ]
+}

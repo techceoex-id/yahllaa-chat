@@ -10,8 +10,8 @@ use Modules\Mall\Services\MallService;
 use Tests\TestCase;
 
 /**
- * The store's purchase and gift paths charge in one conditional UPDATE whose affected-row count is the balance check
- * (moved from the family tests, 11-06). The competing debit runs on a second PDO handle and commits while the request
+ * The store's purchase and gift paths charge in one conditional UPDATE whose affected-row count is the balance check.
+ * The competing debit runs on a second PDO handle and commits while the request
  * holds a stale model, so there is no transaction trait: a wrapped test would hide its rows from the other connection.
  */
 class MallPurchaseAbsoluteWritesTest extends TestCase
@@ -26,11 +26,10 @@ class MallPurchaseAbsoluteWritesTest extends TestCase
         parent::setUp();
 
         if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->markTestSkipped('These paths need the MySQL schema.');
+            $this->fail('These paths need the MySQL schema.');
         }
 
         $this->walletWas = DB::table('app_features')->where('slug', 'wallet')->value('status');
-        $this->openTheWallet();
 
         Queue::fake();
         Cache::flush();
@@ -112,12 +111,11 @@ class MallPurchaseAbsoluteWritesTest extends TestCase
         ]);
     }
 
-    /**
-     * RED before the fix: -200 and the pack granted. service() took the coins
-     * last, after purchaseItem() had already raised the buyer's level.
-     */
+    /** The coins are taken first: a failing debit must grant no pack. */
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_mall_purchase_the_row_cannot_pay_for_is_refused_and_grants_nothing(): void
     {
+        $this->openTheWallet();
         $buyer = $this->holder(1000);
         $ware  = $this->mallWare(500);
 
@@ -133,50 +131,44 @@ class MallPurchaseAbsoluteWritesTest extends TestCase
     }
 
     /**
-     * `qty` arrives straight off the request body in MallController::buyWare
-     * with no validation, and price * -5 sails through `$user->coin_balance <
-     * $totalPrice` because the total is negative.
-     *
-     * This one did NOT mint before the fix, and the reason is worth writing
-     * down: `packs.num` is unsigned, so inserting a -5 pack throws and the
-     * credit is rolled back with it. The code refused nothing; the column did.
-     * Pinned so the day someone widens that column does not quietly reopen it.
+     * A quantity is a whole number of at least 1: anything else moves no coin and writes no pack, whatever the width
+     * of `packs.num`.
      */
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_negative_quantity_cannot_turn_the_mall_into_a_top_up_screen(): void
     {
+        $this->openTheWallet();
         $buyer = $this->holder(1000);
         $ware  = $this->mallWare(500);
 
         app(MallService::class)->buyWares($buyer, $ware, -5);
 
-        $this->assertSame(1000, $this->balance($buyer->id), 'a crafted negative qty credited the buyer');
+        $this->assertSame(1000, $this->balance($buyer->id), 'a refused quantity moves no coin');
         $this->assertSame(0, (int) DB::table('packs')->where('user_id', $buyer->id)->count());
     }
 
-    /**
-     * The same crafted body on the gift leg, where nothing accidental was in
-     * the way: sendWare() hard-codes `'num' => 1`, so the pack insert is valid
-     * and only the price is negative.
-     *
-     * RED before the fix: 3500 and the ware delivered, HTTP 200.
-     */
+    /** The same rule when the item is sent as a gift. */
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_negative_quantity_on_the_gift_leg_cannot_pay_the_sender(): void
     {
+        $this->openTheWallet();
         $sender   = $this->holder(1000);
         $receiver = $this->holder(0);
         $ware     = $this->mallWare(500);
 
         $response = app(MallService::class)->sendWare($sender, $ware, $receiver->id, -5);
 
-        $this->assertSame(1000, $this->balance($sender->id), 'POST /send-ware with qty=-5 paid the sender 2500');
+        $this->assertSame(1000, $this->balance($sender->id), 'a refused quantity moves no coin');
         $this->assertSame(0, (int) DB::table('packs')->where('user_id', $receiver->id)->count());
-        // #423: a quantity that is not a whole number of at least 1 is refused before the debit is even attempted
-        // (it used to reach the debit, which refused with 407); either way nothing moves, which is what this pins.
+        // A quantity that is not a whole number of at least 1 is refused before the debit is attempted; nothing
+        // moves.
         $this->assertSame(422, $response->getStatusCode());
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_paid_mall_purchase_grants_the_pack_and_records_the_row_it_left(): void
     {
+        $this->openTheWallet();
         $buyer = $this->holder(1000);
         $ware  = $this->mallWare(500);
 
@@ -198,8 +190,10 @@ class MallPurchaseAbsoluteWritesTest extends TestCase
      * The gift leg: the debit lands on the sender and the goods on someone
      * else, so a refusal that half-runs leaves two accounts disagreeing.
      */
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_sent_ware_the_senders_row_cannot_pay_for_reaches_nobody(): void
     {
+        $this->openTheWallet();
         $sender   = $this->holder(1000);
         $receiver = $this->holder(0);
         $ware     = $this->mallWare(500);
@@ -214,8 +208,10 @@ class MallPurchaseAbsoluteWritesTest extends TestCase
         $this->assertSame(0, (int) DB::table('packs')->where('user_id', $receiver->id)->count());
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_paid_sent_ware_reaches_the_receiver_and_is_charged_to_the_sender(): void
     {
+        $this->openTheWallet();
         $sender   = $this->holder(1000);
         $receiver = $this->holder(0);
         $ware     = $this->mallWare(500);

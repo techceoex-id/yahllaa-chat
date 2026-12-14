@@ -50,9 +50,9 @@ class UserPackHelper
     }
 
     /**
-     * The animated picture of the worn VIP icon and the shape of the badge, for the identity row (a user answer's `vip` block):
-     * `anim` (the file, '' when the product has none), `anim_type` (the type the product says), `aspect` (width / height of the
-     * product's still picture, null when it cannot be read). One pack read, the same pack as [getVipIcon].
+     * The animated picture of the worn VIP icon and the shape of the badge, for the identity row (a user answer's
+     * `vip` block): `anim` (the file, '' when there is none), `anim_type`, `aspect` (width / height of the still
+     * picture, null when it cannot be read). One pack read, the same pack as [getVipIcon].
      *
      * @return array{anim: string, anim_type: string, aspect: ?float}
      */
@@ -228,18 +228,10 @@ class UserPackHelper
     }
 
     /**
-     * Type 13 (hide country), not 17 (anonymous). This read 17 for as long as
-     * anyone can trace, which meant MyDataResource's `country_hidden` reported
-     * the ANONYMOUS pack: whoever bought hide-country still had their flag
-     * rendered, and whoever bought anonymous had it hidden without paying for
-     * that. Both wrong, in opposite directions.
-     *
-     * Safe to correct because the settings SWITCH does not read this field -
-     * the app takes toggle state from /getUserHides (GetVipPrevModel.isActive).
-     * The only consumer is the country flag in the profile header.
-     *
-     * is_used is required here: 13 is in the hide/un_hide map, so the owner can
-     * switch it off and the flag must come back.
+     * Type 13 (hide country), not 17 (anonymous).
+     * The settings switch does not read this field: the app takes its state from /getUserHides. The only reader is
+     * the country flag in the profile header.
+     * is_used is required: the user can switch 13 off, and the flag must come back.
      */
     public static function hasHideCountry(?User $user) : bool
     {
@@ -258,6 +250,31 @@ class UserPackHelper
         return self::getWare($user, 4);
     }
 
+    /** the pack kind => the key of the end of its time in a user answer (`user_v1`) */
+    public const EXPIRE_KEYS = [4 => 'frame_expire_at', 5 => 'bubble_expire_at', 6 => 'intro_expire_at', 28 => 'profile_frame_expire_at'];
+
+    /**
+     * When the worn pack of each timed kind ends (unix seconds, 0 = permanent), by the key of EXPIRE_KEYS: the very pack the look is drawn
+     * from (wornPack, the one getFrameWare / getVipIcon ... read), so the app hides the item at the moment it ends. A kind with no worn
+     * pack, or a pack whose clock has not started (expire NULL), has no key. Reads the loaded `packs`: no query per user.
+     *
+     * @return array<string,int>
+     */
+    public static function wornExpireAt(?User $user): array
+    {
+        if (!$user) return [];
+
+        $out = [];
+        foreach (self::EXPIRE_KEYS as $type => $key) {
+            $expire = self::wornPack($user, $type, true)?->expire;
+            if ($expire !== null) {
+                $out[$key] = (int) $expire;
+            }
+        }
+
+        return $out;
+    }
+
     public static function getProfileFrameWare(?User $user): mixed
     {
         if (!$user) return null;
@@ -265,19 +282,11 @@ class UserPackHelper
     }
 
     /**
-     * Returns the LOADED collection when the relation is there, otherwise a
-     * fresh builder. That difference is the whole cost model of this class:
-     * with `packs` eager-loaded every getter below is free, without it each
-     * one issues its own query. Measured on 25 users, the eight getters a
-     * profile payload calls cost 0 queries loaded and 200 (8/user) unloaded.
-     *
-     * So a new caller that forgets `with('packs')` does not fail, it just
-     * silently multiplies its query count by eight. Eager-load `packs` on any
-     * path that renders more than one user.
-     *
-     * Expiry is not re-checked here on purpose: `packs()` carries the
-     * "expire = 0 OR expire >= now" predicate, so both branches are already
-     * filtered. See PackExpiryEnforcementTest.
+     * The loaded collection when the relation is there, otherwise a fresh builder. With `packs` eager-loaded every
+     * getter below is free; without it each one is a query, so eager-load `packs` on any path that renders more than
+     * one user.
+     * The end is not checked here: `packs()` carries the "expire = 0 OR expire >= now" predicate. See
+     * PackExpiryEnforcementTest.
      *
      * @param ?User $user
      * @return \Illuminate\Database\Eloquent\Collection|mixed
@@ -286,10 +295,9 @@ class UserPackHelper
     {
         if (!$user) return collect();
 
-        // Nothing keeps a user to one pack per type (no unique key, several grant paths set is_used), so every
-        // getter below that takes ->first() needs the same answer to "which one": the one worn last, newest id
-        // on a tie. Without an order it was whichever row the engine returned first - the lowest id - and two
-        // getters of one payload could read two different packs (#587).
+        // Nothing keeps a user to one pack per type, so every getter below that takes ->first() needs the same order:
+        // the one worn last, newest id on a tie. Without it two getters of one payload could read two different
+        // packs.
         return $user->relationLoaded('packs')
             ? $user->packs->sortBy([['updated_at', 'desc'], ['id', 'desc']])->values()
             : $user->packs()->orderByDesc('updated_at')->orderByDesc('id');
@@ -336,12 +344,9 @@ class UserPackHelper
     }
 
     /**
-     * $onlyUsed defaults to FALSE on purpose: types 15 (anti ban) and 22
-     * (upload GIF) have no on/off switch in hide/un_hide, and their
-     * server-side gates (ProfileService::store)
-     * read them without is_used. Tightening those two here would make the
-     * client say "you do not have it" while the server still honours it.
-     * Pass true only for a privilege the owner can actually toggle.
+     * $onlyUsed defaults to false on purpose: types 15 (anti ban) and 22 (upload GIF) have no on/off switch, and the
+     * server's own gates (ProfileService::store) read them without is_used. Pass true only for a privilege the user
+     * can switch.
      */
     public static function hasPack(?User $user, int $type, bool $onlyUsed = false): bool
     {

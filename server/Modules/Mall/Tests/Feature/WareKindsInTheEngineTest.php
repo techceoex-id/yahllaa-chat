@@ -17,22 +17,19 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Modules\Mall\Services\EventWareKind;
 use Modules\Mall\Services\WareKind;
-use Modules\Mall\Tests\Support\RequiresFeatures;
 use Tests\TestCase;
 
 /**
- * The two product kinds of the store in the one reward engine (P2): `ware` (the shop's pack writer: a held product is stacked) and `event_ware`
+ * The two product kinds of the store in the one reward engine: `ware` (the shop's pack writer: a held product is stacked) and `event_ware`
  * (the event's pack writer: a new row tagged with the event). They are kept apart on purpose; the last test measures why.
  */
 class WareKindsInTheEngineTest extends TestCase
 {
     use DatabaseTransactions;
-    use RequiresFeatures;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->requireFeatures('Mall');
         // the engine pays only on a surface somebody registered
         $surfaces = app(\App\Rewards\RewardSurfaces::class);
         $surfaces->has('unit') || $surfaces->register('unit', owner: 'qa_surface');
@@ -54,7 +51,7 @@ class WareKindsInTheEngineTest extends TestCase
 
     private function user(): int
     {
-        return (int) DB::table('users')->insertGetId(['name' => 'QA-WKE', 'uid' => random_int(10000000, 99999999), 'coin_balance' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        return (int) DB::table('users')->insertGetId(['name' => 'QA-WKE', 'uid' => random_int(10000000, 99999999), 'created_at' => now(), 'updated_at' => now()]);
     }
 
     private function ware(): int

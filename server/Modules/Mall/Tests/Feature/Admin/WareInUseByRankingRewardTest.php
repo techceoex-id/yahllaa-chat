@@ -11,7 +11,7 @@ use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
 
 /**
- * Owner decision 2026-11-04, the real pair: the Rewards feature registers in the store's WareUsage and asks the feature that pays a prize (here
+ * The real pair: the Rewards feature registers in the store's WareUsage and asks the feature that pays a prize (here
  * the ranking prizes) where a product sits. Runs when both are installed; the store alone is judged by WareInUseDeleteTest.
  */
 class WareInUseByRankingRewardTest extends TestCase
@@ -21,14 +21,13 @@ class WareInUseByRankingRewardTest extends TestCase
     use ProvisionsAdminRbac;
     use RequiresFeatures;
 
-    protected array $needsFeatures = ['Rewards', 'RankingReward'];
 
     protected function setUp(): void
     {
         parent::setUp();
 
         if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->markTestSkipped('requires the real MySQL test DB');
+            $this->fail('requires the real MySQL test DB');
         }
 
         $this->openTheStoreAndLogInAsWareDeleter();
@@ -48,8 +47,11 @@ class WareInUseByRankingRewardTest extends TestCase
         return [$typeId, $rewardId];
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Rewards')]
+    #[\PHPUnit\Framework\Attributes\Group('needs:RankingReward')]
     public function test_a_product_paid_as_a_ranking_prize_is_refused_and_the_board_is_named(): void
     {
+        $this->requireFeatures('Rewards', 'RankingReward');
         $id = $this->qaWare();
         [$typeId] = $this->prize('ware', $id);
 
@@ -64,8 +66,11 @@ class WareInUseByRankingRewardTest extends TestCase
         $this->assertDatabaseHas('wares', ['id' => $id]);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Rewards')]
+    #[\PHPUnit\Framework\Attributes\Group('needs:RankingReward')]
     public function test_after_the_prize_is_removed_the_product_is_deleted(): void
     {
+        $this->requireFeatures('Rewards', 'RankingReward');
         $id = $this->qaWare();
         [, $rewardId] = $this->prize('ware', $id);
         $this->delete("/admin/wares/{$id}")->assertJson(['status' => false]);
@@ -76,8 +81,11 @@ class WareInUseByRankingRewardTest extends TestCase
         $this->assertDatabaseMissing('wares', ['id' => $id]);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Rewards')]
+    #[\PHPUnit\Framework\Attributes\Group('needs:RankingReward')]
     public function test_a_batch_with_one_prize_product_deletes_nothing(): void
     {
+        $this->requireFeatures('Rewards', 'RankingReward');
         $used = $this->qaWare();
         $free = $this->qaWare();
         $this->prize('ware', $used);
@@ -88,8 +96,11 @@ class WareInUseByRankingRewardTest extends TestCase
         $this->assertDatabaseHas('wares', ['id' => $free]);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Rewards')]
+    #[\PHPUnit\Framework\Attributes\Group('needs:RankingReward')]
     public function test_a_prize_of_another_kind_with_the_same_number_does_not_hold_the_product(): void
     {
+        $this->requireFeatures('Rewards', 'RankingReward');
         $id = $this->qaWare();
         $this->prize('coins', $id);
         $this->prize('vip', $id);
@@ -99,8 +110,11 @@ class WareInUseByRankingRewardTest extends TestCase
         $this->assertDatabaseMissing('wares', ['id' => $id]);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Rewards')]
+    #[\PHPUnit\Framework\Attributes\Group('needs:RankingReward')]
     public function test_a_switched_off_product_paid_as_a_prize_is_refused_on_delete_too(): void
     {
+        $this->requireFeatures('Rewards', 'RankingReward');
         $id = $this->qaWare(['enable' => 0]);
         $this->prize('ware', $id);
 

@@ -13,12 +13,11 @@ use Modules\Mall\Http\Middleware\WareInUseDeleteGuard;
 use Modules\Mall\Models\Ware;
 use Modules\Mall\Support\WareUsage;
 use Modules\Mall\Tests\Support\LogsInAsWareDeleter;
-use Modules\Mall\Tests\Support\RequiresFeatures;
 use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
 
 /**
- * Owner decision 2026-11-04: a product another feature still gives as a prize cannot be deleted, and the refusal comes BEFORE the panel
+ * A product another feature still gives as a prize cannot be deleted, and the refusal comes BEFORE the panel
  * touches a row or a file (Encore's Form::destroy loops a batch with no transaction and wipes a product's pictures ahead of its row).
  *
  * WareInUseDeleteTest holds the rule on /admin/wares. This file holds what that one cannot:
@@ -38,7 +37,6 @@ class WareInUseDeleteDoorsTest extends TestCase
     use DatabaseTransactions;
     use LogsInAsWareDeleter;
     use ProvisionsAdminRbac;
-    use RequiresFeatures;
 
     private const OWNER = 'qa_doors_feature';
 
@@ -53,7 +51,7 @@ class WareInUseDeleteDoorsTest extends TestCase
         parent::setUp();
 
         if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->markTestSkipped('requires the real MySQL test DB');
+            $this->fail('requires the real MySQL test DB');
         }
 
         $this->openTheStoreAndLogInAsSuperAdmin();
@@ -222,9 +220,9 @@ class WareInUseDeleteDoorsTest extends TestCase
         $this->assertNotContains('admin/ware-management', $bases, 'the retired screen only redirects');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Vip')]
     public function test_the_vip_screens_are_doors_when_the_vip_feature_is_installed(): void
     {
-        $this->requireFeatures('Vip');
 
         $bases = $this->doorBases();
 

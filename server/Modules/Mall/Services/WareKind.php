@@ -17,13 +17,12 @@ use Modules\Mall\Support\WareText;
 use App\Rewards\Contracts\LocalizedRewardKind;
 
 /**
- * The product as a reward kind of the Rewards feature: every product of the catalogue, the stopped ones too (a product switched off is hidden
- * from buyers, not from prizes: owner decision 2026-11-04), picked on the store's products screen and given through the store's pack engine.
- *
- * Only {@see \Modules\Mall\Providers\MallServiceProvider} names this class, and only from a callAfterResolving on the base's reward registry.
- *
- * The older base ports keep the same product until their last asker moves to Rewards (WareRewardGrant for RewardGrant: Levels, DailyPrize and
- * Tasks; the picker for RewardPickers: DailyPrize, Tasks, Levels, CP and the ranking form; the type for RewardTypes: the AdminPositions screens).
+ * The product as a reward kind of the Rewards feature: every product, the stopped ones too (switching off hides a
+ * product from buyers, not from prizes), picked on the store's products screen and given through the store's pack
+ * engine.
+ * Only {@see \Modules\Mall\Providers\MallServiceProvider} names this class, from a callAfterResolving on the base's
+ * reward registry. The older ports (WareRewardGrant, the picker, the type) serve the askers that have not moved to
+ * Rewards.
  */
 final class WareKind implements LocalizedRewardKind
 {

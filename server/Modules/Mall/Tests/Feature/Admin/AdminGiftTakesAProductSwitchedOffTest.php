@@ -10,7 +10,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
-use Modules\Mall\Admin\Actions\DedicateAction;
 use Modules\Mall\Admin\Actions\WareDedicateAction;
 use Modules\Mall\Models\Pack;
 use Modules\Mall\Models\Ware;
@@ -18,9 +17,11 @@ use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
 
 /**
- * Owner decision 2026-11-04: the admin's gift tools (WareDedicateAction and the row DedicateAction) take a product that is switched off the way a
- * prize does (switching off hides it from buyers, not from the admin's gift); a deleted product is refused; a prize-only or VIP-owned product and a
- * kind the store does not offer stay refused. The store alone: no other feature is needed (the user is found by the number the install uses).
+ * The admin's gift tool (WareDedicateAction) takes a product that is switched off the way a prize does (switching off
+ * hides it from buyers, not
+ * from the admin's gift); a deleted product is refused; a prize-only or VIP-owned product and a kind the store does
+ * not offer stay refused.
+ * The store alone: no other feature is needed (the user is found by the number the install uses).
  */
 class AdminGiftTakesAProductSwitchedOffTest extends TestCase
 {
@@ -31,7 +32,7 @@ class AdminGiftTakesAProductSwitchedOffTest extends TestCase
     {
         parent::setUp();
         if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->markTestSkipped('needs the MySQL schema');
+            $this->fail('needs the MySQL schema');
         }
         Queue::fake();
 
@@ -64,7 +65,7 @@ class AdminGiftTakesAProductSwitchedOffTest extends TestCase
 
     private function user(): User
     {
-        $id = DB::table('users')->insertGetId(['name' => 'QAGSWUSER', 'uid' => random_int(10000000, 99999999), 'coin_balance' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        $id = DB::table('users')->insertGetId(['name' => 'QAGSWUSER', 'uid' => random_int(10000000, 99999999), 'created_at' => now(), 'updated_at' => now()]);
 
         return User::findOrFail($id);
     }
@@ -85,17 +86,17 @@ class AdminGiftTakesAProductSwitchedOffTest extends TestCase
     /** @return array<string, array{0: string}> */
     public static function tools(): array
     {
-        return ['WareDedicateAction' => ['ware'], 'DedicateAction (row action)' => ['row']];
+        return ['WareDedicateAction' => ['ware']];
     }
 
     private function give(string $tool, User $user, Ware $ware, int $days)
     {
-        // the panel gives to the small id (owner 2026-11-05), whatever number the install shows on the name
-        $input = ['id' => $ware->id, 'days' => $days] + ($tool === 'row' ? ['user_id' => $user->id] : ['user_uid' => (string) \App\Support\Identity\UserNumber::of($user)]);
+        // the panel gives to the small id, whatever number the install shows on the name
+        $input = ['id' => $ware->id, 'days' => $days, 'user_uid' => (string) \App\Support\Identity\UserNumber::of($user)];
         $request = Request::create('/admin/_handle_action_', 'POST', $input);
         $this->app->instance('request', $request);
 
-        $result = $tool === 'row' ? (new DedicateAction())->handle($ware, $request) : (new WareDedicateAction())->handle($request);
+        $result = (new WareDedicateAction())->handle($request);
 
         return $result->send()->getData(true);
     }
@@ -118,24 +119,23 @@ class AdminGiftTakesAProductSwitchedOffTest extends TestCase
     }
 
     /** @dataProvider tools */
-    public function test_the_panel_gives_to_the_small_id_typed_never_to_a_number_shown_on_a_name(string $tool): void
+    public function test_the_panel_gives_to_the_number_shown_on_a_name_never_to_another_persons_small_id(string $tool): void
     {
-        // owner 2026-11-05: A shows the number 5000 (and has the lower id); the person whose id is 5000 is B. The field is an ID, so 5000 is B.
+        // A shows the number 5000 (and has the lower id); the person whose id is 5000 is B. The field is an ID, so 5000 is B.
         $this->showTheUid();
-        $a = User::findOrFail(DB::table('users')->insertGetId(['id' => 4000, 'name' => 'QAGSWA', 'uid' => '5000', 'coin_balance' => 0, 'created_at' => now(), 'updated_at' => now()]));
-        $b = User::findOrFail(DB::table('users')->insertGetId(['id' => 5000, 'name' => 'QAGSWB', 'uid' => random_int(10000000, 99999999), 'coin_balance' => 0, 'created_at' => now(), 'updated_at' => now()]));
+        $a = User::findOrFail(DB::table('users')->insertGetId(['id' => 4000, 'name' => 'QAGSWA', 'uid' => '5000', 'created_at' => now(), 'updated_at' => now()]));
+        $b = User::findOrFail(DB::table('users')->insertGetId(['id' => 5000, 'name' => 'QAGSWB', 'uid' => random_int(10000000, 99999999), 'created_at' => now(), 'updated_at' => now()]));
         $ware = $this->ware();
 
-        $request = Request::create('/admin/_handle_action_', 'POST', ['id' => $ware->id, 'days' => 5] + ($tool === 'row' ? ['user_id' => '5000'] : ['user_uid' => '5000']));
+        $request = Request::create('/admin/_handle_action_', 'POST', ['id' => $ware->id, 'days' => 5, 'user_uid' => '5000']);
         $this->app->instance('request', $request);
-        $answer = ($tool === 'row' ? (new DedicateAction())->handle($ware, $request) : (new WareDedicateAction())->handle($request))->send()->getData(true);
+        $answer = (new WareDedicateAction())->handle($request)->send()->getData(true);
 
         $this->assertSame('success', $answer['toastr']['type'] ?? null, json_encode($answer));
-        // the store's tool (WareDedicateAction) asks for the number people see (tracker 125): 5000 is the number A shows, B only has users.id 5000
-        $owner = $tool === 'row' ? $b : $a;
-        $other = $tool === 'row' ? $a : $b;
-        $this->assertCount(1, $this->packs($owner, $ware), 'the gift reached the person the typed number names');
-        $this->assertCount(0, $this->packs($other, $ware), 'the other person got nothing');
+        // the store's tool (WareDedicateAction) asks for the number people see: 5000 is the number A shows, B only
+        // has users.id 5000
+        $this->assertCount(1, $this->packs($a, $ware), 'the gift reached the person the typed number names');
+        $this->assertCount(0, $this->packs($b, $ware), 'the other person got nothing');
     }
 
     /** @dataProvider tools */
@@ -144,13 +144,11 @@ class AdminGiftTakesAProductSwitchedOffTest extends TestCase
         $user = $this->user();
         $ware = $this->ware();
 
-        $refused = $tool === 'row'
-            ? [['user_id' => 'abc'], ['user_id' => '12abc'], ['user_id' => '0'], ['user_id' => '-1'], ['user_id' => '1.5'], ['user_id' => ''], [], ['user_uid' => (string) $user->uid]]
-            : [['user_uid' => 'ab c'], ['user_uid' => 'a-b'], ['user_uid' => str_repeat('9', 21)], ['user_uid' => ''], ['user_uid' => ['1']], [], ['user_id' => (string) $user->id], ['user_uid' => 'NOPE' . random_int(100000, 999999)]];
+        $refused = [['user_uid' => 'ab c'], ['user_uid' => 'a-b'], ['user_uid' => str_repeat('9', 21)], ['user_uid' => ''], ['user_uid' => ['1']], [], ['user_id' => (string) $user->id], ['user_uid' => 'NOPE' . random_int(100000, 999999)]];
         foreach ($refused as $typed) {
             $request = Request::create('/admin/_handle_action_', 'POST', ['id' => $ware->id, 'days' => 5] + $typed);
             $this->app->instance('request', $request);
-            $answer = ($tool === 'row' ? (new DedicateAction())->handle($ware, $request) : (new WareDedicateAction())->handle($request))->send()->getData(true);
+            $answer = (new WareDedicateAction())->handle($request)->send()->getData(true);
             $this->assertSame('error', $answer['toastr']['type'] ?? null, json_encode($typed) . ' was taken for a person: ' . json_encode($answer));
         }
         $this->assertCount(0, $this->packs($user, $ware));
@@ -163,7 +161,7 @@ class AdminGiftTakesAProductSwitchedOffTest extends TestCase
         $ware = $this->ware(['enable' => 0]);
         DB::table('wares')->where('id', $ware->id)->delete();
 
-        // $ware is the model the grid held before the delete: the row tool must not trust it
+        // $ware is the model the grid held before the delete: the tool must not trust it
         $answer = $this->give($tool, $user, $ware, 5);
 
         $this->assertSame('error', $answer['toastr']['type'] ?? null, $tool . ' gave a product that is deleted: ' . json_encode($answer));

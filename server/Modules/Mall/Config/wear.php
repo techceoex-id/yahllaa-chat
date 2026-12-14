@@ -4,11 +4,11 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Hourly wear:reconcile --only-expired --apply (#607)
+    | Hourly wear:reconcile --only-expired --apply
     |--------------------------------------------------------------------------
     |
-    | CLOSED by default. The sweep writes users.dress_N (it clears the column of anyone whose worn pack ended) and a client's
-    | first run changes real rows, so it is switched on per client only after the owner has reviewed the dry-run CSV
+    | CLOSED by default. The sweep writes users.dress_N (it clears the column of anyone whose worn pack ended) and a server's
+    | first run changes real rows, so it is switched on per client only after a review of the dry-run CSV
     | (`php artisan wear:reconcile --csv=...`, which writes nothing). Then: WEAR_RECONCILE_SCHEDULE=true in that client's .env.
     |
     */

@@ -12,19 +12,24 @@ use Modules\Mall\Providers\MallServiceProvider;
 use Modules\Mall\Services\StoreKindHooks;
 use Tests\TestCase;
 
-/** The store's panel entries live in its provider, not in the base policy, with the same values as before the move */
+/** The store's panel entries live in its provider, not in the base policy, with these exact values */
 final class StoreHandleActionsTest extends TestCase
 {
+    /** @var array<int, array<string, mixed>> what the add-ons registered at boot: put back when the test ends, the tests after it read it */
+    private array $hooksBefore = [];
+
     protected function setUp(): void
     {
         parent::setUp();
         HandleActionRegistry::flush();
+        $this->hooksBefore = (new \ReflectionProperty(StoreKindHooks::class, 'hooks'))->getValue();
         StoreKindHooks::flush();
     }
 
     protected function tearDown(): void
     {
         HandleActionRegistry::flush();
+        (new \ReflectionProperty(StoreKindHooks::class, 'hooks'))->setValue(null, $this->hooksBefore);
         parent::tearDown();
     }
 
@@ -39,6 +44,7 @@ final class StoreHandleActionsTest extends TestCase
         }
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:SpecialId')]
     public function test_the_store_registers_them_with_the_exact_old_values(): void
     {
         \Modules\SpecialId\Providers\SpecialIdServiceProvider::registerStoreKind();

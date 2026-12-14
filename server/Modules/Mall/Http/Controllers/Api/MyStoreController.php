@@ -9,12 +9,9 @@ use Illuminate\Http\Request;
 use Modules\Mall\Http\Resources\MyStoreResource;
 
 /**
- * GET my-store (the "my store" screen of the app: balances, diamonds, usd, pending earnings).
- *
- * Read-only as of the 2026-09-20 money-safety audit: it no longer recalculates UserTargetEarning inline
- * (ReadEndpointMustNotMoveMoneyTest), so it only reads whatever users:update-salaries / agencies:close-target-window last wrote.
- * The earnings a feature adds are recomputed by that feature (UserInfoSections::afterLoad('my_store')); a 304 on this
- * endpoint still runs that gated write before the body is dropped.
+ * GET my-store (the "my store" screen of the app: balances, diamonds, usd, pending earnings). It reads what the
+ * scheduled commands last wrote and moves no money. The earnings a feature adds are recomputed by that feature
+ * (UserInfoSections::afterLoad('my_store')).
  */
 class MyStoreController extends Controller
 {

@@ -110,10 +110,11 @@ class StoreVipPrivilegesTest extends RegressionTestCase
         return DB::table('packs')->where('user_id', $buyer->id)->whereNull('deleted_at')->orderBy('type')->pluck('target_id', 'type')->map(fn ($t) => (int) $t)->all();
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Vip')]
     public function test_with_vip_the_level_form_offers_the_store_kinds_and_each_buyer_gets_his_levels_products(): void
     {
         if (! (Module::has('Vip') && Module::isEnabled('Vip'))) {
-            $this->markTestSkipped('needs the Vip feature installed');
+            $this->fail('needs the Vip feature installed');
         }
         Queue::fake();
         Http::fake();

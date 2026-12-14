@@ -13,15 +13,9 @@ use Illuminate\Support\Facades\Queue;
 use Laravel\Sanctum\Sanctum;
 
 /**
- * voice-room/meow-live-backend#292: MallService::buyWares() has gated a
- * level-locked ware since BuyWareVipLevelGateTest was written (#232);
- * MallService::sendWare() never did, so a hand-built /api/mall/send call
- * handed anyone a VIP-exclusive item - including to themselves, bypassing the
- * purchase gate entirely. It also charged price*qty while always delivering
- * exactly ONE item (`num` was hardcoded), and silently dropped a repurchase
- * of an item whose old pack had genuinely expired (no charge, no item, no
- * error - MallService::updatePack()'s last branch deleted the stale row and
- * returned nothing).
+ * MallService::sendWare() keeps the rules of buyWares(): a level-locked ware goes to a holder of that level only (to
+ * oneself included), the quantity
+ * charged is the quantity delivered, and an item whose old pack has expired is charged and delivered again.
  */
 class SendWareGuardsTest extends RegressionTestCase
 {
@@ -33,7 +27,6 @@ class SendWareGuardsTest extends RegressionTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->openTheWallet();
 
         Queue::fake();
         Http::fake();
@@ -73,8 +66,10 @@ class SendWareGuardsTest extends RegressionTestCase
         return (int) DB::table('users')->where('id', $userId)->value('coin_balance');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_sending_a_level_locked_ware_to_someone_without_the_level_is_refused(): void
     {
+        $this->openTheWallet();
         $sender = $this->makeUser(['coin_balance' => 100000]);
         $receiver = $this->makeUser(['coin_balance' => 0]);
         Sanctum::actingAs($sender);
@@ -88,14 +83,11 @@ class SendWareGuardsTest extends RegressionTestCase
         $this->assertSame(100000, $this->balance($sender->id), 'a refused send must not charge the sender');
     }
 
-    /**
-     * The specific loophole the card names: sending a VIP-locked item to
-     * YOURSELF used to bypass buyWares()'s gate entirely, because sendWare()
-     * had none at all. Checking the RECEIVER's level closes it - a self-send
-     * is just $toUser === $auth failing the exact same check.
-     */
+    /** A VIP-locked item sent to yourself meets the same level check as buyWares(). */
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_sending_a_level_locked_ware_to_yourself_without_the_level_is_refused(): void
     {
+        $this->openTheWallet();
         $user = $this->makeUser(['coin_balance' => 100000]);
         Sanctum::actingAs($user);
         $wareId = $this->ware(self::WARE_LEVEL);
@@ -107,13 +99,11 @@ class SendWareGuardsTest extends RegressionTestCase
         $this->assertSame(100000, $this->balance($user->id));
     }
 
-    /**
-     * RED before the fix: 'num' was hardcoded to 1 in the "no existing pack"
-     * branch regardless of $quantity, so a send of qty=3 charged 3*price and
-     * delivered a pack holding exactly 1 item.
-     */
+    /** A send of qty=3 charges 3*price, so the pack it creates holds 3 items. */
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_sending_a_quantity_greater_than_one_delivers_that_many_items(): void
     {
+        $this->openTheWallet();
         $sender = $this->makeUser(['coin_balance' => 100000]);
         $receiver = $this->makeUser(['coin_balance' => 0]);
         Sanctum::actingAs($sender);
@@ -132,13 +122,11 @@ class SendWareGuardsTest extends RegressionTestCase
         );
     }
 
-    /**
-     * RED before the fix: MallService::updatePack()'s final branch deleted
-     * the genuinely-expired pack and returned nothing - no charge, no new
-     * pack, an empty HTTP body.
-     */
+    /** An item whose pack has expired is charged and gets a new pack, with a proper answer. */
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_rebuying_an_item_whose_old_pack_expired_actually_completes_the_purchase(): void
     {
+        $this->openTheWallet();
         $buyer = $this->makeUser(['coin_balance' => 100000]);
         Sanctum::actingAs($buyer);
         $wareId = $this->ware(0, self::WARE_PRICE);
@@ -162,8 +150,10 @@ class SendWareGuardsTest extends RegressionTestCase
     }
 
     /** Same fix, the send side: the receiver's old pack for this ware expired. */
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_resending_an_item_whose_receivers_old_pack_expired_actually_completes_the_send(): void
     {
+        $this->openTheWallet();
         $sender = $this->makeUser(['coin_balance' => 100000]);
         $receiver = $this->makeUser(['coin_balance' => 0]);
         Sanctum::actingAs($sender);

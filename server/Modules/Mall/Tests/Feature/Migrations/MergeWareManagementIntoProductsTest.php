@@ -8,7 +8,7 @@ use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
 
 /**
- * voice-room/meow-live-backend#714: 2026_10_09_150000_merge_ware_management_into_products. A role that held a *-store verb gets the
+ * 2026_10_09_150000_merge_ware_management_into_products: a role that held a *-store verb gets the
  * same *-wares verb (the screen that is left), the "Ware Management" row goes and "Wares" is retitled "Products".
  */
 class MergeWareManagementIntoProductsTest extends TestCase
@@ -33,8 +33,8 @@ class MergeWareManagementIntoProductsTest extends TestCase
 
     public function test_a_role_with_the_store_verbs_gets_the_same_wares_verbs_once_and_others_get_nothing(): void
     {
-        $holder = $this->role('qa714-holder-' . uniqid());
-        $other = $this->role('qa714-other-' . uniqid());
+        $holder = $this->role('qa-holder-' . uniqid());
+        $other = $this->role('qa-other-' . uniqid());
         foreach (['browse', 'edit'] as $verb) {
             DB::table('admin_role_permissions')->insert(['role_id' => $holder, 'permission_id' => $this->perm($verb . '-store'), 'created_at' => now(), 'updated_at' => now()]);
         }
@@ -50,7 +50,7 @@ class MergeWareManagementIntoProductsTest extends TestCase
 
     public function test_a_single_admin_with_a_store_verb_is_covered_too(): void
     {
-        $user = DB::table('admin_users')->insertGetId(['email' => 'qa714-' . uniqid(), 'password' => 'x', 'name' => 'x', 'type' => 'employee', 'created_at' => now(), 'updated_at' => now()]);
+        $user = DB::table('admin_users')->insertGetId(['email' => 'qa-' . uniqid(), 'password' => 'x', 'name' => 'x', 'type' => 'employee', 'created_at' => now(), 'updated_at' => now()]);
         DB::table('admin_user_permissions')->insert(['user_id' => $user, 'permission_id' => $this->perm('browse-store'), 'created_at' => now(), 'updated_at' => now()]);
 
         $this->migration()->up();
@@ -64,7 +64,7 @@ class MergeWareManagementIntoProductsTest extends TestCase
         DB::table('admin_menu')->whereIn('uri', ['wares', 'ware-management'])->delete();
         $wares = DB::table('admin_menu')->insertGetId(['parent_id' => $store, 'order' => 1, 'title' => 'Wares', 'icon' => '•', 'uri' => 'wares', 'created_at' => now(), 'updated_at' => now()]);
         $old = DB::table('admin_menu')->insertGetId(['parent_id' => $store, 'order' => 2, 'title' => 'Ware Management', 'icon' => '•', 'uri' => 'ware-management', 'created_at' => now(), 'updated_at' => now()]);
-        $role = $this->role('qa714-menu-' . uniqid());
+        $role = $this->role('qa-menu-' . uniqid());
         DB::table('admin_role_menu')->insert(['role_id' => $role, 'menu_id' => $old, 'created_at' => now(), 'updated_at' => now()]);
 
         $this->migration()->up();

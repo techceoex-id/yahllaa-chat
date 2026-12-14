@@ -11,10 +11,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * #465: handing the same product to the same user as a reward again wrote a NEW pack row each time (addWareToUser
- * read the existing pack and never used it). Now the grant adds to the pack the user holds, the way a purchase does
- * (MallService::updatePack): an unstarted pack gets more days, a running one a later end, a permanent one is left
- * alone, an expired one is replaced. Special IDs and the CP seats card keep their own rules.
+ * Handing the same product to the same user as a reward again adds to the pack the user holds, the way a purchase
+ * does (MallService::updatePack): an unstarted pack gets more days, a running one a later end, a permanent one is
+ * left alone, an expired one is replaced. Special IDs and the CP seats card keep their own rules.
  */
 class RewardGrantExtendsTheExistingPackTest extends TestCase
 {
@@ -22,7 +21,7 @@ class RewardGrantExtendsTheExistingPackTest extends TestCase
 
     private function user(): User
     {
-        $id = DB::table('users')->insertGetId(['name' => 'QA465', 'uid' => random_int(10000000, 99999999), 'coin_balance' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        $id = DB::table('users')->insertGetId(['name' => 'QA', 'uid' => random_int(10000000, 99999999), 'created_at' => now(), 'updated_at' => now()]);
 
         return User::findOrFail($id);
     }
@@ -46,7 +45,7 @@ class RewardGrantExtendsTheExistingPackTest extends TestCase
     {
         parent::setUp();
         if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->markTestSkipped('needs the MySQL schema');
+            $this->fail('needs the MySQL schema');
         }
     }
 

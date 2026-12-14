@@ -61,5 +61,20 @@
         "2026_11_08_100000_fold_the_ware_name_and_title_copies_into_translations": "deea80d62dbc3056c849b3989d474d2f8000a182a541e411b828c2133cc56d5a",
         "2026_11_13_100000_drop_the_ware_name_and_title_twin_columns": "52e9843f3804b5beb930da50f05b7da5fa74c0afc24ff3a9867dc243206f5e78",
         "2026_11_16_120000_add_the_couple_slots_card_product_when_there_is_none": "e8eeba2e31a85a0a2b7a17f53b355a1c0ac8a2e22ad4f6440339e6e96599b292"
+    },
+    "replays": {
+        "2025_05_06_134100_add_indexes_to_optimize_queries": "dd50ca46344407222096b7c0cfcee8e73c5238c29e1568f9a77641980155743f",
+        "2026_04_28_100000_fix_missing_and_duplicate_indexes": "b0327c7ddb000a9b3fbd3417dd05a245717fb77d5021b65fe103271ca543b22a",
+        "2026_05_17_120001_add_all_foreign_key_indexes": "5a3aa18b5e9b8bb6559f782028a8565fdbcdaff94c96b5a83394e32068e410eb",
+        "2026_09_01_010000_widen_remaining_user_id_reference_columns_to_bigint": "fd49c9fa3890067a0ebe1a33169ca5eb798380fa88a70c994b47062f91b92347",
+        "2026_09_14_120100_stage2_convert_wares_double_columns_to_decimal": "ecb933a6cc1d49bb408fec990209d0f97c3a0d61f43596029ad9323c5d15bc73",
+        "2026_10_09_110100_add_special_id_style_columns_to_wares": "4af437c6c32c538fe12ce9efe3b84e79002a707ee95a5e6d41af2fcba82faba8",
+        "2026_10_09_160000_widen_duration_columns_to_int": "2dd04a2f5b0d3ef8858526f2bc1a13ced2e3f00c5c61c5dfc65125a840b5bf93"
+    },
+    "comment_edits": {
+        "Modules/Mall/Database/Migrations/2026_10_08_130000_add_store_types_admin_menu.php": "73fc628636c347d33ac20565cd018d900c3b9d17d0d97852281aaa3286c57e89",
+        "Modules/Mall/Database/Migrations/2026_10_09_150000_merge_ware_management_into_products.php": "25a247147e6d5cde19de5840cc239c20731cb8e3de3f82244532193f50b9b84f",
+        "Modules/Mall/Database/Replays/2026_09_01_010000_widen_remaining_user_id_reference_columns_to_bigint.php": "821e5d306058ece3f9747cf75f17aee28033ced44c104270e438da95ec43e0c0",
+        "Modules/Mall/Database/Replays/2026_09_14_120100_stage2_convert_wares_double_columns_to_decimal.php": "b32873e95742eab9026930ffb9b390863e5ee5314caac12c18d2f3316255d36b"
     }
 }

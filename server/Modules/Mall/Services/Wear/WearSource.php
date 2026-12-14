@@ -3,8 +3,8 @@
 namespace Modules\Mall\Services\Wear;
 
 /**
- * Who asked for a wear. Only recorded in the log line WearService writes; it never
- * changes the rule (the newest wear wins whatever the source, owner decision, #607).
+ * Who asked for a wear. Only recorded in the log line WearService writes; it never changes the rule (the newest wear
+ * wins).
  */
 enum WearSource: string
 {
@@ -14,7 +14,7 @@ enum WearSource: string
     case Dedicate = 'dedicate';
     case Vip = 'vip';
     case Reconcile = 'reconcile';
-    case Admin = 'admin';   // a staff member's edit in the panel (#643): logged like any other source, the rule does not change
+    case Admin = 'admin';   // a staff member's edit in the panel
 
     /** Only for the log line: the grant paths carry a free-text receive_type ('dash-dedicate', a vip grant...). */
     public static function fromReceiveType(?string $receiveType): self

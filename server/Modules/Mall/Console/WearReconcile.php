@@ -9,14 +9,10 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
 /**
- * One-off clean-up for #607, and the daily sweep for what ends by itself.
- *
- * Dry run is the default and writes nothing. With --apply, every user whose worn items disagree with
- * their packs is brought in line through WearService::refresh: one worn pack per type (the newest that
- * still holds its item), the others off, users.dress_N its ware or NULL. It never deletes a pack and
- * never touches anything but is_used and the dress column. Idempotent: a second run finds nothing.
- *
- * Not a migration (one client's data is a script someone runs and watches). Run it with --dry-run first.
+ * Brings what users wear in line with their packs, through WearService::refresh: one worn pack per type (the newest
+ * that still holds its item), the others off, users.dress_N its ware or NULL.
+ * Dry run is the default and writes nothing; `--apply` writes. It never deletes a pack, and a second run finds
+ * nothing.
  */
 class WearReconcile extends Command
 {

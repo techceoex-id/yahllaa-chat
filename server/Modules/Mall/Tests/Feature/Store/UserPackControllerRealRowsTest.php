@@ -10,7 +10,7 @@ use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
 
 /**
- * #1283 (U4): the panel's two pack writes of a user profile (POST /admin/delete-pack/{id}, POST /admin/pack/free) on REAL rows, through the
+ * The panel's two pack writes of a user profile (POST /admin/delete-pack/{id}, POST /admin/pack/free) on REAL rows, through the
  * routes. The same test is run on the build where UserController holds them and on the one where the store's UserPackController does:
  * the gate (403 before anything is read or written), the 404, the soft delete and the day arithmetic must be identical.
  */

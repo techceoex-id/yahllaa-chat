@@ -5,11 +5,9 @@ namespace Modules\Mall\Services;
 use Illuminate\Http\JsonResponse;
 
 /**
- * The one answer to "may this user hold this ware?" for a level-locked product (#645, #292).
- *
- * `wares.level` locks a product to a VIP: the user needs an ACTIVE VIP (is_used = 1, not expired) of that level or
- * higher. Every route that charges for a ware asks here, before
- * any coin moves.
+ * The one answer to "may this user hold this ware?" for a level-locked product.
+ * `wares.level` locks a product to a VIP: the user needs an active VIP (is_used = 1, not expired) of that level or
+ * higher. Every route that charges for a ware asks here before any coin moves.
  */
 final class WareLevelGate
 {

@@ -1,14 +1,12 @@
 <?php
 
 /**
- * The classes of the bag that lived in the base under other names (models, queued payloads, the base's own code and the tests
- * still name them). Loaded by composer ("files") so the old names exist before anything asks for them. They are aliased
- * eagerly, not on demand: a `catch (WearException)` or an `instanceof Pack` on an old name never reaches the autoloader, so a
- * name that is not loaded yet would silently not match.
- *
- * The catalogue's classes (Ware, its repository, service, pickers, seeders and observer) are NOT here: nothing outside the bag names
- * them any more (the base and the features ask the WareCatalog port). The stored name `App\Models\Ware` of the rows that point at a
- * product is resolved by the morph map the bag's provider registers.
+ * The classes of the bag under their older names (models, queued payloads, the base's own code and the tests still
+ * name them). Loaded by composer ("files") and aliased eagerly, not on demand: a `catch (WearException)` or an
+ * `instanceof Pack` on an old name never reaches the autoloader.
+ * The catalogue's classes (Ware, its repository, service, pickers, seeders and observer) are not here: nothing
+ * outside the bag names them. The stored name `App\Models\Ware` is resolved by the morph map the bag's provider
+ * registers.
  */
 (static function (): void {
     $legacy = [

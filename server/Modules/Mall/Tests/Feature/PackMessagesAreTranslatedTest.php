@@ -8,14 +8,12 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
-use Modules\Mall\Tests\Support\RequiresFeatures;
 use Tests\TestCase;
 
 /** Every word the bag's API and the pack duration say is a translation key with an Arabic text: nothing is hard-coded English. */
 class PackMessagesAreTranslatedTest extends TestCase
 {
     use DatabaseTransactions;
-    use RequiresFeatures;
 
     private const FILES = [
         'Http/Controllers/Api/PackController.php',
@@ -27,16 +25,15 @@ class PackMessagesAreTranslatedTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->requireFeatures('Mall');
         if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->markTestSkipped('needs the MySQL schema');
+            $this->fail('needs the MySQL schema');
         }
         $this->withoutMiddleware([CheckLatestToken::class, UpdateLastSeen::class]);
     }
 
     private function user(): User
     {
-        $id = DB::table('users')->insertGetId(['name' => 'PM-user', 'uid' => random_int(10000000, 99999999), 'coin_balance' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        $id = DB::table('users')->insertGetId(['name' => 'PM-user', 'uid' => random_int(10000000, 99999999), 'created_at' => now(), 'updated_at' => now()]);
 
         return User::findOrFail($id);
     }

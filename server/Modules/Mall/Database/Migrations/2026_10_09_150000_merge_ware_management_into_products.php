@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * voice-room/meow-live-backend#714: "Wares" (/admin/wares) and "Ware Management" (/admin/ware-management) were two screens
+ * "Wares" (/admin/wares) and "Ware Management" (/admin/ware-management) were two screens
  * over the same `wares` table. One screen is left, "Products" on /admin/wares; the old URLs redirect to it.
  *
  * - Whoever could open the old screen (a *-store permission) is given the same verb on the screen that is left (*-wares),

@@ -12,8 +12,9 @@ use Modules\Mall\Models\Pack;
 use Tests\TestCase;
 
 /**
- * The bag's `sendable` is the answer POST send_pack gives, from the one rule (Pack::scopeSendable / isSendable): an app that shows a Send
- * button on a pack the server refuses was the bug (owner prize packs, 2026-11-24).
+ * The bag's `sendable` is the answer POST send_pack gives, from the one rule (Pack::scopeSendable / isSendable), so
+ * the app never shows a Send button on
+ * a pack the server refuses.
  */
 class BagSendableMatchesSendPackTest extends TestCase
 {
@@ -30,7 +31,7 @@ class BagSendableMatchesSendPackTest extends TestCase
         \App\Services\AppFeatureService::forgetStatus('mall');
         $this->withoutMiddleware([CheckLatestToken::class, UpdateLastSeen::class]);
         foreach (['a'] as $k) {
-            $id = DB::table('users')->insertGetId(['name' => "BSM-$k", 'uid' => random_int(10000000, 99999999), 'coin_balance' => 0, 'created_at' => now(), 'updated_at' => now()]);
+            $id = DB::table('users')->insertGetId(['name' => "BSM-$k", 'uid' => random_int(10000000, 99999999), 'created_at' => now(), 'updated_at' => now()]);
             $this->$k = User::findOrFail($id);
         }
         Sanctum::actingAs($this->a);
@@ -55,7 +56,7 @@ class BagSendableMatchesSendPackTest extends TestCase
             'vip item' => $this->pack(['vip_user_id' => 999999]),   // unused and unstarted, but it belongs to a subscription: send_pack refuses it
         ];
 
-        $id = DB::table('users')->insertGetId(['name' => 'BSM-b', 'uid' => random_int(10000000, 99999999), 'coin_balance' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        $id = DB::table('users')->insertGetId(['name' => 'BSM-b', 'uid' => random_int(10000000, 99999999), 'created_at' => now(), 'updated_at' => now()]);
         $this->b = User::findOrFail($id);
         $r = $this->getJson('/api/user_info/my_pack?type=4');
         $data = collect($r->assertOk()->json('data'))->keyBy('id');

@@ -2,7 +2,7 @@
 
 namespace Modules\Mall\Enums;
 
-/** What a ware type IS (voice-room/meow-live-backend#735): a thing the user wears, or a behaviour the server switches on. */
+/** What a ware type is: a thing the user wears, or a behaviour the server switches on. */
 enum WareKind: string
 {
     /** has a ware, a pack and a place in the bag */

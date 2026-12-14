@@ -23,7 +23,6 @@ class PurchaseAwardsWealthExpTest extends RegressionTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->openTheWallet();
         Queue::fake();
         Http::fake();
         CustomNotification::spy();
@@ -71,8 +70,10 @@ class PurchaseAwardsWealthExpTest extends RegressionTestCase
         ]);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_purchase_awards_the_total_price_as_wealth_exp_keyed_by_its_ledger_line(): void
     {
+        $this->openTheWallet();
         $this->levelsListening();
         $buyer = $this->makeUser(['coin_balance' => 1000]);
 
@@ -87,8 +88,10 @@ class PurchaseAwardsWealthExpTest extends RegressionTestCase
         );
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_two_purchases_get_two_different_keys(): void
     {
+        $this->openTheWallet();
         $this->levelsListening();
         $buyer = $this->makeUser(['coin_balance' => 1000]);
         $ware = $this->ware(100);
@@ -100,8 +103,10 @@ class PurchaseAwardsWealthExpTest extends RegressionTestCase
         $this->assertNotSame($this->awards[0]['key'], $this->awards[1]['key']);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_gift_and_a_refused_purchase_award_nothing(): void
     {
+        $this->openTheWallet();
         $this->levelsListening();
         $sender = $this->makeUser(['coin_balance' => 1000]);
         $receiver = $this->makeUser(['coin_balance' => 0]);
@@ -113,8 +118,10 @@ class PurchaseAwardsWealthExpTest extends RegressionTestCase
         $this->assertSame([], $this->awards);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_levels_call_that_throws_does_not_undo_the_paid_purchase(): void
     {
+        $this->openTheWallet();
         \App\Support\FeatureCalls::register('levels.award_exp', 'mall', function (): int {
             throw new \RuntimeException('levels is down');
         });
@@ -129,8 +136,10 @@ class PurchaseAwardsWealthExpTest extends RegressionTestCase
         $this->assertSame(1, Pack::query()->where('user_id', $buyer->id)->where('target_id', $ware->id)->count());
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_without_the_levels_feature_the_purchase_still_succeeds(): void
     {
+        $this->openTheWallet();
         $this->assertFalse(\App\Support\FeatureCalls::has('levels.award_exp'));
         $buyer = $this->makeUser(['coin_balance' => 1000]);
 
@@ -140,8 +149,10 @@ class PurchaseAwardsWealthExpTest extends RegressionTestCase
         $this->assertSame(900, (int) DB::table('users')->where('id', $buyer->id)->value('coin_balance'));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_the_store_registers_its_exp_source_for_the_levels_work_settings(): void
     {
+        $this->openTheWallet();
         $slot = PanelSlots::get('levels.exp_sources', 'mall.purchase');
 
         $this->assertSame('wealth', $slot['ladder']);

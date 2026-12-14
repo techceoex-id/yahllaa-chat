@@ -7,15 +7,12 @@ namespace Modules\Mall\Contracts;
 use App\Models\User;
 
 /**
- * PORT VipBag: what the VIP asks of the bag its items go into. A VIP level carries store items (frame, entrance, bubble ...) that are
- * written as packs of the user's bag, worn through the bag's one writer and taken off with it; the VIP never names a pack, the wear
- * service or the bag's readers, it asks here with plain ids. The Inventory feature binds the real one; a base without it binds
- * {@see \Modules\Mall\Support\NullPorts\NullVipBag}: the level is bought, switched on and off and handed over exactly the same, and nothing is
- * put in any bag (no item is written, nothing is worn, the privilege settings list is empty).
- *
- * Every write is called INSIDE the VIP's own transaction, after the owner's users row is locked (the order every writer of what a user
- * wears takes: users first, then packs).
- *
+ * PORT VipBag: what the VIP asks of the bag its items go into. A VIP level carries store items (frame, entrance,
+ * bubble ...) written as packs of the user's bag and worn through the bag's one writer; the VIP asks here with plain
+ * ids. Without the bag, {@see \Modules\Mall\Support\NullPorts\NullVipBag} answers: the level works the same and
+ * nothing is put in any bag.
+ * Every write is called INSIDE the VIP's own transaction, after the holder's users row is locked (users first, then
+ * packs).
  * `$userVipId` is the subscription (users_vips.id) the items belong to; `$receiveType` is the tag the items carry
  * ("<how the user got the VIP>-<level>").
  */
@@ -25,7 +22,7 @@ interface VipBag
     public function wearable(int $type): bool;
 
     /**
-     * #700: the items of the level a user can wear, written as UNOPENED packs of the subscription (`days` = its whole length, no end yet:
+     * The items of the level a user can wear, written as UNOPENED packs of the subscription (`days` = its whole length, no end yet:
      * the clock starts with the VIP). One ware per type of `$types` (the privilege types of the level).
      *
      * @param list<int> $types
@@ -47,7 +44,7 @@ interface VipBag
     public function takeOffAll(int $userVipId, int $ownerId): void;
 
     /**
-     * #630: what an EARLIER subscription of this user still has on, for the given types, goes off (the new one takes its place).
+     * What an EARLIER subscription of this user still has on, for the given types, goes off (the new one takes its place).
      *
      * @param list<int> $types
      */

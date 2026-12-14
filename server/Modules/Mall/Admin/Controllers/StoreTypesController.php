@@ -9,9 +9,8 @@ use Encore\Admin\Facades\Admin;
 use Encore\Admin\Layout\Content;
 
 /**
- * «أنواع المتجر» (voice-room/meow-live-backend#715): the order of the store's tabs and which kinds are open. The app reads
- * it from `app-check` (`mall_types`); the mall endpoints refuse a stopped kind. Same gate as the products screen (`store`):
- * who may see the products sees this, who may edit them saves it.
+ * The store types page: the order of the store's tabs and which kinds are open. The app reads it from `app-check`
+ * (`mall_types`), and the mall endpoints refuse a stopped kind. Same permission as the products screen (`store`).
  */
 class StoreTypesController extends MainController
 {

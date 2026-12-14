@@ -7,18 +7,15 @@ namespace Modules\Mall\Support;
 use Closure;
 
 /**
- * Who uses a product. A feature that hands a store product out as a prize (a reward screen, a level gift, a daily prize...) registers here
- * from its own provider, once, and the store asks every registered feature before it deletes a product: while one still uses it, the delete
- * is refused with a message that says where, and the product stays. The store names no feature: it only knows this list.
- *
+ * Who uses a product. A feature that gives a store product as a prize registers here from its own provider, and the
+ * store asks every registered feature before it deletes a product: while one still uses it, the delete is refused
+ * with a message that says where.
  *   WareUsage::register('ranking_reward', fn (): string => __('Ranking rewards'), function (array $wareIds): array {
  *       return [['ware_id' => 12, 'reward' => 'Weekly top 1', 'url' => admin_url('ranking-rewards/3')], ...];
  *   });
- *
- * The finder gets plain ids and answers plain rows: ware_id (int), reward (the prize as the admin knows it), url (optional). A feature
- * without the store installed has no class to call, so it checks `class_exists(WareUsage::class)` and hides its product option itself.
- * The same owner registering again replaces its entry (a provider booting twice).
- * It only answers a delete: a product being disabled (enable = 0) is not asked about, and nothing changes for it.
+ * The finder gets plain ids and answers plain rows: ware_id (int), reward (the prize as the admin knows it), url
+ * (optional). A feature that may run without the store checks `class_exists(WareUsage::class)` first. Registering
+ * again under the same name replaces the entry. Only a delete asks; disabling a product does not.
  */
 final class WareUsage
 {

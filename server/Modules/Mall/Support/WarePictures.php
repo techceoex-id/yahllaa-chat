@@ -7,14 +7,10 @@ use Modules\Mall\Admin\Support\WareFormFields;
 use Modules\Mall\Models\Ware;
 
 /**
- * The pictures of a deleted product. Encore's Form::destroy wipes the file fields of the form it was handed, and the product form is built per
- * kind while a delete names none (and a batch holds products of several), so the panel's delete wiped nothing and every deleted product left
- * its pictures on the disk (#737). The store does it from the row itself: once the row is gone, the files its kind keeps a file in, and never
- * a file another product still shows.
- *
- * A column is plain text and the disk the panel uploads to also holds what other features store there (chat media, avatars), so a delete
- * removes only what the panel's own upload could have written: a plain path under its image or file folder (admin.upload.directory, images/
- * and files/). Any other value is not a file of the product and is left where it is.
+ * Deletes the pictures of a deleted product: the files its kind keeps, and never a file another product still shows.
+ * Form::destroy cannot do it, because a delete names no kind.
+ * A column is plain text and the disk also holds files of other features, so only what the panel's upload could have
+ * written is removed: a plain path under its image or file folder (admin.upload.directory, images/ and files/).
  */
 final class WarePictures
 {

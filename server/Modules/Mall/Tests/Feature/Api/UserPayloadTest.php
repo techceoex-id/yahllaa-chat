@@ -13,12 +13,12 @@ use Modules\Mall\Providers\MallServiceProvider;
 use Tests\TestCase;
 
 /**
- * W5 B5: UserPayload, the one place a feature adds its part to the API user resources. The first key is the store's
- * 'worn_pack' (frame, frame_id, has_color_name, colored_name) in ShortUserResource.
- *
- * The first test is the golden of the wire: the exact JSON a user wearing a frame got before the move, with its key ORDER
- * (the part is spread in the same place). The others are the rules: the resource's own default when the key is not registered,
- * one owner per key, and a failing closure is not swallowed.
+ * UserPayload, the one place a feature adds its part to the API user resources. The first key is the store's
+ * 'worn_pack' (frame, frame_id,
+ * has_color_name, colored_name) in ShortUserResource.
+ * The first test is the golden of the wire: the exact JSON of a user wearing a frame, with its key order. The others
+ * are the rules: the resource's own
+ * default when the key is not registered, one owner per key, and a failing closure is not swallowed.
  */
 class UserPayloadTest extends TestCase
 {
@@ -35,7 +35,10 @@ class UserPayloadTest extends TestCase
         // the provider booted once for the process; put its registrations back for the tests that follow
         UserPayload::flush();
         \Modules\Mall\Providers\MallServiceProvider::registerUserPayload();
-        \Modules\Achievement\Providers\AchievementServiceProvider::registerUserPayload();
+        // the Achievement feature may not be in the tree this class runs in
+        if (class_exists(\Modules\Achievement\Providers\AchievementServiceProvider::class)) {
+            \Modules\Achievement\Providers\AchievementServiceProvider::registerUserPayload();
+        }
         parent::tearDown();
     }
 
@@ -69,7 +72,7 @@ class UserPayloadTest extends TestCase
         $json = json_decode($this->shortJson($user), true);
 
         // the avatar under `profile` is the profile feature's part: there is none on a server where it is not installed and open
-        $this->assertEqualsCanonicalizing(array_merge(['id', 'uid', 'name', 'frame', 'frame_id', 'has_color_name', 'colored_name'], \App\Support\FeatureSwitch::isOn('profile') ? ['profile'] : []), array_keys($json));
+        $this->assertEqualsCanonicalizing(array_merge(['id', 'uid', 'name', 'frame', 'frame_id', 'has_color_name', 'colored_name'], (\Nwidart\Modules\Facades\Module::has('Profile') && \Nwidart\Modules\Facades\Module::isEnabled('Profile') && \App\Support\FeatureSwitch::isOn('profile')) ? ['profile'] : []), array_keys($json));
         $this->assertSame('qa/frame2.png', $json['frame']);
         $this->assertSame((string) $ware, (string) $json['frame_id']);
         $this->assertFalse($json['has_color_name']);

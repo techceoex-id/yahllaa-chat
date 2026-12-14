@@ -13,9 +13,8 @@ use Modules\Mall\Services\Wear\WearSource;
 use Modules\Mall\Support\UserPackHelper;
 
 /**
- * The real VipBag: every pack write the VIP feature used to do itself (VipCommon, VipService, PrivacyPackSwitcher, DeleteUserVipAction,
- * UserVipController), moved here unchanged so the VIP names no pack and no wear service. A pack of a subscription is the pack whose
- * `vip_user_id` is the subscription's id.
+ * The real VipBag: every pack write of the VIP feature. A pack of a subscription is the pack whose `vip_user_id` is
+ * the subscription's id.
  */
 final class EloquentVipBag implements VipBag
 {
@@ -52,7 +51,7 @@ final class EloquentVipBag implements VipBag
 
     public function give(User $user, int $userVipId, int $level, array $types, string $receiveType, int $endsAt, bool $vipIsOn): void
     {
-        // Same get_type relaxation as the staging: 1 = an exclusive VIP-only ware; 4/6 = a store item the level points to (#329).
+        // 1 = a VIP-only ware; 4/6 = a store item the level points to.
         $wares = Ware::whereIn('get_type', [1, 4, 6])
             ->where('enable', 1)
             ->where('level', $level)
@@ -67,10 +66,8 @@ final class EloquentVipBag implements VipBag
 
     private function giveOne($ware, User $user, int $userVipId, string $receiveType, int $endsAt, bool $vipIsOn): void
     {
-        // #420: a VIP's items live exactly as long as the VIP. A VIP with no days (or already ended) has no time left to give, and a pack
-        // stamped with a timestamp that is already past is dead on arrival - it is not written, instead of being written and read back as an
-        // item with no end. Nothing is dressed either: there is nothing to wear. A VIP bought for days x qty can run past the ceiling; its
-        // items end at the ceiling rather than the activation failing after the VIP was paid for.
+        // A VIP's items live exactly as long as the VIP. A VIP with no days left writes no pack and dresses nothing.
+        // Items of a VIP bought past the ceiling end at the ceiling, so the activation never fails after the payment.
         $expireTimestamp = min($endsAt, \App\Support\DayCount::horizon());
 
         if ((int) $expireTimestamp <= now()->timestamp) {
@@ -95,21 +92,20 @@ final class EloquentVipBag implements VipBag
             ->where(function ($q) {
                 $q->where('expire', '>=', now()->timestamp)
                     ->orWhere('expire', 0)
-                    ->orWhereNull('expire');   // #700: the item staged at the purchase, opened now
+                    ->orWhereNull('expire');   // the item staged at the purchase, opened now
             })->first();
 
         if ($existingPack) {
             $pack = $existingPack;
             if ($pack->expire === null) {
-                $pack->update(['expire' => $expireTimestamp, 'using' => 1]);   // #700: the clock of the item is the subscription's
+                $pack->update(['expire' => $expireTimestamp, 'using' => 1]);   // the clock of the item is the subscription's
             }
         } else {
             $pack = Pack::create([
                 'user_id'     => $user->id,
-                // `packs.get_type` records how the USER obtained this copy, not the underlying ware's own get_type - always 1 (vip automatic
-                // acquisition) here, whether $ware itself is VIP-exclusive (get_type 1) or a store item a VIP level points to (get_type 4/6,
-                // #329). Writing $ware->get_type for a linked store item would desync this row from the existingPack lookup above
-                // (hardcoded get_type=1), creating a fresh duplicate Pack row on every later VIP re-activation instead of reusing this one.
+                // `packs.get_type` records how the USER got this copy, not the ware's own get_type: always 1 here.
+                // Writing $ware->get_type would miss the existingPack lookup above and add a new row on every
+                // activation.
                 'get_type'    => 1,
                 'type'        => $ware->type,
                 'target_id'   => $ware->id,
@@ -122,18 +118,16 @@ final class EloquentVipBag implements VipBag
             ]);
         }
 
-        // #607: a VIP that is on puts its item on through the one writer (the last thing put on stays on: it takes the bag's off, as the bag's
-        // takes the VIP's off). That is the pack, the others of its type and users.dress_N in one step; a wear that cannot happen is logged and
-        // the VIP stands. A VIP that is not on writes nothing to the user's dress here. A pack with no slot (icon, colour ...) just follows the
-        // VIP's switch (#630).
+        // A VIP that is on puts its item on through the one writer: the pack, the others of its type and
+        // users.dress_N in one step. A wear that cannot happen is logged and the VIP stands. A pack with no slot
+        // (icon, colour ...) follows the VIP's switch.
         $this->setPackOn(app(WearService::class), $user, $pack, $vipIsOn);
     }
 
     public function putOnAll(User $user, int $userVipId): void
     {
-        // #651: the main button ON puts ALL of the VIP's items on, not only the ones the level's ware list happens to grant again. Each wearable
-        // type goes through the one writer (so "the last put on wins" against the bag, per type); a privilege with no slot is switched on. A pack
-        // that no longer holds its item (ended, deleted) is left as it is.
+        // The main button puts ALL of the VIP's items on. Each wearable type goes through the one writer; a privilege
+        // with no slot is switched on. A pack that no longer holds its item is left as it is.
         $wear = app(WearService::class);
         foreach (Pack::query()->where('vip_user_id', $userVipId)->get() as $pack) {
             if (! PackEligibility::holdsItem($pack, false)) {
@@ -151,8 +145,8 @@ final class EloquentVipBag implements VipBag
 
     public function takeOffAll(int $userVipId, int $ownerId): void
     {
-        // #651: every worn item is taken off through the one writer, so users.dress_N follows; a privilege with no slot (icon,
-        // colour ...) is just switched off.
+        // Every worn item is taken off through the one writer, so users.dress_N follows; a privilege with no slot
+        // (icon, colour ...) is switched off.
         $owner = User::find($ownerId);
         $wear = app(WearService::class);
         foreach (Pack::query()->where('vip_user_id', $userVipId)->where('is_used', 1)->get() as $pack) {
@@ -171,7 +165,7 @@ final class EloquentVipBag implements VipBag
 
     public function takeOffOthers(User $user, int $exceptUserVipId, array $types): void
     {
-        // #630: what an earlier VIP still has on goes off through the one writer, so users.dress_N follows
+        // What an earlier VIP still has on goes off through the one writer, so users.dress_N follows.
         $wear = app(WearService::class);
         $stillOn = Pack::where('get_type', 1)
             ->where('user_id', $user->id)

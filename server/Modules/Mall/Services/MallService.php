@@ -14,9 +14,9 @@ use Modules\Mall\Exceptions\InsufficientBalanceException;
 use Modules\Mall\Support\StorePayment;
 
 /**
- * The store: what is on sale, and the purchase. A purchase is validated here (the ware, the kind is open, the duration, the quantity, the level
- * gate, the balance), the payer is charged through StorePayment (the wallet's calls) and what was sold is handed to the bag through the BagDelivery
- * port inside the same transaction: the store never reads or writes a pack (owner decision 2026-10-16). With no wallet nothing is sold.
+ * The store: what is on sale, and the purchase. A purchase is validated here, the payer is charged through
+ * StorePayment (the wallet's calls), and what was sold is handed to the bag through the BagDelivery port inside the
+ * same transaction. The store never reads or writes a pack. With no wallet nothing is sold.
  */
 class MallService
 {
@@ -28,7 +28,7 @@ class MallService
 
     public function getWares($userId, $type)
     {
-        // #715: a kind the owner switched off is not listed (what users already own of it stays in their bag)
+        // A kind that is switched off is not listed; what users already own of it stays in their bag.
         if (StoreTypes::isStopped($type)) {
             return collect();
         }
@@ -38,7 +38,7 @@ class MallService
 
     public function getAllWares($type, $userId = null)
     {
-        // #715: the padding / wabble lists are store lists too: a switched-off kind is not listed
+        // The padding and wabble lists are store lists too: a switched-off kind is not listed.
         if (StoreTypes::isStopped($type)) {
             return collect();
         }
@@ -66,7 +66,7 @@ class MallService
             return $this->paymentClosedResponse();
         }
 
-        // #645: a ware id is a whole number and nothing else ('12abc', ' 12', [12], '12.0' used to buy ware 12)
+        // A ware id is a whole number and nothing else: '12abc', ' 12', [12] and '12.0' are refused.
         $wareId = \App\Support\Ids::one($wareId);
         if ($wareId === null) {
             return Common::apiResponse(0, 'invalid ware id', null, 422);
@@ -96,7 +96,7 @@ class MallService
             return $this->paymentClosedResponse();
         }
 
-        // #645: whole-number ids only, for the receiver and the ware alike
+        // Whole-number ids only, for the receiver and the ware alike.
         $userId = \App\Support\Ids::one($userId);
         $wareId = \App\Support\Ids::one($wareId);
         if ($userId === null || $wareId === null) {
@@ -110,9 +110,8 @@ class MallService
 
         if (!$ware) return Common::apiResponse(0, 'item not found or not for sale', null, 404);
 
-        // #292: buyWares() has gated a level-locked ware since it was written; sendWare() never did, so anyone could hand themselves (or
-        // anyone else) a VIP-exclusive item through this endpoint instead of buying it. Checked against the RECEIVER - $toUser is who ends
-        // up holding the item, exactly who buyWares() checks when that same person buys it directly. This also closes the self-send path.
+        // The level gate, checked against the receiver: $toUser is who ends up holding the item. This also covers a
+        // gift to oneself.
         if ($refusal = $this->refusalForWare($ware, $quantity, (int) $toUser->id)) {
             return $refusal;
         }
@@ -133,34 +132,33 @@ class MallService
      */
     private function refusalForWare(\Illuminate\Database\Eloquent\Model $ware, mixed &$quantity, int $holderId)
     {
-        // #715: a kind the owner switched off is not sold, to oneself or as a gift; nor is a kind the store does not know
+        // A switched-off kind is not sold, to oneself or as a gift; nor is a kind the store does not know.
         if (! StoreTypes::isSold($ware->type)) {
             return Common::apiResponse(0, 'this kind of item is not on sale', null, 422);
         }
 
-        // #420: a product with no positive duration is not for sale - it would
-        // be granted for ever. Refused before any coin moves.
+        // A product with no positive duration is not for sale: it would be granted for ever. Refused before any coin
+        // moves.
         if (! \Modules\Mall\Support\PackDuration::wareIsGrantable($ware)) {
             \Log::error('MallService: ware refused, no duration', ['ware_id' => $ware->id, 'expire' => $ware->expire]);
             return Common::apiResponse(0, 'item not found or not for sale', null, 404);
         }
 
-        // #423: a quantity is a whole number of units; the duration is units x the product's own.
+        // A quantity is a whole number of units; the duration is units x the product's own.
         $quantity = \Modules\Mall\Support\PackDuration::wholeQuantity($quantity);
         if ($quantity === null) {
             return Common::apiResponse(0, 'the quantity must be a whole number of at least 1', null, 422);
         }
 
-        // #425: a quantity above 1 used to charge price x qty and give one. A kind says how many units
-        // one purchase of it may carry (StoreKindHooks maxQuantity: [units, refusal text]).
+        // A kind says how many units one purchase of it may carry (StoreKindHooks maxQuantity: [units, refusal
+        // text]).
         $limit = StoreKindHooks::get($ware->type, 'maxQuantity');
         if (is_array($limit) && $quantity > $limit[0]) {
             return Common::apiResponse(0, $limit[1], null, 422);
         }
 
-        // #423: more units than the ceiling allows in one go can never be granted in full, whatever the buyer holds:
-        // refused before any day count is computed (on a free product that product used to overflow an int) or any
-        // price multiplied.
+        // More units than the ceiling allows can never be granted in full. Refused before any day count or price is
+        // multiplied, so a free product cannot overflow an int.
         if (! \Modules\Mall\Support\PackDuration::wareQuantityFits($ware, $quantity)) {
             return Common::apiResponse(0, \Modules\Mall\Support\PackDuration::purchaseRefusalMessage($quantity), null, 405);
         }
@@ -169,8 +167,8 @@ class MallService
     }
 
     /**
-     * The purchase: ONE transaction - the payer is charged first (users first, packs second, like every money transaction here), the bag takes
-     * the item, the ledger line is written. A refusal of the bag rolls the coins back; the catches sit outside, after the rollback.
+     * The purchase, in one transaction: the payer is charged first, the bag takes the item, the ledger line is
+     * written. A refusal of the bag rolls the coins back; the catches sit outside, after the rollback.
      *
      * @param  int|null  $senderId  the payer when the item is a gift to $ownerId; null when the payer buys for himself
      */
@@ -185,8 +183,8 @@ class MallService
 
                 $bagRowId = $this->bag->deliver($ownerId, $ware, $quantity, $totalPrice, $isGift ? 'send-ware' : 'buy-ware', $senderId);
 
-                // the buyer's wealth exp, one award per purchase (the ledger line is the event), after the commit: a failure of it never
-                // undoes a paid purchase; 0 when the levels feature is not installed
+                // The wealth exp of the payer, one award per purchase, after the commit: a failure of it never undoes
+                // a paid purchase. 0 when the levels feature is not installed.
                 if (! $isGift) {
                     $key = 'mall:' . ($ledgerId ?? 'bag' . $bagRowId);
                     $buyerId = (int) $payer->id;
@@ -200,14 +198,13 @@ class MallService
         } catch (PackChangedDuringPurchaseException $exception) {
             return $this->packChangedResponse();
         } catch (InsufficientBalanceException $exception) {
-            // The same refusal the balance gate above returns, for the case that gate cannot see: a balance that dropped after it ran.
-            // Same shape (#277 item 2), not the generic 400 the catch below reports for real faults.
+            // The same answer as the balance gate above, for a balance that dropped after the gate ran.
             return StorePayment::insufficient($exception->required, $exception->available);
         } catch (InvalidDurationException $exception) {
             return Common::apiResponse(0, 'you have this item in your pack no need to buy it', null, 405);
         } catch (Exception $exception) {
-            // #380: the deliberate, safe refusals are handled above - anything else reaching here (a QueryException, ...) is
-            // internal: logged, never put in the response body.
+            // The safe refusals are handled above; anything else (a QueryException, ...) is logged and never put in
+            // the response.
             if (get_class($exception) !== Exception::class) {
                 \Log::error($isGift ? 'MallService::sendWare failed' : 'MallService: purchase failed', [
                     'class' => get_class($exception),
@@ -233,9 +230,8 @@ class MallService
     }
 
     /**
-     * The charge, and the first thing every purchase does. The wallet takes the coins with one conditional statement and writes the ledger
-     * line, and it runs before the counter row, so a refusal leaves no counter behind and a balance that dropped since the gate never goes
-     * below zero.
+     * The charge, and the first thing every purchase does. The wallet takes the coins with one conditional statement
+     * and writes the ledger line, so a refusal leaves no counter behind and the balance never goes below zero.
      *
      * @return int|null the ledger line of the charge
      */

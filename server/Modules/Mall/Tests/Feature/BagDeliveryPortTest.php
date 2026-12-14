@@ -15,11 +15,12 @@ use Modules\Mall\Services\MallService;
 use Tests\Feature\Regression\RegressionTestCase;
 
 /**
- * Owner decision 2026-10-16: the store SELLS and hands what it sold to the bag, and no further. The store never reads or writes a pack;
- * the pack rules of a purchase live in Modules\Mall\Services\BagDelivery.
- *
- * Drives the delivery against the real tables, state by state (nothing held, an unopened pack, a running one, a permanent one, an expired
- * one, the ceiling) - the rules MallService used to carry.
+ * The store SELLS and hands what it sold to the bag, and no further. The store never reads or writes a pack; the pack
+ * rules of a purchase live in
+ * Modules\Mall\Services\BagDelivery.
+ * Drives the delivery against the real tables, state by state: nothing held, an unopened pack, a running one, a
+ * permanent one, an expired one, the
+ * ceiling.
  */
 class BagDeliveryPortTest extends RegressionTestCase
 {
@@ -33,7 +34,6 @@ class BagDeliveryPortTest extends RegressionTestCase
         Http::fake();
         CustomNotification::spy();
         DB::table('app_features')->updateOrInsert(['slug' => 'mall'], ['status' => 1]);
-        $this->openTheWallet();
     }
 
     private function bag(): BagDelivery
@@ -72,8 +72,10 @@ class BagDeliveryPortTest extends RegressionTestCase
         return $this->bag()->transaction($ware, fn () => $this->bag()->deliver($owner, $ware, $qty, 100 * $qty, $sender === null ? 'buy-ware' : 'send-ware', $sender));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_nothing_held_a_new_unopened_pack_is_written_and_its_id_returned(): void
     {
+        $this->openTheWallet();
         $user = $this->makeUser();
         $ware = $this->ware(7);
 
@@ -90,8 +92,10 @@ class BagDeliveryPortTest extends RegressionTestCase
         $this->assertNull($pack->sender_id);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_gift_records_its_sender_and_a_receive_type_of_its_own(): void
     {
+        $this->openTheWallet();
         $sender = $this->makeUser();
         $receiver = $this->makeUser();
         $ware = $this->ware(7);
@@ -104,8 +108,10 @@ class BagDeliveryPortTest extends RegressionTestCase
         $this->assertNull($pack->expire);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_an_unopened_pack_gets_the_units_added_to_its_days(): void
     {
+        $this->openTheWallet();
         $user = $this->makeUser();
         $ware = $this->ware(7);
         $held = $this->hold($user->id, $ware, ['days' => 7, 'expire' => null]);
@@ -121,8 +127,10 @@ class BagDeliveryPortTest extends RegressionTestCase
         $this->assertSame(1, Pack::query()->where('user_id', $user->id)->where('target_id', $ware->id)->count());
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_running_pack_gets_a_later_end(): void
     {
+        $this->openTheWallet();
         $user = $this->makeUser();
         $ware = $this->ware(7);
         $end = now()->addDays(3)->timestamp;
@@ -135,8 +143,10 @@ class BagDeliveryPortTest extends RegressionTestCase
         $this->assertSame(3, (int) Pack::query()->findOrFail($id)->num);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_pack_held_for_good_is_refused_and_so_is_a_ware_with_no_end_over_a_running_one(): void
     {
+        $this->openTheWallet();
         $user = $this->makeUser();
         $ware = $this->ware(7);
         $this->hold($user->id, $ware, ['expire' => 0]);
@@ -146,8 +156,10 @@ class BagDeliveryPortTest extends RegressionTestCase
         $this->deliver($user->id, $ware, 1);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_purchase_that_would_pass_the_ceiling_is_refused_before_and_inside(): void
     {
+        $this->openTheWallet();
         $user = $this->makeUser();
         $ware = $this->ware(7);
         $this->hold($user->id, $ware, ['expire' => now()->addDays(3)->timestamp]);
@@ -157,8 +169,10 @@ class BagDeliveryPortTest extends RegressionTestCase
         $this->deliver($user->id, $ware, 100000);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_an_expired_pack_is_replaced_by_a_new_one(): void
     {
+        $this->openTheWallet();
         $user = $this->makeUser();
         $ware = $this->ware(7);
         $old = $this->hold($user->id, $ware, ['expire' => now()->subDay()->timestamp, 'num' => 9]);
@@ -172,8 +186,10 @@ class BagDeliveryPortTest extends RegressionTestCase
         $this->assertSame(1, Pack::query()->where('user_id', $user->id)->where('target_id', $ware->id)->count());
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_vips_own_row_is_never_the_pack_the_user_holds(): void
     {
+        $this->openTheWallet();
         $user = $this->makeUser();
         $ware = $this->ware(7);
         $vipRow = $this->hold($user->id, $ware, ['expire' => 0, 'vip_user_id' => 1]);
@@ -185,8 +201,10 @@ class BagDeliveryPortTest extends RegressionTestCase
         $this->assertSame(0, (int) $vipRow->fresh()->expire, 'the VIP row is untouched');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_pack_that_changes_between_the_read_and_the_lock_is_a_refusal_not_a_wrong_write(): void
     {
+        $this->openTheWallet();
         $user = $this->makeUser();
         $ware = $this->ware(7);
         $held = $this->hold($user->id, $ware, ['days' => 7, 'expire' => null]);
@@ -204,8 +222,10 @@ class BagDeliveryPortTest extends RegressionTestCase
         $this->deliver($user->id, $ware, 1);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_refusal_of_the_bag_rolls_the_coins_back_with_it(): void
     {
+        $this->openTheWallet();
         $buyer = $this->makeUser(['coin_balance' => 100000]);
         $ware = $this->ware(7);
         // the plain read said yes (nothing held); a parallel grant then gives the buyer the item for good, before the bag delivers

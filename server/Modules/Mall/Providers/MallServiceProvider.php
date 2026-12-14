@@ -63,9 +63,9 @@ class MallServiceProvider extends ServiceProvider
         $this->loadViewsFrom(module_path('Mall', 'Resources/views'), 'mall');
         $this->loadMigrationsFrom(module_path('Mall', 'Database/Migrations'));
         \App\Support\Media\MediaAuditTargets::register('wares', 'img2', 'image_type', \App\Services\Media\MediaTypeResolver::CONTEXT_GENERIC, app(\Modules\Mall\Contracts\WareCatalog::class)->modelClass(), 'mall');
-        // the user's privacy-pack switches and the intro list (U3: they were routes of the base's routes/api.php)
+        // the user's privacy-pack switches and the intro list
         \Illuminate\Support\Facades\Route::prefix('api')->middleware('api')->group(module_path('Mall', 'Routes/api.php'));
-        // #715: the store's tabs in the owner's order, and which kinds are open (the bag builds its tabs from it too)
+        // The store's tabs in the admin's order, and which kinds are open (the bag builds its tabs from it too).
         \App\Support\VersionPayload::register('mall_types', 'mall', fn (): array => \Modules\Mall\Services\StoreTypes::forApp());
         \App\Support\UserSettingColumns::enable('mall');
         // app-check's cache_update.mall_frames: did the frames change since the app's copy
@@ -103,8 +103,8 @@ class MallServiceProvider extends ServiceProvider
         self::registerUserPayload();
         // the shipping agency page loads its admins' users: the store adds their packs
         \App\Support\UserInfoSections::relations('shipping_agency_admins', 'mall', ['packs']);
-        // the product and the event-prize product are two kinds of the one reward registry (the base): each is a different pack writer. The older
-        // RewardGrant port keeps both only for the askers that have not moved (Levels, CP couple prizes: P3), see registerRewardSurfaces()
+        // The product and the event-prize product are two kinds of the base's reward registry, each with its own pack
+        // writer. The older RewardGrant port serves the askers that have not moved, see registerRewardSurfaces().
         $this->callAfterResolving(\App\Rewards\RewardKinds::class, function (\App\Rewards\RewardKinds $kinds) {
             $kinds->register(new \Modules\Mall\Services\WareKind());
             $kinds->register(new \Modules\Mall\Services\EventWareKind());
@@ -142,7 +142,7 @@ class MallServiceProvider extends ServiceProvider
         \App\Support\ModelExtensions::relation('level_reward', 'ware', fn ($m) => app(\Modules\Mall\Contracts\WareCatalog::class)->hasOne($m, 'id', 'target'));
     }
 
-    /** What the base asks of the store through FeatureCalls (UserService / MiscHelperService / UserObserver used to read these tables themselves). */
+    /** What the base asks of the store through FeatureCalls. */
     public static function registerFeatureCalls(): void
     {
         // one column (img1, img2...) of the ware `$id` when it is of type `$type`
@@ -160,7 +160,7 @@ class MallServiceProvider extends ServiceProvider
         \App\Support\UserPayload::register('membership_ware', 'mall', fn ($level, $resource, array $ctx) => app(\Modules\Mall\Contracts\WareCatalog::class)->vipItem((int) $level, $ctx['type']));
     }
 
-    /** What UserService loads of the store for the user screens (the base used to name these relations itself). */
+    /** What UserService loads of the store for the user screens. */
     public static function registerUserInfoSections(): void
     {
         UserInfoSections::relations('profile_v2', 'mall', ['packs', 'eligiblePacks.ware']);
@@ -195,11 +195,11 @@ class MallServiceProvider extends ServiceProvider
     }
 
     /**
-     * #607: what a user wears ends by itself (a pack's clock, a VIP's end) and nothing clears users.dress_N on expiry.
-     * Hourly, only the users whose column still points at something that no longer holds; each is fixed through
-     * WearService::refresh. It never deletes a pack. The first run on a client is wear:reconcile (dry run) by hand.
-     * CLOSED by default (Config/wear.php): the first --apply on a client rewrites real rows, so it is switched on per client
-     * (WEAR_RECONCILE_SCHEDULE=true) only after the owner has reviewed the dry-run CSV.
+     * What a user wears ends by itself (a pack's clock, a VIP's end) and nothing clears users.dress_N then. Hourly,
+     * only the users whose column points at something that no longer holds are fixed, through WearService::refresh.
+     * It never deletes a pack.
+     * Closed by default (Config/wear.php): run `wear:reconcile` by hand first (dry run), then set
+     * WEAR_RECONCILE_SCHEDULE=true.
      */
     public static function registerSchedule(\Illuminate\Console\Scheduling\Schedule $schedule): void
     {
@@ -262,7 +262,7 @@ class MallServiceProvider extends ServiceProvider
     /** The data of the user profile's Packs tab. */
     public static function registerProfileTabs(): void
     {
-        // the data of the Packs tab of the user profile, which the base view still draws (UserController::show used to query Pack itself)
+        // The data of the Packs tab of the user profile, which the base view draws.
         \App\Admin\Support\ProfileTabData::register('packs', 'mall', function (User $user, $request): array {
             $id = $user->id;
             $types = collect(\Modules\Mall\Support\WareTypes::PACK_USER);
@@ -368,7 +368,7 @@ class MallServiceProvider extends ServiceProvider
         // the packs that ended are deleted (the VIP purchase asks before it writes a new pack)
         \App\Support\FeatureCalls::register('mall.delete_expired_packs', 'mall', fn () => app(\Modules\Mall\Repositories\PackRepository::class)->deleteExpirePack());
 
-        // does the user hold (and wear) a pack of this type; a behaviour privilege is asked of the one gate (#735)
+        // Whether the user holds (and wears) a pack of this type; a behaviour privilege is asked of the one gate.
         \App\Support\FeatureCalls::register('mall.has_in_pack', 'mall', fn ($userId, $type, $useStatus = false): bool => (bool) PackAccessService::hasInPack($userId, $type, $useStatus));
         // the relations a list of users loads for their worn items (shape: packs | card | worn_ware | packs_ware | eligible), asked by key from the screens that list people
         \App\Support\UserPayload::register('bag_eager', 'mall', fn (string $path, $resource, array $ctx): array => app(\Modules\Mall\Contracts\BagItems::class)->eager($path, (string) $ctx['shape']));
@@ -376,9 +376,9 @@ class MallServiceProvider extends ServiceProvider
         // the VIP icon the user wears ('' when none): the live team PK's friends list shows it
         // the picture of the ware a user wears in a slot ('' when he wears none): the cards of other features ask it with their own default
         \App\Support\FeatureCalls::register('mall.user_dress', 'mall', fn ($userId, $dress, $type, $item = 'img1', bool $isUsed = false) => \Modules\Mall\Services\Packs\PackAccessService::getUserDress($userId, $dress, $type, $item, $isUsed));
-        // the admin positions' reward screens ask for the catalogue by name and with plain values only (ids in, ids/arrays/bool/string out):
-        // wares.exists(id): bool, wares.picker(kind): string (the picker class), wares.find(id): array|null (the row's attributes), wares.grant(...): bool.
-        // The model class itself is a FeatureModels key ('ware', 'package_reward'), so a relation over it is written by the asker without naming the bag.
+        // The reward screens of other features ask for the catalogue by name, with plain values only:
+        // wares.exists(id): bool, wares.picker(kind): string (the picker class), wares.find(id): array|null,
+        // wares.grant(...): bool. The model class is a FeatureModels key ('ware', 'package_reward').
         \App\Support\FeatureCalls::registerObject('wares', 'mall', fn () => app(\Modules\Mall\Contracts\WareCatalog::class), ['exists', 'picker']);
         \App\Support\FeatureCalls::register('wares.find', 'mall', fn (int $id): ?array => ($ware = app(\Modules\Mall\Contracts\WareCatalog::class)->find($id)) instanceof \Illuminate\Database\Eloquent\Model ? $ware->toArray() : null);
         \App\Support\FeatureCalls::register('wares.grant', 'mall', function (int $userId, int $wareId, $expire, ?int $senderId, string $receiveType): bool {
@@ -431,7 +431,7 @@ class MallServiceProvider extends ServiceProvider
             ->pluck('user_id')
             ->all());
 
-        // a worn pack of the type, or the behaviour privilege (#735: kick protection... is asked of the gate, not of a pack)
+        // A worn pack of the type, or the behaviour privilege, which is asked of the gate and not of a pack.
         \App\Support\UserPayload::register('pack_worn', 'mall', function ($userId, $resource, array $ctx): bool {
             $key = $ctx['key'];
             if (in_array((int) $key, WareType::behaviourTypes(), true)) {
@@ -452,9 +452,9 @@ class MallServiceProvider extends ServiceProvider
      */
     public static function registerUserScopes(): void
     {
-        // These catalogues (another user's entry banner, the VIP profile card, the bubble padding) are resolved BY ID from the app's local copy and downloaded only
-        // when the app-check says so. A fresh install has no copy and no time, and an absent time reads as "nothing new" (#251): "I have no copy" must mean "send it",
-        // but only to a signed-in caller (the catalogue endpoints are behind the login; a signed-out install told to fetch would be thrown out to the intro screen).
+        // These catalogues are resolved by id from the app's local copy and downloaded only when app-check says so. A
+        // fresh install sends no time, which must mean "send it", but only to a signed-in caller: the catalogue
+        // endpoints are behind the login.
         UserPayload::extend('app_check_cache', 'mall', function ($subject, $resource, array $ctx): array {
             $check = app(\App\Http\Controllers\VersionController::class);
             $signedIn = (bool) ($ctx['signed_in'] ?? false);
@@ -493,8 +493,8 @@ class MallServiceProvider extends ServiceProvider
         UserPayload::register('search_user_preload_extra', 'mall', fn (): array => [], fn ($q) => $q->with('packs')->with('eligiblePacks.ware'));
     }
     /**
-     * The pack relations and readers User used to declare itself (same names, same constraints). Registered at boot, before
-     * any with('packs') or relationLoaded('packs'): the relation is resolved from the model class, not from an instance.
+     * The pack relations and readers of User. Registered at boot, before any with('packs') or
+     * relationLoaded('packs'): the relation is resolved from the model class, not from an instance.
      */
     public static function registerUserRelations(): void
     {
@@ -515,9 +515,8 @@ class MallServiceProvider extends ServiceProvider
         User::resolveRelationUsing('activePack20', fn (User $u): HasOne => $u->hasOne(Pack::class)
             ->where('is_used', 1)->where('type', 20)->where($live));
 
-        // the worn items by slot (users.dress_1 frame, dress_2 bubble, dress_3 entrance): the Ware each slot points at, and the image attributes the old
-        // User accessors gave (getFrameAttribute / getIntroAttribute / getBubbleAttribute)
-        // the frame the user wears, in its short form (the profile reads it as `ware`)
+        // The worn items by slot (users.dress_1 frame, dress_2 bubble, dress_3 entrance): the Ware each slot points
+        // at, its image attributes, and the frame in its short form (the profile reads it as `ware`).
         User::resolveRelationUsing('ware', fn (User $u): HasOne => $u->hasOne(Ware::class, 'id', 'dress_1')->where('wares.type', 4)->where('wares.enable', 1)->select('id', 'img1', 'img2'));
         User::resolveRelationUsing('dress1', fn (User $u): HasOne => $u->hasOne(Ware::class, 'id', 'dress_1')->where('wares.type', 4)->where('wares.enable', 1)->select('id', 'img1', 'img2', 'image_type'));
         User::resolveRelationUsing('dress2', fn (User $u): HasOne => $u->hasOne(Ware::class, 'id', 'dress_2')->where('wares.type', 5)->where('wares.enable', 1)->select('id', 'img1', 'img2', 'show_img', 'image_type'));
@@ -606,8 +605,8 @@ class MallServiceProvider extends ServiceProvider
     }
 
     /**
-     * What the user cards read of the worn items beyond worn_look / my_look (B3 of the inventory split). Both answer EXACTLY what the
-     * base used to compute itself; the golden test tests/Feature/Api/WornItemsPayloadGoldenTest pins every value.
+     * What the user cards read of the worn items beyond worn_look / my_look. WornItemsPayloadGoldenTest pins every
+     * value.
      */
     public static function registerWornLookParts(): void
     {
@@ -677,6 +676,9 @@ class MallServiceProvider extends ServiceProvider
             'bubble' => UserPackHelper::getBubbleImage($u),
             'bubble_id' => UserPackHelper::getBubbleId($u),
         ], fn ($query) => $query->with('packs'));
+
+        // when each worn timed item ends (`*_expire_at`, unix seconds, 0 = permanent): the app hides it by itself at that moment
+        UserPayload::register('worn_expire', 'mall', fn (User $u): array => UserPackHelper::wornExpireAt($u), fn ($query) => $query->with('packs'));
 
         // the same plus the frame type, the wabble (type 12) and the coloured-name flag (MyDataResource)
         UserPayload::register('my_look', 'mall', function (User $u): array {

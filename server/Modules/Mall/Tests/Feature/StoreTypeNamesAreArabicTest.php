@@ -13,6 +13,9 @@ use Tests\TestCase;
  */
 class StoreTypeNamesAreArabicTest extends TestCase
 {
+    /** the word VIP stays in Latin letters on an Arabic screen (the level's own name, as everywhere in the app): the text is only that word and its number */
+    private const BRAND_WORD_ONLY = ['VIP {level}'];
+
     private function words(string $path): array
     {
         return json_decode((string) file_get_contents(module_path('Mall', $path)), true, 512, JSON_THROW_ON_ERROR);
@@ -37,6 +40,10 @@ class StoreTypeNamesAreArabicTest extends TestCase
 
         foreach ($ar as $english => $arabic) {
             $this->assertNotSame('', trim((string) $arabic), "'{$english}' has an empty Arabic text");
+            if (in_array($english, self::BRAND_WORD_ONLY, true)) {
+                $this->assertSame($english, $arabic, "'{$english}' is the brand word and its number, the same in every language");
+                continue;
+            }
             $this->assertNotSame($english, $arabic, "'{$english}' is not translated");
             if ($english !== 'x{count}') {   // the multiplication sign is not a word
                 $this->assertMatchesRegularExpression('/\p{Arabic}/u', $arabic, "'{$english}' has no Arabic letter: {$arabic}");

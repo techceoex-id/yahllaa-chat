@@ -32,6 +32,7 @@ final class IdentityLookMatchesTheReadsTest extends TestCase
         return (new IdentityLookSource($key))->valuesFor($ids);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Vip')]
     public function test_the_values_are_what_the_reads_of_each_user_answer(): void
     {
         $bare = $this->user();
@@ -99,6 +100,7 @@ final class IdentityLookMatchesTheReadsTest extends TestCase
         $this->assertSame('0', $snapshot['ncolor'] ?? null);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Vip')]
     public function test_the_reads_cost_the_same_for_one_user_and_for_ten(): void
     {
         $groups = [];

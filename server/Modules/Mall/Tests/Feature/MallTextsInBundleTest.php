@@ -11,12 +11,9 @@ use Tests\Feature\I18n\I18nFixtures;
 use Tests\TestCase;
 
 /**
- * The words the store's app screens show must reach the app in its language bundle, not only sit in the module file: the app carries no
- * translation file of its own, a screen asks the bundle the server builds for its English key. "Store" (the title of the store tab) was held by
- * the app's own file alone until the module took it (2.1.17). Imported from the module's real Resources/i18n/app and read back through the
- * bundle the app downloads.
- *
- * Mutation: delete "Store" from Modules/Mall/Resources/i18n/app/ar.json and the Arabic case names the key.
+ * The words the store's app screens show must reach the app in its language bundle, not only sit in the module file:
+ * the app carries no translation file of its own, a screen asks the bundle for its English key. Imported from the
+ * module's real Resources/i18n/app and read back through the bundle the app downloads.
  */
 final class MallTextsInBundleTest extends TestCase
 {
@@ -89,11 +86,10 @@ final class MallTextsInBundleTest extends TestCase
     }
 
     /**
-     * Arabic says a count of two with a word of its own ("شهران", no number), three to ten with the plural ("3 أشهر") and eleven and more with the
-     * singular again ("11 شهرًا"): "5 ساعة 7 دقيقة" is wrong Arabic. The app picks the form from the plural rules of the language and asks the file for
-     * "two months", "{count} mo few" and "{count} mo many" (and the same for d, h and min, the dual without a number: "two days"). The length a ware lasts ("7 days" on a card of the store and under a card of the bag) uses the same forms with {days}: "{days} days few", "{days} days many" and the dual "two days". A language without them gets the plain text.
-     *
-     * Mutation: delete "{count} h few" from Modules/Mall/Resources/i18n/app/ar.json, or write the plain "{count} ساعة" in it, and this names the form.
+     * Arabic has its own form for a count of two, for three to ten and for eleven and more. The app picks the form
+     * from the plural rules of the language and asks the file for "two months", "{count} mo few" and "{count} mo
+     * many" (and the same for d, h and min). The length a ware lasts uses the same forms with {days}. A language
+     * without them gets the plain text.
      */
     public function test_the_time_left_forms_of_the_dual_and_the_plural_reach_the_arabic_bundle(): void
     {

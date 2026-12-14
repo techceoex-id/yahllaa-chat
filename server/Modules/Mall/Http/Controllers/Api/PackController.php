@@ -52,10 +52,8 @@ class PackController extends Controller
     }
 
     /**
-     * The slots a user can take something off: the dress slots 1..3 (users.dress_1..dress_3) and
-     * 28 - the profile frame, which the bag's profile-frame tab sends - and 12, the wabble (#632). Both have no dress column (nothing is
-     * cleared, only the pack is switched off) and needs the pack id: there is nothing to take off without one.
-     * Anything else is a 422.
+     * What a user can take off: the dress slots 1..3 (users.dress_1..dress_3), 28 (the profile frame) and 12 (the
+     * wabble). 28 and 12 have no dress column, so they need the pack id. Anything else is a 422.
      */
     private function takeOffInput(Request $request): array|JsonResponse
     {
@@ -92,8 +90,8 @@ class PackController extends Controller
     }
 
     /**
-     * #380: PackService's own refusals are all a bare \Exception with a
-     * fixed, safe message. Anything else (a QueryException, ...) is internal.
+     * PackService refuses with a bare \Exception and a fixed, safe message. Anything else (a QueryException, ...) is
+     * internal.
      */
     private function packFailureMessage(\Throwable $e, string $operation): string
     {

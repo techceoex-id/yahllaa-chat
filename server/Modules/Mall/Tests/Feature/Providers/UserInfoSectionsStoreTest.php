@@ -12,8 +12,8 @@ use Tests\Support\UserInfoSectionsRegistry;
 use Tests\TestCase;
 
 /**
- * W5 B6, the Store part: the names it adds to the user screens come from its own provider, not from UserService.
- * Installed, the screens ask for them; not installed (registry empty), they ask for the base's own part only and never name a
+ * The names the store adds to the user screens come from its own provider, not from UserService. Installed, the
+ * screens ask for them; not installed (registry empty), they ask for the base's own part only and never name a
  * relation of a feature that is not there.
  */
 class UserInfoSectionsStoreTest extends TestCase

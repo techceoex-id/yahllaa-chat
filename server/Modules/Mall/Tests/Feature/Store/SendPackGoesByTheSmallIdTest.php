@@ -11,7 +11,7 @@ use Laravel\Sanctum\Sanctum;
 use Tests\Feature\Regression\RegressionTestCase;
 
 /**
- * Owner 2026-11-05: a gift goes by the small id (users.id), which never changes and never repeats. The number shown on a name
+ * A gift goes by the small id (users.id), which never changes and never repeats. The number shown on a name
  * (uid, a worn special id) is only for finding and picking a person; after the pick, every execution goes by users.id.
  */
 class SendPackGoesByTheSmallIdTest extends RegressionTestCase
@@ -33,7 +33,6 @@ class SendPackGoesByTheSmallIdTest extends RegressionTestCase
         // a store alone shows the id as the number, where the look and the id cannot differ; the public number is a part an add-on gives
         $this->payloadParts = (new \ReflectionProperty(\App\Support\UserPayload::class, 'parts'))->getValue();
         \App\Support\UserPayload::register('uid', 'profile', fn ($userId) => (string) DB::table('users')->where('id', $userId)->value('uid'));
-        $this->openTheWallet();
         Queue::fake();
         Http::fake();
         \App\Facades\CustomNotification::spy();
@@ -59,8 +58,10 @@ class SendPackGoesByTheSmallIdTest extends RegressionTestCase
         return [$a, $pid];
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_the_number_5000_shown_on_a_name_does_not_steer_a_gift_to_the_user_whose_small_id_is_5000(): void
     {
+        $this->openTheWallet();
         // C shows the number 5000 (his uid, as a worn special id would) and has the lower id; the small id 5000 is B's
         $c = $this->makeUser(['id' => 4000, 'uid' => '5000']);
         $b = $this->makeUser(['id' => 5000]);
@@ -74,8 +75,10 @@ class SendPackGoesByTheSmallIdTest extends RegressionTestCase
         $this->assertSame(0, DB::table('packs')->where('user_id', $c->id)->count(), 'the one who only SHOWS 5000 got nothing');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_the_shown_number_of_the_receiver_is_not_a_way_to_reach_him(): void
     {
+        $this->openTheWallet();
         $b = $this->makeUser(['uid' => '7777001']);
         [$a, $pid] = $this->senderWithAPack();
         Sanctum::actingAs($a);
@@ -87,8 +90,10 @@ class SendPackGoesByTheSmallIdTest extends RegressionTestCase
         $this->assertSame(0, DB::table('packs')->where('user_id', $b->id)->count());
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_value_that_is_not_a_whole_id_is_refused_with_422_and_moves_nothing(): void
     {
+        $this->openTheWallet();
         [$a, $pid] = $this->senderWithAPack();
         $b = $this->makeUser();
         Sanctum::actingAs($a);
@@ -101,8 +106,10 @@ class SendPackGoesByTheSmallIdTest extends RegressionTestCase
         $this->assertSame($a->id, (int) DB::table('packs')->where('id', $pid)->value('user_id'));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_gift_to_a_real_small_id_still_arrives(): void
     {
+        $this->openTheWallet();
         $b = $this->makeUser();
         [$a, $pid] = $this->senderWithAPack();
         Sanctum::actingAs($a);

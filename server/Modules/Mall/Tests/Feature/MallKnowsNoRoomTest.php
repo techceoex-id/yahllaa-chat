@@ -5,7 +5,7 @@ namespace Modules\Mall\Tests\Feature;
 use Tests\TestCase;
 
 /**
- * The store does not name the rooms (owner 2026-11-06): no call, slot, scope, payload part, relation or class of the rooms or of the room-boom
+ * The store does not name the rooms: no call, slot, scope, payload part, relation or class of the rooms or of the room-boom
  * feature, and no call into the rooms. A feature that needs a service of the store asks for it by a general name and the rooms name themselves
  * when they are installed. Migrations, replays and the changelog are history and are not read; the user_settings column file is a table column, left to the central table cleanup.
  */

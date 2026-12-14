@@ -14,9 +14,9 @@ use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
 
 /**
- * A client admin typed 9999999999999 in the price of a new frame and got "500 SERVER ERROR": wares.price is an unsigned INT
- * (max 4,294,967,295) and the form let any number through to the INSERT. The form (create, edit) and the in-cell edit must
- * answer with a message under the price field instead, and write nothing.
+ * wares.price is an unsigned INT (max 4,294,967,295). The form (create, edit) and the in-cell edit answer a larger
+ * price with a message under the
+ * price field, and write nothing.
  */
 class WarePriceLimitTest extends TestCase
 {

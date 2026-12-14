@@ -20,7 +20,7 @@ class UserDressReadsThePortsTest extends TestCase
     {
         parent::setUp();
         if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->markTestSkipped('needs the MySQL schema');
+            $this->fail('needs the MySQL schema');
         }
     }
 
@@ -33,7 +33,7 @@ class UserDressReadsThePortsTest extends TestCase
 
     private function worn(bool $used): array
     {
-        $uid = DB::table('users')->insertGetId(['name' => 'UD-user', 'uid' => random_int(10000000, 99999999), 'coin_balance' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        $uid = DB::table('users')->insertGetId(['name' => 'UD-user', 'uid' => random_int(10000000, 99999999), 'created_at' => now(), 'updated_at' => now()]);
         $ware = DB::table('wares')->insertGetId(['name' => 'UD-w', 'enable' => 1, 'level' => 0, 'exp' => 0, 'type' => 4, 'get_type' => 4, 'price' => 1, 'expire' => 30, 'num' => 1, 'img1' => 'f1.png', 'img2' => 'f2.png', 'created_at' => now(), 'updated_at' => now()]);
         DB::table('packs')->insert([
             'user_id' => $uid, 'type' => 4, 'target_id' => $ware, 'is_used' => $used ? 1 : 0, 'using' => $used ? 1 : 0, 'get_type' => 4, 'num' => 1,

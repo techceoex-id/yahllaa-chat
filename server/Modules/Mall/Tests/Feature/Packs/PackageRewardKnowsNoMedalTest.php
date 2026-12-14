@@ -7,8 +7,9 @@ use Modules\Mall\Models\PackageReward;
 use Tests\TestCase;
 
 /**
- * Owner decision 2026-11: a medal is never a prize. A package-reward row that still carries an old medal type is left as it is
- * (ignored, never deleted or rewritten) and the model no longer asks the medals feature anything.
+ * A medal is never a prize. A package-reward row that carries an old medal type is left as it is (ignored, never
+ * deleted or rewritten) and the model asks
+ * the medals feature nothing.
  */
 class PackageRewardKnowsNoMedalTest extends TestCase
 {

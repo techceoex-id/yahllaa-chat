@@ -7,8 +7,8 @@ use App\Support\UserExtensions;
 use WeakMap;
 
 /**
- * The profile frame of a user row (the pack he wears, an admin grant or a purchase, wins; the VIP level's own frame is the fallback): the
- * accessors User.php used to define itself, registered under the same names and with the same bodies.
+ * The profile frame of a user row: the pack he wears wins, the VIP level's own frame is the fallback. The accessors
+ * are registered under the names User had.
  */
 final class UserProfileFrame
 {

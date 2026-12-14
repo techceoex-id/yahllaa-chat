@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /**
- * #678: a grant push (addWareToUser / addEvintsWareToUser) carries kind=grant (+ pack_id, ware_type) inside the
+ * A grant push (addWareToUser / addEvintsWareToUser) carries kind=grant (+ pack_id, ware_type) inside the
  * existing `data` JSON string, so the app refetches its bag; any other push does not carry it.
  */
 class GrantPushCarriesKindGrantTest extends TestCase

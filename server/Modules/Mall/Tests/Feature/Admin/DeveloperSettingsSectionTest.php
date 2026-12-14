@@ -5,7 +5,7 @@ namespace Modules\Mall\Tests\Feature\Admin;
 use Illuminate\Support\ViewErrorBag;
 use Tests\TestCase;
 
-/** #748: the shared collapsed "Developer settings" block. */
+/** The shared collapsed "Developer settings" block. */
 class DeveloperSettingsSectionTest extends TestCase
 {
     private function renderKv($value): string

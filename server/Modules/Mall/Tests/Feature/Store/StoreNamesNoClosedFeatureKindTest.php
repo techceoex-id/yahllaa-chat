@@ -7,10 +7,11 @@ use Modules\Mall\Support\WareTypes;
 use Tests\TestCase;
 
 /**
- * Owner rule 2026-11-05: nothing that belongs to a feature that is not installed shows in the panel, the app or the API. The store's lists of pack
- * types (the dedicate screen and its form, the Packs tab of a user, the user's packs in the API) name only what the store, VIP and Profile sell or
- * show; the kinds of the voice rooms, the gifts and the badge feature (kick / ban protection, hidden room, anonymous entry, seat effect, VIP gifts,
- * badge) come back through the feature that owns them, and the old gemstone / card scroll kinds are gone. The store's own words for them left its lang files.
+ * Nothing that belongs to a feature that is not installed shows in the panel, the app or the API. The store's lists
+ * of pack types (the dedicate screen
+ * and its form, the Packs tab of a user, the user's packs in the API) name only what the store, VIP and Profile sell
+ * or show; any other kind comes
+ * through the feature that owns it.
  */
 class StoreNamesNoClosedFeatureKindTest extends TestCase
 {

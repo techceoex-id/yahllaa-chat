@@ -33,7 +33,7 @@ if (($argv[1] ?? '') === 'worker') {
 
 $out = [];
 for ($i = 0; $i < (int) ($argv[2] ?? 1); $i++) {
-    $mk = fn ($n) => DB::table('users')->insertGetId(['name' => 'QASENDRACE' . $n, 'uid' => random_int(10000000, 99999999), 'coin_balance' => 0, 'created_at' => now(), 'updated_at' => now()]);
+    $mk = fn ($n) => DB::table('users')->insertGetId(['name' => 'QASENDRACE' . $n, 'uid' => random_int(10000000, 99999999), 'created_at' => now(), 'updated_at' => now()]);
     [$a, $b, $r] = [$mk('a'), $mk('b'), $mk('r')];
     $ruid = (string) $r;
     $wid = DB::table('wares')->insertGetId(['name' => 'QA-SPR-' . uniqid(), 'enable' => 1, 'level' => 0, 'exp' => 0, 'type' => 4, 'get_type' => 4, 'price' => 100, 'expire' => 7, 'num' => 1, 'created_at' => now(), 'updated_at' => now()]);

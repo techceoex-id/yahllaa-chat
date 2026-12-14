@@ -9,7 +9,7 @@ use Laravel\Sanctum\Sanctum;
 use Tests\Feature\Regression\RegressionTestCase;
 
 /**
- * Owner 2026-11-05: the store comes EMPTY, the admin adds the products from the panel; the feature arrives clean. Nothing the feature ships
+ * The store comes EMPTY, the admin adds the products from the panel; the feature arrives clean. Nothing the feature ships
  * (a seeder, a data file, a migration, a replay) writes a row of `wares`, and a store with no products answers the app with an empty list.
  */
 class StoreShipsEmptyTest extends RegressionTestCase
@@ -23,6 +23,14 @@ class StoreShipsEmptyTest extends RegressionTestCase
         '/INSERT\s+(IGNORE\s+)?INTO\s+[`"]?wares\b/i',
         '/REPLACE\s+INTO\s+[`"]?wares\b/i',
     ];
+
+    /**
+     * The one migration that adds a product: the couple-slots card (type 100) the couples feature sells.
+     * SeatCardsTakeThePriceTheCallerPassesTest pins it
+     * (adds the card once, never touches or duplicates an admin's own card). It is named here with its reason; any
+     * other writer fails the scan.
+     */
+    private const THE_COUPLE_CARD_MIGRATION = '2026_11_16_120000_add_the_couple_slots_card_product_when_there_is_none.php';
 
     private function shipped(): array
     {
@@ -54,12 +62,18 @@ class StoreShipsEmptyTest extends RegressionTestCase
                 continue;
             }
             $code = (string) file_get_contents($path);
+            if (basename($path) === self::THE_COUPLE_CARD_MIGRATION) {
+                $this->assertStringContainsString("'type' => 100", $code, 'the allowed migration adds the type 100 card and nothing else');
+                $this->assertSame(1, preg_match_all('/->insert\(/', $code), 'the allowed migration adds one row');
+                continue;
+            }
             foreach (self::WRITES_A_PRODUCT as $pattern) {
                 $this->assertSame(0, preg_match($pattern, $code), basename($path) . ' writes a row of wares (' . $pattern . '): the store ships empty');
             }
         }
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_store_with_no_product_answers_an_empty_list_with_200(): void
     {
         $this->openTheWallet();

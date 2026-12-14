@@ -8,8 +8,9 @@ use Modules\Mall\Services\MallService;
 use Tests\Feature\Regression\RegressionTestCase;
 
 /**
- * A pack bought (or extended) and then not paid for: the grant and the charge are one transaction
- * (moved from the family tests, 11-06; the seam kills the request right before the coin debit).
+ * A pack bought (or extended) and then not paid for: the grant and the charge are one transaction (the seam kills the
+ * request right before the coin
+ * debit).
  */
 class MallChargeIsOneTransactionTest extends RegressionTestCase
 {
@@ -18,7 +19,6 @@ class MallChargeIsOneTransactionTest extends RegressionTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->openTheWallet();
     }
 
     // ---------------------------------------------------------------- seam
@@ -97,15 +97,11 @@ class MallChargeIsOneTransactionTest extends RegressionTestCase
         ]);
     }
 
-    /**
-     * Extending a pack the buyer already owns, killed on the charge.
-     *
-     * Before the fix the pack was extended by 60 days, the charge then failed,
-     * and buyWares() returned 400 "fail" - so the item was handed over for free
-     * and the product reported the opposite of what happened.
-     */
+    /** Extending a pack the buyer already owns, killed on the charge: the item must not be handed over for free. */
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_extending_a_pack_that_dies_on_the_charge_does_not_extend_it(): void
     {
+        $this->openTheWallet();
         $buyer  = $this->makeUser(['coin_balance' => 100000]);
         $wareId = $this->ware(price: 700, expire: 30);
 
@@ -124,28 +120,23 @@ class MallChargeIsOneTransactionTest extends RegressionTestCase
             'updated_at' => now(),
         ]);
 
-        // The coin debit inside service(). The needle follows the statement:
-        // it used to be decrement()'s "`coin_balance` = `coin_balance` -", and the charge is now a
-        // conditional raw UPDATE (UserRepository::decrementUserCoins), so the
-        // seam matches that one instead. Nothing else in this path emits it.
+        // The coin debit inside service(): the charge is a conditional raw UPDATE
+        // (UserRepository::decrementUserCoins), and nothing else in this path emits it.
         $this->dieBefore('coin_balance = COALESCE(coin_balance, 0) -');
 
         $this->catchIt(fn () => app(MallService::class)->buyWares($buyer, $wareId, 2));
 
-        // buyWares() catches its own exception and RETURNS a 400 body, so
-        // catchIt() is null here even when the request died exactly where it
-        // was meant to - the assertNotNull() the other six paths use cannot be
-        // reused. It also returns early, before any money, on item-not-found,
-        // the VIP gate and insufficient balance: if the fixture ever stops being
-        // purchasable nothing is extended and nothing is charged, and every
-        // assertion below passes on the UNFIXED code too. Assert the trap fired.
+        // buyWares() catches its own exception and returns a 400 body, so catchIt() is null here even when the
+        // request died where it was meant to. It also
+        // returns early, before any money, on item-not-found, the VIP gate and insufficient balance: if the fixture
+        // stops being purchasable every assertion
+        // below would pass for nothing. Assert the trap fired.
         $this->assertTrapFired();
 
         $this->assertSame(
             $expireAt,
             (int) DB::table('packs')->where('id', $packId)->value('expire'),
-            'The pack must not have been extended by a purchase that was never paid for. '
-            . 'Before the fix it gained 60 days (2 x 30) for nothing and the API said "fail".'
+            'The pack must not have been extended by a purchase that was never paid for.'
         );
 
         $this->assertSame(
@@ -157,13 +148,11 @@ class MallChargeIsOneTransactionTest extends RegressionTestCase
         $this->assertSame(100000, $this->coins($buyer), 'And no coins moved, correctly - the charge is what failed.');
     }
 
-    /**
-     * The other branch of the same purchase: a buyer who does NOT already own
-     * the item. It had the identical bug one `else` away, so fixing only the
-     * repeat-purchase branch would have left the first purchase broken.
-     */
+    /** The other branch of the same purchase: a buyer who does not already own the item. */
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_first_pack_purchase_that_dies_on_the_charge_creates_no_pack(): void
     {
+        $this->openTheWallet();
         $buyer  = $this->makeUser(['coin_balance' => 100000]);
         $wareId = $this->ware(price: 1500, expire: 30);
 
@@ -176,8 +165,7 @@ class MallChargeIsOneTransactionTest extends RegressionTestCase
         $this->assertSame(
             0,
             (int) DB::table('packs')->where('user_id', $buyer->id)->where('target_id', $wareId)->count(),
-            'A pack that was never paid for must not exist. Before the fix the buyer owned a '
-            . '1500-coin item for free and read "fail" while doing it.'
+            'A pack that was never paid for must not exist.'
         );
 
         $this->assertSame(100000, $this->coins($buyer), 'No coins moved.');

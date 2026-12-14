@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Modules\Mall\Admin\Controllers\WareController;
 use Modules\Mall\Services\StoreTypes;
-use Modules\Mall\Tests\Support\RequiresFeatures;
 use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
 
@@ -24,7 +23,6 @@ class ProductsScreenKnowsEveryKindTest extends TestCase
 {
     use DatabaseTransactions;
     use ProvisionsAdminRbac;
-    use RequiresFeatures;
 
     /** @var array<int, array<string, mixed>> the kinds the add-ons offered at boot */
     private array $kindsAtBoot = [];
@@ -127,6 +125,7 @@ class ProductsScreenKnowsEveryKindTest extends TestCase
 
     public function test_every_kind_the_enum_knows_keeps_its_name_and_its_place(): void
     {
+        StoreTypes::flush();   // the kinds the other installed features offered at boot (room backgrounds: 30, 31) are not this test's
         StoreTypes::offer(78, 'mall', 62, 'ware_type_13');
 
         $names = StoreTypes::names();
@@ -136,9 +135,9 @@ class ProductsScreenKnowsEveryKindTest extends TestCase
         $this->assertSame([4, 5, 6, 12, 28, 78], array_values(array_diff(array_keys($names), [25])), 'the enum kinds in its order, then the add-on kind');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:SpecialId')]
     public function test_with_the_special_id_installed_its_tab_has_its_name_and_a_product_of_it_opens(): void
     {
-        $this->requireFeatures('SpecialId');
         DB::table('app_features')->updateOrInsert(['slug' => 'special_id'], ['name' => 'special_id', 'status' => 1]);
         \App\Services\AppFeatureService::forgetStatus('special_id');
         \Modules\SpecialId\Providers\SpecialIdServiceProvider::registerStoreKind();

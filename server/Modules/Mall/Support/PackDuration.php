@@ -7,11 +7,9 @@ use App\Support\DayCount;
 use Illuminate\Support\Facades\Log;
 
 /**
- * voice-room/meow-live-backend#420: whether a store product / a pack may be granted, and for how long. The days arithmetic is
- * App\Support\DayCount; this is the part that reads a product (ware) or a pack.
- *
- * The arguments typed `object` are duck-typed on purpose: $ware carries `id`, `type`, `get_type` and `expire`, $pack carries `days`,
- * `expire` and save().
+ * Whether a store product or a pack may be granted, and for how long. The arithmetic of days is App\Support\DayCount.
+ * The arguments typed `object` are duck-typed on purpose: $ware carries `id`, `type`, `get_type` and `expire`, $pack
+ * carries `days`, `expire` and save().
  */
 final class PackDuration
 {
@@ -67,10 +65,8 @@ final class PackDuration
     }
 
     /**
-     * Same decision as resolve(), for the bulk reward distributors: a prize
-     * whose product has no duration is skipped (null, and logged), it never
-     * throws - one bad product must not stop the coins, the other prizes, or
-     * the marker that says a batch was handed out (#420, adversarial review).
+     * Same decision as resolve(), for the bulk reward distributors: a prize whose product has no duration is skipped
+     * (null, and logged) and never throws, so one bad product does not stop the other prizes.
      */
     public static function resolveOrNull(object $ware, $rewardDays = null): ?int
     {
@@ -236,10 +232,8 @@ final class PackDuration
     }
 
     /**
-     * A purchase is `qty` units and `qty` units last qty x the product's own duration - on every way the units
-     * arrive. A quantity is a whole number of at least 1;
-     * "2.5", "abc", a list, a boolean, 0 and negatives are not quantities (a fractional one used to be charged by the
-     * fraction and granted by the floor).
+     * `qty` units last qty x the product's own duration. A quantity is a whole number of at least 1; "2.5", "abc", a
+     * list, a boolean, 0 and negatives are refused.
      */
     public static function wholeQuantity($qty): ?int
     {

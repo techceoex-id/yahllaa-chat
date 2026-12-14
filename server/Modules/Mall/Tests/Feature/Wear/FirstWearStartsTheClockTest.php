@@ -19,7 +19,7 @@ use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /**
- * #696 (owner 10-07): the duration of a WORN item (frame, bubble, entrance, mic, wabble ...) starts at its FIRST WEAR, not at the
+ * The duration of a WORN item (frame, bubble, entrance, mic, wabble ...) starts at its FIRST WEAR, not at the
  * purchase / the grant. Every way of getting one writes `days` and leaves `expire` NULL (the unopened state; 0 means PERMANENT in this
  * code base, so it is never written for this); WearService::wear() (firstWearExpire) starts the clock then.
  */
@@ -43,7 +43,8 @@ class FirstWearStartsTheClockTest extends TestCase
 
     private function user(int $coinBalance = 0): User
     {
-        $id = DB::table('users')->insertGetId(['name' => 'FWQA', 'uid' => random_int(10000000, 99999999), 'coin_balance' => $coinBalance, 'created_at' => now(), 'updated_at' => now()]);
+        $id = DB::table('users')->insertGetId(['name' => 'FWQA', 'uid' => random_int(10000000, 99999999), 'created_at' => now(), 'updated_at' => now()]);
+        $this->giveCoins($id, $coinBalance);
 
         return User::findOrFail($id);
     }

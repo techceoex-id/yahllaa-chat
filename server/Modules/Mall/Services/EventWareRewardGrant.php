@@ -12,8 +12,8 @@ use App\Services\Rewards\RewardSpec;
 use App\Services\Rewards\SkipReason;
 
 /**
- * The older RewardGrant port of the 'event_ware' kind (the CP couple prizes ask it until they move to the engine). No logic of its own: every
- * answer is the one of {@see EventWareKind}. It goes when the last asker moves (P3).
+ * The older RewardGrant port of the 'event_ware' kind, for the CP couple prizes. Every answer is the one of {@see
+ * EventWareKind}.
  */
 final class EventWareRewardGrant implements RewardGranter
 {

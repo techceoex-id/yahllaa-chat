@@ -6,9 +6,8 @@ use App\Models\User;
 use App\Support\UserPayload;
 
 /**
- * The look keys of the user answers (me, the user cards V1/V2, the found user, the mini card) and the profile frame / gold-id keys: the base
- * resources used to answer them themselves; each answer asks its screen's extras and the store answers. Same keys, same values; a base
- * without the store has none of them.
+ * The look keys of the user answers (me, the user cards, the found user, the mini card) and the profile frame and
+ * gold-id keys. Each answer asks its screen's extras and the store answers; without the store none of them is there.
  */
 final class UserResourceParts
 {
@@ -24,11 +23,12 @@ final class UserResourceParts
         ]);
         // the shown user: the packs he holds
         UserPayload::extend('show_user', self::OWNER, fn (User $user, $resource): array => ['pack' => UserPayload::value($resource, 'user_packs_list', $user, [])]);
-        // the short user (the card line of a list): what the user wears, as the base resource used to spread it
+        // The short user (the card line of a list): what the user wears.
         UserPayload::extend('short_user', self::OWNER, fn (User $user, $resource): array => UserPayload::value($resource, 'worn_pack', $user, []));
         // the user card V1: what the user wears, the profile frame and the gold-id flag
         UserPayload::extend('user_v1', self::OWNER, fn (User $user, $resource): array => [
             ...UserPayload::value($resource, 'worn_look', $user, []),
+            ...UserPayload::value($resource, 'worn_expire', $user, []),
             'profile_frame' => $user->profile_frame,
             'profile_frame_id' => $user->profile_frame_id ?? '',
             'is_gold_id' => false,

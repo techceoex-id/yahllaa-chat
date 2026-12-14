@@ -9,18 +9,16 @@ use Modules\Mall\Services\Wear\WearService;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The delivery of a purchase to the bag: the pack rows of a purchase, moved here unchanged from the store's MallService (owner decision 2026-10-16: the store
- * sells and hands over, the bag writes). The store charges the payer first (users first, packs second, the order every money transaction
- * takes) and calls deliver() inside the same transaction; a refusal thrown here rolls the coins back with it.
- *
- * What a purchase does to the bag (the rules MallService had, in the same order):
- *  - nothing held: a new pack;
- *  - held and running: its end moves later by the units bought;
- *  - held and unopened: the units are added to its days (its clock still starts at the first use);
- *  - held for good: refused; one that would pass the ceiling: refused;
- *  - held and expired: replaced by a new pack.
- * The decision is read once without a lock, and then verified under the lock inside the transaction: a pack that changed in between
- * (#646) is either the pack of a purchase that committed first (the units are then added to it) or a refusal (PackChangedDuringPurchase).
+ * Delivers a purchase to the bag. The store charges the payer first (users first, packs second) and calls deliver()
+ * inside the same transaction; a refusal thrown here rolls the coins back.
+ * What a purchase does to the bag:
+ * - nothing held: a new pack;
+ * - held and running: its end moves later by the units bought;
+ * - held and unopened: the units are added to its days (its clock still starts at the first use);
+ * - held for good: refused; one that would pass the ceiling: refused;
+ * - held and expired: replaced by a new pack.
+ * The decision is read once without a lock and checked again under the lock: a pack that changed in between gets the
+ * units added to it, or the purchase is refused (PackChangedDuringPurchase).
  */
 final class BagDelivery
 {
@@ -81,15 +79,15 @@ final class BagDelivery
             $this->lockedPack((int) $stale->id, 'expired')->delete();
         }
 
-        // #425: users before packs, the order every other writer of this pair takes - with no pack yet, a gift's receiver row is the lock
-        // two gifts of the same ware to the same receiver take turns on.
+        // Users before packs, the order every writer takes. With no pack yet, the receiver's row is the lock two
+        // gifts of the same ware take turns on.
         if ($senderId !== null && $stale === null) {
             DB::table('users')->where('id', $ownerId)->lockForUpdate()->value('id');
         }
 
         if ($stale === null) {
-            // #646: whether the owner holds this ware is decided HERE, on the committed state, after his row is locked, not on the read made
-            // before this transaction: a LOCKING read, a current read, so it sees what a parallel purchase committed.
+            // Whether the user holds this ware is decided here, after his row is locked, by a locking read, so it
+            // sees what a parallel purchase committed.
             $existing = Pack::query()->where('user_id', $ownerId)->where('target_id', $ware->id)->whereNull('vip_user_id')->lockForUpdate()->first();
             if ($existing !== null) {
                 if ($this->kind($existing) === 'expired') {
@@ -106,7 +104,7 @@ final class BagDelivery
             'type' => $ware->type,
             'get_type' => $ware->get_type,
             'target_id' => $ware->id,
-            // #292: the item count delivered must match what was charged (price x quantity)
+            // The count delivered must match what was charged (price x quantity).
             'num' => $quantity,
             'is_read' => 1,
             'use_num' => WearService::initialUseNum((int) $ware->type, $ware->num),
@@ -138,12 +136,12 @@ final class BagDelivery
             if ((int) $ware->expire === 0) {
                 throw new InvalidDurationException('permanent ware');
             }
-            // #420: a quantity can stretch a running pack into "forever in disguise"
+            // A quantity can stretch a running pack past the ceiling.
             if ((int) $held->expire + ($quantity * (int) $ware->expire * 86400) > \App\Support\DayCount::horizon()) {
                 throw new InvalidDurationException('over the ceiling');
             }
 
-            // #423: from the locked row, and relative: its own end + the units bought
+            // From the locked row, and relative: its own end + the units bought.
             $locked = $this->lockedPack((int) $held->id, 'running');
             $end = (int) $locked->expire + \Modules\Mall\Support\PackDuration::wareDaysFor($ware, $quantity) * 86400;
             if ($end > \App\Support\DayCount::horizon()) {
@@ -162,7 +160,7 @@ final class BagDelivery
         if ((int) $ware->expire === 0) {
             throw new InvalidDurationException('permanent ware');
         }
-        // #423: units x the product's duration
+        // Units x the product's duration.
         if ((int) $held->days + \Modules\Mall\Support\PackDuration::wareDaysFor($ware, $quantity) > \Modules\Mall\Support\PackDuration::purchaseMaxDays()) {
             throw new InvalidDurationException('over the ceiling');
         }
@@ -196,10 +194,8 @@ final class BagDelivery
     }
 
     /**
-     * The pack, read again under lock INSIDE the purchase's transaction (after the payer's users row, which the charge has already taken:
-     * users first, packs second). The decision was made from a read before the lock; two purchases at once both read the same pack and each
-     * wrote ABSOLUTE values built from what it had read, so the second overwrote the first (two payments, one extension). Everything is
-     * computed from this locked row, so each purchase adds to what the other left.
+     * The pack, read again under lock inside the purchase's transaction. Everything is computed from this locked row,
+     * so two purchases at once each add to what the other left.
      *
      * @throws PackChangedDuringPurchaseException when the row is gone or is no longer in the state the decision was made for
      */

@@ -2,7 +2,6 @@
 
 namespace Modules\Mall\Tests\Feature\Regression;
 
-use Modules\Mall\Admin\Actions\DedicateAction;
 use Modules\Mall\Admin\Actions\WareDedicateAction;
 use App\Models\Admin;
 use Modules\Mall\Models\Pack;
@@ -18,16 +17,15 @@ use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
 
 /**
- * The admin tools that give a user an item (WareDedicateAction, DedicateAction) wrote Pack::create themselves: no lock, and
- * a NEW row for an item the user already held (the second press of the button, or a second gift). They go through the
- * one writer now (UserCommon::addWareToUser, #465): a pack the user holds is extended, under lock, and what is the tool's
- * own (who gave it, the types that open at once, the notification) is unchanged.
+ * The admin tools that give a user an item go through the one writer (UserCommon::addWareToUser): a pack the user
+ * holds is extended, under lock, never
+ * doubled by a new row, and what is the tool's own (who gave it, the types that open at once, the notification) is
+ * kept.
  */
 class AdminItemGrantsUseTheSharedGrantTest extends TestCase
 {
     use \Modules\Mall\Tests\Support\RequiresFeatures;
 
-    protected array $needsFeatures = ['Profile'];
 
     use DatabaseTransactions;
     use ProvisionsAdminRbac;
@@ -38,7 +36,7 @@ class AdminItemGrantsUseTheSharedGrantTest extends TestCase
     {
         parent::setUp();
         if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->markTestSkipped('needs the MySQL schema');
+            $this->fail('needs the MySQL schema');
         }
         Queue::fake();
 
@@ -54,7 +52,7 @@ class AdminItemGrantsUseTheSharedGrantTest extends TestCase
 
     private function user(): User
     {
-        $id = DB::table('users')->insertGetId(['name' => 'QAADMUSER', 'uid' => random_int(10000000, 99999999), 'coin_balance' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        $id = DB::table('users')->insertGetId(['name' => 'QAADMUSER', 'uid' => random_int(10000000, 99999999), 'created_at' => now(), 'updated_at' => now()]);
 
         return User::findOrFail($id);
     }
@@ -74,19 +72,16 @@ class AdminItemGrantsUseTheSharedGrantTest extends TestCase
     /** @return array<string, array{0: string}> */
     public static function tools(): array
     {
-        return ['WareDedicateAction' => ['ware'], 'DedicateAction (row action)' => ['row']];
+        return ['WareDedicateAction' => ['ware']];
     }
 
     private function give(string $tool, User $user, Ware $ware, ?int $days)
     {
-        $who = $tool === 'row' ? ['user_id' => $user->id] : ['user_uid' => (string) \App\Support\Identity\UserNumber::of($user)];
-        $input = ['id' => $ware->id] + $who + ($days === null ? [] : ['days' => $days]);
+        $input = ['id' => $ware->id, 'user_uid' => (string) \App\Support\Identity\UserNumber::of($user)] + ($days === null ? [] : ['days' => $days]);
         $request = Request::create('/admin/_handle_action_', 'POST', $input);
         $this->app->instance('request', $request);
 
-        $result = $tool === 'row'
-            ? (new DedicateAction())->handle($ware, $request)
-            : (new WareDedicateAction())->handle($request);
+        $result = (new WareDedicateAction())->handle($request);
 
         return $result->send()->getData(true);
     }
@@ -103,10 +98,12 @@ class AdminItemGrantsUseTheSharedGrantTest extends TestCase
         $pack = $this->packs($user, $ware)->sole();
         $this->assertSame($this->admin->id, (int) $pack->dash_user_id);
         $this->assertSame('wares-dash-dedicate', $pack->receive_type);
-        $this->assertSame(0, (int) DB::table('users')->where('id', $user->id)->value('coin_balance'));
+        if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'coin_balance')) {   // the column is the wallet's: without the wallet there is no balance to take
+            $this->assertSame(0, (int) DB::table('users')->where('id', $user->id)->value('coin_balance'));
+        }
     }
 
-    /** @dataProvider tools */
+    #[\PHPUnit\Framework\Attributes\DataProvider('tools')]
     public function test_a_gift_on_a_running_pack_extends_it(string $tool): void
     {
         $user = $this->user();
@@ -122,7 +119,7 @@ class AdminItemGrantsUseTheSharedGrantTest extends TestCase
         $this->assertSame(2, (int) Pack::find($packId)->num);
     }
 
-    /** @dataProvider tools */
+    #[\PHPUnit\Framework\Attributes\DataProvider('tools')]
     public function test_pressing_dedicate_twice_is_one_pack_with_both_gifts(string $tool): void
     {
         $user = $this->user();
@@ -136,7 +133,7 @@ class AdminItemGrantsUseTheSharedGrantTest extends TestCase
         $this->assertSame(2, (int) $packs->first()->num);
     }
 
-    /** @dataProvider tools */
+    #[\PHPUnit\Framework\Attributes\DataProvider('tools')]
     public function test_a_permanent_pack_is_refused_and_untouched(string $tool): void
     {
         $user = $this->user();
@@ -165,20 +162,7 @@ class AdminItemGrantsUseTheSharedGrantTest extends TestCase
         $this->assertSame(5, (int) $plainPack->days);
     }
 
-    public function test_the_row_tool_still_starts_the_clock_at_once_and_says_so(): void
-    {
-        $user = $this->user();
-        $ware = $this->ware();
-
-        $this->give('row', $user, $ware, 5);
-
-        $pack = $this->packs($user, $ware)->first();
-        $this->assertEqualsWithDelta(time() + 5 * 86400, (int) $pack->expire, 5);
-        $this->assertSame('dash-dedicate', $pack->receive_type);
-        $this->assertSame(5, (int) $pack->days);
-    }
-
-    // ---- the $packAttributes whitelist (Mariam's forged-keys case) and opening an unopened pack on extension
+    // ---- the $packAttributes whitelist and opening an unopened pack on extension
 
     public function test_pack_attributes_outside_the_four_allowed_keys_never_reach_the_row(): void
     {
@@ -203,7 +187,7 @@ class AdminItemGrantsUseTheSharedGrantTest extends TestCase
         $this->assertSame(4, (int) $p->type);
         $this->assertSame(4, (int) $p->get_type);
         $this->assertSame('qa', $p->receive_type);
-        $this->assertSame(1, (int) $p->use_num, 'the forged use_num 9 never lands; 1 is the first wear of the item the grant opens (WearService, #607), as the bag always set it');
+        $this->assertSame(1, (int) $p->use_num, 'the use_num of the attributes never lands; 1 is the first wear of the item the grant opens (WearService), as the bag always set it');
         $this->assertNull($p->deleted_at);
         $this->assertNotSame(987654321, (int) $p->id);
         // the four allowed ones did land
@@ -222,7 +206,7 @@ class AdminItemGrantsUseTheSharedGrantTest extends TestCase
         $this->assertTrue(app(\Modules\Mall\Support\Packs\PackGrant::class)->addWareToUser($user, $ware, 7, null, 'qa', 0, ['expire' => time() + 99999999, 'is_used' => 1, 'using' => 1, 'dash_user_id' => 7]));
 
         $p = Pack::find($packId);
-        $this->assertSame($end + 7 * 86400, (int) $p->expire, 'the forged expire replaced the pack end');
+        $this->assertSame($end + 7 * 86400, (int) $p->expire, 'the pack ends at its old end plus the days given');
         $this->assertSame(0, (int) $p->using);
         $this->assertNull($p->dash_user_id, 'a gift cannot rewrite who gave an existing pack');
     }
@@ -271,7 +255,7 @@ class AdminItemGrantsUseTheSharedGrantTest extends TestCase
         $this->assertSame(0, (int) $p->is_used);
     }
 
-    /** Mariam's case: only "is_used = 1 AND an expire" asks to open; every other shape leaves a held unopened pack unopened. */
+    /** Only "is_used = 1 AND an expire" asks to open; every other shape leaves a held unopened pack unopened. */
     public function test_attributes_that_do_not_ask_to_open_never_touch_a_held_unopened_pack(): void
     {
         $shapes = [
@@ -311,7 +295,7 @@ class AdminItemGrantsUseTheSharedGrantTest extends TestCase
         $this->assertSame(0, (int) $p->is_used);
     }
 
-    /** @dataProvider tools */
+    #[\PHPUnit\Framework\Attributes\DataProvider('tools')]
     public function test_neither_admin_tool_gives_a_kind_the_store_does_not_offer(string $tool): void
     {
         $user = $this->user();
@@ -326,7 +310,7 @@ class AdminItemGrantsUseTheSharedGrantTest extends TestCase
         $this->assertTrue($this->give($tool, $user, $own, 5)['status'] ?? false, 'a kind the store offers is still given');
     }
 
-    /** @dataProvider tools */
+    #[\PHPUnit\Framework\Attributes\DataProvider('tools')]
     public function test_neither_admin_tool_gives_a_prize_only_or_vip_owned_product_stopped_or_not(string $tool): void
     {
         $user = $this->user();

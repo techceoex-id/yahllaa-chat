@@ -9,9 +9,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Redirect;
 
 /**
- * The panel's two pack writes of a user's profile (POST /admin/delete-pack/{id}, POST /admin/pack/free), moved from UserController by U4
- * with their behaviour unchanged: the users screen's own grant ('edit-users') or the platform administrator to take a pack away, the
- * platform administrator alone to add or take days.
+ * The panel's two pack writes of a user's profile (POST /admin/delete-pack/{id}, POST /admin/pack/free): the users
+ * screen's own grant ('edit-users') or the platform administrator to take a pack away, the platform administrator
+ * alone to add or take days.
  */
 class UserPackController extends Controller
 {
@@ -37,7 +37,7 @@ class UserPackController extends Controller
 
     public function free(Request $request)
     {
-        // free pack days are value given away: platform administrators only (owner via Salim, 10-11)
+        // Free pack days are value given away: platform administrators only.
         if (! Admin::user()->can('*')) {
             abort(403);
         }
@@ -51,10 +51,8 @@ class UserPackController extends Controller
 
         $pack = Pack::find($request->id);
 
-        // #420: one rule for every duration edit (\Modules\Mall\Support\PackDuration::adjust) - the
-        // old code could subtract a pack down to expire = 0, which is the
-        // permanent marker, and ignored the raise/lower choice on a pack that
-        // had not started.
+        // One rule for every duration edit (PackDuration::adjust): a pack can never land on expire = 0, the permanent
+        // marker.
         try {
             \Modules\Mall\Support\PackDuration::adjust($pack, (int) $request->days, $request->type == 0);
         } catch (\App\Exceptions\InvalidDurationException $e) {

@@ -11,6 +11,7 @@ final class ShippingAgencyAdminPacksTest extends TestCase
 {
     use DatabaseTransactions;
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:PaymentGateways')]
     public function test_the_store_adds_the_packs_of_the_admins_users_to_the_agency_query(): void
     {
         $with = (function () {
@@ -20,6 +21,7 @@ final class ShippingAgencyAdminPacksTest extends TestCase
         $this->assertContains('admins.user.packs', $with);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:PaymentGateways')]
     public function test_without_the_store_the_query_loads_nothing_of_it(): void
     {
         \App\Support\UserInfoSections::flush();

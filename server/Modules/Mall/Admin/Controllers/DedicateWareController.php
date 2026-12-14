@@ -72,13 +72,6 @@ class DedicateWareController extends MainController
 
         return $content;
     }
-    /**
-     * Show interface.
-     *
-     * @param mixed $id
-     * @param Content $content
-     * @return Content
-     */
     public function show($id, Content $content)
     {
         return parent::show($id, $content
@@ -86,13 +79,6 @@ class DedicateWareController extends MainController
             ->body($this->detail($id)));
     }
 
-    /**
-     * Edit interface.
-     *
-     * @param mixed $id
-     * @param Content $content
-     * @return Content
-     */
     public function edit($id, Content $content)
     {
         return parent::edit($id, $content
@@ -161,7 +147,6 @@ class DedicateWareController extends MainController
             $actions->disableDelete();
             $actions->disableEdit();
             $actions->disableView();
-            // $actions->add(new DedicateAction());
         });
         $grid->disableCreateButton();
         $grid->disableRowSelector();
@@ -207,24 +192,20 @@ class DedicateWareController extends MainController
                 $form->switch('enable', trans('enable'))->states(Common::getSwitchStates());
             }
         }
-        //        $form->number('score', trans('score'));
         $form->number('level', trans('level'));
         $form->text('key', trans('key'));
         $form->image('show_img', trans('img'))->default('1.png')->rules('required');
 
-        //        $form->image('img1', trans('img'));
         $form->file('img2', trans('svg'));
         $form->select('image_type', __('image_type'))->options(\Modules\AnimatedMedia\Support\AnimatedMedia::formOptions(['svga', 'alpha', 'mp4', 'vap', 'image']))->required();
         MediaTypeForm::autoDetect(['img2' => 'image_type']);
         $form->saving(function (Form $form) {
             MediaTypeForm::resolveOnSaving($form, 'img2', 'image_type');
         });
-        //        $form->file('img3', trans('video'));
         $form->color('color', trans('color'));
-        // #420: a product always has a duration (1-255 days); 0 / blank used to mean permanent.
+        // A product always has a duration (1-255 days); 0 or blank would mean permanent.
         $form->duration('expire', trans('expire'));
 
-        //        $form->number('sort', 'sort');
         $form->number('num', __('num'));
 
         return $form;

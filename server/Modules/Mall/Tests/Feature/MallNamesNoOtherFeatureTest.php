@@ -6,9 +6,9 @@ use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 /**
- * The store installs and is removed on its own: no code of it reads a class of the wallet or of the special id feature, and no
- * line of it says "special id". A feature that sells through the store (the special id) hangs its own pieces on the store's places.
- * The migrations are history (they ran on servers before the move) and are not read here.
+ * The store installs and is removed on its own: no code of it reads a class of the wallet or of the special id
+ * feature, and no line of it says "special id". A feature that sells through the store hangs its own pieces on the
+ * store's places. The migrations are history and are not read here.
  */
 class MallNamesNoOtherFeatureTest extends TestCase
 {

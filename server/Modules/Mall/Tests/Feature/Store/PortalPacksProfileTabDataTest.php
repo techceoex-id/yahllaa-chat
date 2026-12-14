@@ -8,7 +8,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Regression\RegressionTestCase;
 
-/** P9: the Packs tab of the country / region / BD portals' profile is the store's own loader ('portal.packs'); its data is what the portal screen computed itself. */
+/**
+ * The Packs tab of the country / region / BD portals' profile is the store's own loader ('portal.packs'); its data is
+ * what the portal screen computes itself.
+ */
 class PortalPacksProfileTabDataTest extends RegressionTestCase
 {
     protected function tearDown(): void
@@ -30,7 +33,7 @@ class PortalPacksProfileTabDataTest extends RegressionTestCase
         ]);
     }
 
-    /** the tab's data exactly as Screens\PortalUsersController computed it before P9 (the body moved out verbatim) */
+    /** the tab's data, computed here the plain way */
     private function legacyPackTab(User $user): array
     {
         $id = $user->id;
@@ -55,7 +58,8 @@ class PortalPacksProfileTabDataTest extends RegressionTestCase
         return ['no type: defaults to 4' => [null], 'type=5' => ['5'], 'a type the user has no pack of' => ['6']];
     }
 
-    /** @dataProvider packTypeQueries */
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
+    #[\PHPUnit\Framework\Attributes\DataProvider('packTypeQueries')]
     public function test_the_store_packs_loader_returns_what_the_portal_screen_computed_itself(?string $queryType): void
     {
         $user = $this->makeUser();
@@ -111,6 +115,7 @@ class PortalPacksProfileTabDataTest extends RegressionTestCase
         ]);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_the_packs_page_is_paged_by_pack_page_ten_at_a_time(): void
     {
         $user = $this->makeUser();

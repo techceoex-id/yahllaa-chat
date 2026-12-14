@@ -15,7 +15,6 @@ use Illuminate\Support\Facades\DB;
 use Modules\Mall\Contracts\WareCatalog;
 use Modules\Mall\Services\WareKind;
 use Modules\Mall\Services\WareRewardGrant;
-use Modules\Mall\Tests\Support\RequiresFeatures;
 use App\Rewards\LegacyKind;
 use App\Rewards\RewardKinds;
 use App\Rewards\Rewards;
@@ -24,7 +23,7 @@ use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
 /**
- * The product as a reward kind of the Rewards feature (owner decision 2026-11-04: a product switched off is still a prize, a deleted one is not).
+ * The product as a reward kind of the Rewards feature (a product switched off is still a prize, a deleted one is not).
  *
  * The store registers the kind from its provider on the base's reward registry (works without the Rewards feature), and a server without the store
  * has no product kind. The older ports keep serving the same product for the askers that have not moved (Levels, DailyPrize, Tasks, CP, the
@@ -33,7 +32,6 @@ use Tests\TestCase;
 class WareKindTest extends TestCase
 {
     use DatabaseTransactions;
-    use RequiresFeatures;
 
     protected function tearDown(): void
     {
@@ -51,7 +49,6 @@ class WareKindTest extends TestCase
 
     private function rewards(): Rewards
     {
-        $this->requireFeatures('Mall');
         $this->store(true);
 
         return app(Rewards::class);
@@ -59,7 +56,7 @@ class WareKindTest extends TestCase
 
     private function user(): int
     {
-        return (int) DB::table('users')->insertGetId(['name' => 'QA-WK', 'uid' => random_int(10000000, 99999999), 'coin_balance' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        return (int) DB::table('users')->insertGetId(['name' => 'QA-WK', 'uid' => random_int(10000000, 99999999), 'created_at' => now(), 'updated_at' => now()]);
     }
 
     private function ware(array $extra = []): int
@@ -252,6 +249,7 @@ class WareKindTest extends TestCase
         $this->assertSame([$a], array_keys($kind->labels([$a . 'e0', '0' . $a, $b . '.5'])), 'the one real number among them');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Events')]
     public function test_a_reward_tile_never_gets_a_clip_as_its_picture(): void
     {
         $this->rewards();

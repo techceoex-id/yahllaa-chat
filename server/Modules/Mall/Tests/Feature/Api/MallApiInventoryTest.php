@@ -45,7 +45,7 @@ class MallApiInventoryTest extends TestCase
     public function test_every_route_of_the_store_answers_a_real_user_without_a_server_error(): void
     {
         $userId = DB::table('users')->insertGetId([
-            'name' => 'inv-user', 'uid' => (string) random_int(10000000, 99999999), 'coin_balance' => 1000,
+            'name' => 'inv-user', 'uid' => (string) random_int(10000000, 99999999),
             'created_at' => now(), 'updated_at' => now(),
         ]);
         $user = User::findOrFail($userId);

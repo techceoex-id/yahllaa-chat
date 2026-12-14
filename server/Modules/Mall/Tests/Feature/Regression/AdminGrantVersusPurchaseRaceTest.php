@@ -8,8 +8,9 @@ use Tests\TestCase;
 
 /**
  * An admin gift and a purchase of the same item by the same user at the same instant (two real PHP processes against
- * committed rows, Modules/Mall/Tests/Support/Scripts/admin_grant_vs_buy_race.php). Each used to read the pack and write absolute numbers
- * built from that read, so the later writer erased the earlier one. Every grant that answered must be in the pack exactly once.
+ * committed rows,
+ * Modules/Mall/Tests/Support/Scripts/admin_grant_vs_buy_race.php). Every grant that answered must be in the pack
+ * exactly once.
  */
 class AdminGrantVersusPurchaseRaceTest extends TestCase
 {
@@ -18,7 +19,7 @@ class AdminGrantVersusPurchaseRaceTest extends TestCase
     private function race(string $scenario, string $tool, int $iterations = 3): array
     {
         if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->markTestSkipped('A real race needs MySQL row locks.');
+            $this->fail('A real race needs MySQL row locks.');
         }
 
         // No transaction here, so the row is committed and the driver process sees it.
@@ -46,10 +47,11 @@ class AdminGrantVersusPurchaseRaceTest extends TestCase
     /** @return array<string, array{0: string}> */
     public static function tools(): array
     {
-        return ['WareDedicateAction' => ['ware'], 'DedicateAction (row action)' => ['row']];
+        return ['WareDedicateAction' => ['ware']];
     }
 
-    /** @dataProvider tools */
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
+    #[\PHPUnit\Framework\Attributes\DataProvider('tools')]
     public function test_a_gift_and_a_purchase_over_an_unstarted_pack_are_both_in_it(string $tool): void
     {
         foreach ($this->race('unstarted', $tool) as $n => $it) {
@@ -63,7 +65,8 @@ class AdminGrantVersusPurchaseRaceTest extends TestCase
         }
     }
 
-    /** @dataProvider tools */
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
+    #[\PHPUnit\Framework\Attributes\DataProvider('tools')]
     public function test_a_gift_and_a_purchase_over_a_running_pack_both_extend_it(string $tool): void
     {
         foreach ($this->race('running', $tool) as $n => $it) {

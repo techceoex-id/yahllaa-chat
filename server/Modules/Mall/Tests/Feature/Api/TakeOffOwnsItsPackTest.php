@@ -9,13 +9,11 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * voice-room/meow-live-backend#608 (IDOR). POST user_info/takeOff (and takeOffV2, since removed) switched a pack off with
- * findOrFail($id) on ANY pack: user A took off user B's frame, bubble or intro by its id. And takeOff accepted slot
- * 28, the profile frame the app's bag tab sends, which has no dress column: there it must switch the pack off and
- * clear nothing. The pack is now looked up with the caller's id (404 when it is not theirs, nothing changed, the
- * caller's own slot untouched), a slot outside 1..4 (and 28 on takeOff) is a 422, and the dress_28 write never
- * happens (an earlier version of this comment called it a SQL error: the real hazard was the missing ownership
- * check, and 422-ing 28 broke the app's profile-frame tab).
+ * POST user_info/takeOff looks the pack up with the caller's id: 404 when it is not theirs, nothing changed, the
+ * caller's own slot untouched.
+ * Slot 28, the profile frame the app's bag tab sends, has no dress column: the pack is switched off and nothing is
+ * cleared. A slot outside 1..4
+ * (and 28) is a 422.
  */
 class TakeOffOwnsItsPackTest extends TestCase
 {
@@ -32,7 +30,7 @@ class TakeOffOwnsItsPackTest extends TestCase
     private function user(array $attrs = []): User
     {
         $id = DB::table('users')->insertGetId($attrs + [
-            'name' => 'i608-u' . ++$this->seq, 'uid' => random_int(10000000, 99999999) . $this->seq, 'coin_balance' => 0,
+            'name' => 'i608-u' . ++$this->seq, 'uid' => random_int(10000000, 99999999) . $this->seq,
             'created_at' => now(), 'updated_at' => now(),
         ]);
 
@@ -76,17 +74,17 @@ class TakeOffOwnsItsPackTest extends TestCase
     /** @dataProvider endpoints */
     public function test_a_user_cannot_take_off_another_users_pack(string $url): void
     {
-        $victim = $this->user();
-        [$packId, $wareId] = $this->wornPack($victim);
-        $victim->forceFill(['dress_2' => $wareId])->save();
-        $attacker = $this->user(['dress_2' => 777]);
+        $owner = $this->user();
+        [$packId, $wareId] = $this->wornPack($owner);
+        $owner->forceFill(['dress_2' => $wareId])->save();
+        $other = $this->user(['dress_2' => 777]);
 
-        $response = $this->callAs($attacker, $url, ['type' => 2, 'item_id' => $packId]);
+        $response = $this->callAs($other, $url, ['type' => 2, 'item_id' => $packId]);
 
         $this->assertSame(404, $response->getStatusCode(), $url);
-        $this->assertSame(1, $this->isUsed($packId), 'the victim\'s pack was switched off');
-        $this->assertSame($wareId, (int) DB::table('users')->where('id', $victim->id)->value('dress_2'));
-        $this->assertSame(777, (int) DB::table('users')->where('id', $attacker->id)->value('dress_2'), 'a refused request still cleared the caller\'s own slot');
+        $this->assertSame(1, $this->isUsed($packId), 'the owner\'s pack was switched off');
+        $this->assertSame($wareId, (int) DB::table('users')->where('id', $owner->id)->value('dress_2'));
+        $this->assertSame(777, (int) DB::table('users')->where('id', $other->id)->value('dress_2'), 'a refused request still cleared the caller\'s own slot');
     }
 
     /** @dataProvider endpoints */
@@ -166,15 +164,15 @@ class TakeOffOwnsItsPackTest extends TestCase
 
     public function test_slot_28_on_another_users_pack_is_a_404_and_changes_nothing(): void
     {
-        $victim = $this->user();
-        [$packId] = $this->wornPack($victim, 28);
-        $attacker = $this->user(['dress_1' => 5]);
+        $owner = $this->user();
+        [$packId] = $this->wornPack($owner, 28);
+        $other = $this->user(['dress_1' => 5]);
 
-        $response = $this->callAs($attacker, '/api/user_info/takeOff', ['type' => 28, 'item_id' => $packId]);
+        $response = $this->callAs($other, '/api/user_info/takeOff', ['type' => 28, 'item_id' => $packId]);
 
         $this->assertSame(404, $response->getStatusCode());
         $this->assertSame(1, $this->isUsed($packId));
-        $this->assertSame(5, (int) DB::table('users')->where('id', $attacker->id)->value('dress_1'));
+        $this->assertSame(5, (int) DB::table('users')->where('id', $other->id)->value('dress_1'));
     }
 
     public function test_slot_28_needs_a_pack_id_and_cannot_switch_off_a_pack_of_another_type(): void

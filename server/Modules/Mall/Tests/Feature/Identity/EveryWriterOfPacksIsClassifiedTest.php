@@ -37,7 +37,6 @@ final class EveryWriterOfPacksIsClassifiedTest extends TestCase
 
     private const NOT_A_FRAME = [
         'Modules/Mall/Listeners/DeleteUserPacks.php' => 'the user is being deleted: nobody is left to show',
-        'Modules/RoomBackgrounds/Services/MoveBackgroundsToTheBag.php' => 'packs of a background (their own type), never a frame',
     ];
 
     private const WRITE = '/(?:->|::)(?:update|delete|create|insert|insertGetId|forceDelete|restore|save|upsert|updateOrCreate|firstOrCreate|increment|decrement)\(/';

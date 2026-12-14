@@ -17,19 +17,17 @@ class ProfileReadsWithoutRoomsTest extends TestCase
 {
     use DatabaseTransactions;
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Profile')]
     public function test_the_profile_read_answers_with_the_store_installed_and_the_rooms_not(): void
     {
         if (! Module::has('Profile') || ! Module::isEnabled('Profile')) {
-            $this->markTestSkipped('Profile is not installed in this tree');
+            $this->fail('Profile is not installed in this tree');
         }
         // an installed feature is CLOSED until the admin opens it: the profile read answers only while its switch is open
         DB::table('app_features')->updateOrInsert(['slug' => 'profile'], ['status' => 1]);
         \App\Support\FeatureSwitch::flush();
         \App\Services\AppFeatureService::forgetStatus('profile');
         $this->assertTrue(Module::isEnabled('Mall'));
-        if (Module::has('VoiceRooms') && Module::isEnabled('VoiceRooms')) {
-            $this->markTestSkipped('the rooms are installed here: this proves the profile read on a server without them');
-        }
 
         // a server without the rooms' files has none of the rooms' null twins either (this tree carries the folder, so take the one the profile screen asked for away)
         $resolvers = new \ReflectionProperty(\Illuminate\Database\Eloquent\Model::class, 'relationResolvers');

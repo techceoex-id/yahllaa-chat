@@ -13,14 +13,14 @@ use Tests\TestCase;
 
 /**
  * GET user_info/my_pack answers the types of the bag (PackService::BAG_TYPES) and refuses every other with a 422. The special ID is not one of them:
- * it lives in its own feature (owner decision 2026-11-03), and the app reads its IDs from there (`my-special-ids`, and the bag's sections). An app
+ * it lives in its own feature, and the app reads its IDs from there (`my-special-ids`, and the bag's sections). An app
  * that still asks my_pack for type 25 (the bag of the older app line did) gets the 422 below; this test is the contract an app is checked against.
  */
 class MyPackTypesTest extends TestCase
 {
     use DatabaseTransactions;
 
-    /** the frame, bubble, entrance, wabble and profile frame: what the bag of the store reads (my_bag_bloc.dart, `hosny-int` and `int/store-app`) */
+    /** the frame, bubble, entrance, wabble and profile frame: what the bag of the store reads (my_bag_bloc.dart) */
     private const ASKED_BY_THE_APP = [4, 5, 6, 12, 28];
 
     /** what the server still answers beyond that: the gemstone (1) and the card scroll (3) of older rows, and the VIP list (22); no app line asks for them today */
@@ -30,7 +30,7 @@ class MyPackTypesTest extends TestCase
     {
         parent::setUp();
         if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->markTestSkipped('needs the MySQL schema');
+            $this->fail('needs the MySQL schema');
         }
         // the route exists while the store's switch is open (a fresh database brings it closed)
         DB::table('app_features')->updateOrInsert(['slug' => 'mall'], ['status' => 1]);
@@ -38,7 +38,7 @@ class MyPackTypesTest extends TestCase
         \App\Services\AppFeatureService::forgetStatus('mall');
 
         $this->withoutMiddleware([CheckLatestToken::class, UpdateLastSeen::class]);
-        $id = DB::table('users')->insertGetId(['name' => 'MPT-user', 'uid' => random_int(10000000, 99999999), 'coin_balance' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        $id = DB::table('users')->insertGetId(['name' => 'MPT-user', 'uid' => random_int(10000000, 99999999), 'created_at' => now(), 'updated_at' => now()]);
         Sanctum::actingAs(User::findOrFail($id));
     }
 

@@ -9,14 +9,14 @@ use Modules\Mall\Models\Pack;
 use Modules\Mall\Services\Packs\PackAccessService;
 
 /**
- * Who wears an item of a type, over the packs table; the store's UserPayload part 'worn_item_flags' answers with it. has() is the question PackAccessService::hasInPack asks and
- * hasMany() the one query ColorNamePacks::prefetch used to run: same predicates (type, is_used when asked, expire 0 or in the future).
+ * Who wears an item of a type, over the packs table; the store's UserPayload part 'worn_item_flags' answers with it.
+ * has() is asked by PackAccessService::hasInPack, hasMany() by ColorNamePacks::prefetch.
  */
 final class EloquentWornItems
 {
     /**
-     * The answer for a list of users. One user asked on its own ($single) is answered the way PackAccessService::hasInPack always answered it, a
-     * page the way the one prefetch query did: the two have never been the same predicate, and the answers must not change.
+     * The answer for a list of users. One user on its own ($single) and a page use different predicates, and the
+     * answers must not change.
      *
      * @param list<int> $ids
      * @return array<int,bool>

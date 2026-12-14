@@ -42,7 +42,7 @@ class WornLookV2ReadsOnlyTheDressedWareTest extends TestCase
 
     private function user(array $dress): int
     {
-        return DB::table('users')->insertGetId(['name' => 'WV2', 'uid' => (string) random_int(10000000, 99999999), 'coin_balance' => 0, 'dress_1' => $dress[0], 'dress_2' => $dress[1], 'dress_3' => $dress[2], 'created_at' => now(), 'updated_at' => now()]);
+        return DB::table('users')->insertGetId(['name' => 'WV2', 'uid' => (string) random_int(10000000, 99999999), 'dress_1' => $dress[0], 'dress_2' => $dress[1], 'dress_3' => $dress[2], 'created_at' => now(), 'updated_at' => now()]);
     }
 
     public function test_the_worn_wares_of_the_three_slots_are_answered(): void

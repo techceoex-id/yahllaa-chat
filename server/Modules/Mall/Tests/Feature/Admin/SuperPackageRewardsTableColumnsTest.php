@@ -20,17 +20,17 @@ class SuperPackageRewardsTableColumnsTest extends TestCase
 {
     use \Modules\Mall\Tests\Support\RequiresFeatures;
 
-    protected array $needsFeatures = ['Profile'];
 
     use ProvisionsAdminRbac, DatabaseTransactions, FillsRows;
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:AdminPositions')]
     public function test_the_quantity_is_under_quantity_and_the_expire_under_expire(): void
     {
         if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->markTestSkipped('The admin screens need the MySQL schema.');
+            $this->fail('The admin screens need the MySQL schema.');
         }
         if (! \Illuminate\Support\Facades\Schema::hasTable('super_package_rewards')) {
-            $this->markTestSkipped('needs the feature that owns the super package installed');
+            $this->fail('needs the feature that owns the super package installed');
         }
 
         \Modules\Mall\Tests\Support\FixturePackageRewardKinds::install(fn ($end) => $this->beforeApplicationDestroyed($end));

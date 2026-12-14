@@ -8,8 +8,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\Regression\RegressionTestCase;
 
 /**
- * The anonymous entry is a VIP privilege the rooms register: a pack of type 17 in the bag no longer makes the me answer say `anonymous`,
- * and the store registers no `bag_anonymous` read.
+ * The anonymous entry is a VIP privilege the rooms register: a pack of type 17 in the bag does not make the me answer
+ * say `anonymous`, and the store
+ * registers no `bag_anonymous` read.
  */
 class TheStoreDoesNotAnswerTheAnonymousFlagTest extends RegressionTestCase
 {
@@ -26,7 +27,8 @@ class TheStoreDoesNotAnswerTheAnonymousFlagTest extends RegressionTestCase
         ]);
         $user = User::find($user->id)->load('packs');
 
-        $this->assertArrayNotHasKey('anonymous', UserPayload::extras(null, 'my_data', $user));
+        // the VIP feature answers one flag per privilege card (with the rooms: `anonymous`, true for a holder of privilege 17): a pack never sets it
+        $this->assertNotTrue(UserPayload::extras(null, 'my_data', $user)['anonymous'] ?? false);
         $this->assertFalse(UserPayload::has('bag_anonymous'));
         $this->assertFalse(method_exists(\Modules\Mall\Support\UserPackHelper::class, 'hasAntBan'));
     }

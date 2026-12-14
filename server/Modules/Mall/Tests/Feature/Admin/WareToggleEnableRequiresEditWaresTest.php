@@ -18,9 +18,6 @@ use Tests\TestCase;
  */
 class WareToggleEnableRequiresEditWaresTest extends TestCase
 {
-    use \Modules\Mall\Tests\Support\RequiresFeatures;
-
-    protected array $needsFeatures = ['Mall'];
 
     use DatabaseTransactions;
     use ProvisionsAdminRbac;

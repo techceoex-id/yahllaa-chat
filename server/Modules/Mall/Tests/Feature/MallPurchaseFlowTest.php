@@ -22,7 +22,6 @@ class MallPurchaseFlowTest extends RegressionTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->openTheWallet();
 
         Queue::fake();
         Http::fake();
@@ -43,8 +42,10 @@ class MallPurchaseFlowTest extends RegressionTestCase
         return (int) DB::table('users')->where('id', $id)->value('coin_balance');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_purchase_charges_the_buyer_once_writes_one_ledger_line_and_fills_his_own_bag(): void
     {
+        $this->openTheWallet();
         $buyer = $this->makeUser(['coin_balance' => 1000]);
         $ware = $this->ware(4, 100);
 
@@ -62,8 +63,10 @@ class MallPurchaseFlowTest extends RegressionTestCase
         $this->assertSame(1, DB::table('user_coin_logs')->where('user_id', $buyer->id)->count());
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_gift_charges_the_sender_and_fills_the_receivers_bag_with_the_sender_named(): void
     {
+        $this->openTheWallet();
         $sender = $this->makeUser(['coin_balance' => 1000]);
         $receiver = $this->makeUser(['coin_balance' => 5]);
         $ware = $this->ware(4, 100);
@@ -80,8 +83,10 @@ class MallPurchaseFlowTest extends RegressionTestCase
         $this->assertNull($pack->expire, 'the clock starts when the receiver first uses it');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_a_second_purchase_adds_to_the_first_instead_of_writing_a_second_pack(): void
     {
+        $this->openTheWallet();
         $buyer = $this->makeUser(['coin_balance' => 1000]);
         $ware = $this->ware(4, 100);
 
@@ -95,8 +100,10 @@ class MallPurchaseFlowTest extends RegressionTestCase
         $this->assertSame(2, DB::table('user_coin_logs')->where('user_id', $buyer->id)->count());
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs:Wallet')]
     public function test_the_buyer_who_cannot_pay_is_refused_with_nothing_written(): void
     {
+        $this->openTheWallet();
         $buyer = $this->makeUser(['coin_balance' => 50]);
         $ware = $this->ware(4, 100);
 
