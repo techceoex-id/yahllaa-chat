@@ -95,4 +95,8 @@ docker exec -w "$D" "$PHPCT" sh -lc 'php artisan route:list 2>/dev/null | grep -
 docker exec -w "$D" "$PHPCT" sh -lc 'for u in /mini-game/bikini/index.html /mini-game/bikini/ /assets/bikini/index.html /api/mini-game/bikini/api/init /api/mini-game/bikini/wave/game/userInfo /api/mini-game/greedy-wallet/api/init; do printf "%-48s" "$u"; curl -s -o /dev/null -w "%{http_code}\n" "http://127.0.0.1:8000$u"; done'
 docker exec -w "$D" "$PHPCT" sh -lc 'grep -n "bikini" routes/minigame_wallet.php | head -20; echo ---; grep -n "bikini\|Bikini" app/Http/Controllers/MiniGameWalletController.php | head -15; echo ---; grep -rn "mini-game/bikini\|assets/bikini" public/mini-game/bikini/index.html public/mini-game/bikini/game.js | head -8'
 echo "DIAG_GAME3_SELESAI"
+docker exec -w "$D" "$PHPCT" sh -lc 'echo "=== minigame_wallet.php ==="; cat routes/minigame_wallet.php | cut -c1-200'
+docker exec -w "$D" "$PHPCT" sh -lc 'echo "=== method wallet ==="; grep -n "function " app/Http/Controllers/MiniGameWalletController.php | cut -c1-160'
+docker exec -w "$D" "$PHPCT" sh -lc 'echo "=== endpoint dipanggil game bikini ==="; grep -o "BIKINI_CONFIG\.api[^;,)]\{0,40\}\|api+[\"\`'"'"'][^\"\`'"'"']\{1,40\}" public/mini-game/bikini/game.js | sort -u | head -20; grep -o "[\"\`'"'"']/\(me\|init\|spin\|bet\|state\|wallet\|settle\)[^\"\`'"'"']\{0,20\}" public/mini-game/bikini/game.js | sort -u | head'
+echo "DIAG_GAME4_SELESAI"
 echo "DIAG_KHASBCK_SELESAI"
