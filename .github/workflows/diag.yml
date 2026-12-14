@@ -15,6 +15,9 @@ jobs:
           UNDUH_KEY: ${{ secrets.UNDUH_KEY }}
           UNDUH_PORT: ${{ secrets.UNDUH_PORT }}
           UNDUH_USER: ${{ secrets.UNDUH_USER }}
+          WA_TOKEN: ${{ secrets.WA_TOKEN }}
+          WA_PHONE_ID: ${{ secrets.WA_PHONE_ID }}
+          WA_VERIFY: ${{ secrets.WA_VERIFY }}
         run: |
           set -e
           if [ -z "$UNDUH_HOST" ] || [ -z "$UNDUH_KEY" ]; then echo "Secret UNDUH_* belum diisi"; exit 1; fi
@@ -24,4 +27,6 @@ jobs:
           chmod 600 ~/.ssh/unduh
           ssh-keyscan -p "$port" -H "$UNDUH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
           scp -q -i ~/.ssh/unduh -P "$port" scripts/diag.sh "$user@$UNDUH_HOST:/tmp/diag.sh"
-          ssh -i ~/.ssh/unduh -p "$port" "$user@$UNDUH_HOST" "bash /tmp/diag.sh"
+          printf 'WA_TOKEN=%s\nWA_PHONE_ID=%s\nWA_VERIFY=%s\n' "$WA_TOKEN" "$WA_PHONE_ID" "$WA_VERIFY" > /tmp/wa.env
+          scp -q -i ~/.ssh/unduh -P "$port" /tmp/wa.env "$user@$UNDUH_HOST:/tmp/wa.env"
+          ssh -i ~/.ssh/unduh -p "$port" "$user@$UNDUH_HOST" "set -a; . /tmp/wa.env; set +a; bash /tmp/diag.sh; rm -f /tmp/wa.env"
