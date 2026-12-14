@@ -134,4 +134,10 @@ $rows = \DB::table("f_lucky_cashback__rounds")->orderByDesc("id")->limit(8)->get
 foreach ($rows as $r) { echo json_encode($r, JSON_UNESCAPED_SLASHES) . "\n"; }
 ' 2>&1 | tail -12
 echo "DIAG_LC3_SELESAI"
+docker exec -w "$D" "$PHPCT" sh -lc 'grep -rln "Store Types\|store_types\|StoreTypes" app Modules routes config 2>/dev/null | head -12'
+docker exec -w "$D" "$PHPCT" php artisan tinker --execute='
+$t = collect(\DB::select("SHOW TABLES"))->map(fn($r) => array_values((array) $r)[0])->filter(fn($n) => preg_match("/store_type|mall_type|ware_type|product_type/", $n));
+foreach ($t as $n) { echo "TABEL " . $n . " baris=" . \DB::table($n)->count() . " kolom=" . implode(",", \Schema::getColumnListing($n)) . "\n"; foreach (\DB::table($n)->limit(30)->get() as $r) echo "  " . json_encode($r, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES) . "\n"; }
+' 2>&1 | tail -45 | cut -c1-260
+echo "DIAG_STORETYPE_SELESAI"
 echo "DIAG_KHASBCK_SELESAI"
