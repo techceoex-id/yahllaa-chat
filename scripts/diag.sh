@@ -120,4 +120,10 @@ $t = $u->createToken("diag")->plainTextToken;
 echo "TOKEN=" . $t . "\n";
 ' 2>&1 | tail -3 | tee /tmp/tok.txt
 echo "DIAG_SPECIALID3_SELESAI"
+docker exec -w "$D" "$PHPCT" sh -lc 'grep -rn "base_win\|banner" Modules/LuckyCashback --include=*.php | grep -v Migration | head -25 | cut -c1-180'
+docker exec -w "$D" "$PHPCT" php artisan tinker --execute='
+$t = collect(\DB::select("SHOW TABLES"))->map(fn($r) => array_values((array) $r)[0])->filter(fn($n) => str_contains($n, "lucky"));
+foreach ($t as $n) { echo "TABEL " . $n . " kolom=" . implode(",", \Schema::getColumnListing($n)) . "\n"; }
+' 2>&1 | tail -6
+echo "DIAG_LC2_SELESAI"
 echo "DIAG_KHASBCK_SELESAI"
