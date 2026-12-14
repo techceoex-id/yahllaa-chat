@@ -1,0 +1,28 @@
+name: WA Code
+on:
+  workflow_dispatch:
+    inputs:
+      wa_code_url:
+        description: "URL sementara berkas routes/whatsapp.php"
+        required: true
+jobs:
+  code:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pasang kode webhook AI
+        env:
+          UNDUH_HOST: ${{ secrets.UNDUH_HOST }}
+          UNDUH_KEY: ${{ secrets.UNDUH_KEY }}
+          UNDUH_PORT: ${{ secrets.UNDUH_PORT }}
+          UNDUH_USER: ${{ secrets.UNDUH_USER }}
+          WA_CODE_URL: ${{ inputs.wa_code_url }}
+        run: |
+          set -e
+          port="${UNDUH_PORT:-22}"; user="${UNDUH_USER:-root}"
+          mkdir -p ~/.ssh
+          printf '%s\n' "$UNDUH_KEY" > ~/.ssh/unduh
+          chmod 600 ~/.ssh/unduh
+          ssh-keyscan -p "$port" -H "$UNDUH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          scp -q -i ~/.ssh/unduh -P "$port" scripts/wa-code.sh "$user@$UNDUH_HOST:/tmp/wa-code.sh"
+          ssh -i ~/.ssh/unduh -p "$port" "$user@$UNDUH_HOST" "WA_CODE_URL='$WA_CODE_URL' bash /tmp/wa-code.sh; rm -f /tmp/wa-code.sh"
