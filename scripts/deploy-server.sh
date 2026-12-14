@@ -73,7 +73,11 @@ if [ -f /tmp/MicService.php ]; then
 fi
 
 # VoiceRooms: setelah file modul diedit, tanda tangannya harus diperbarui, kalau tidak modul ditolak dan tab Party kosong.
-docker exec "$C" php artisan feature:catalogue voice_rooms --sign 2>&1 | tail -5 || echo "PERINGATAN: sign voice_rooms gagal"
+# Modul katalog harus ditandatangani dengan kunci lokal VPS; tanpa itu isinya dianggap berubah dan modul ditolak.
+docker exec -e FEATURE_LOCAL_SIGNING_KEY=/var/local/keys/local-signing.key "$C" php artisan feature:catalogue voice_rooms --sign-local 2>&1 | tail -6 || echo "PERINGATAN: sign-local voice_rooms gagal"
+docker exec "$C" php artisan feature:clear >/dev/null 2>&1 || true
+docker exec "$C" php artisan feature:cache 2>&1 | tail -3 || true
+docker exec "$C" php artisan cache:clear >/dev/null 2>&1 || true
 docker exec "$C" php artisan appgo:sync 2>&1 | tail -4 || echo "PERINGATAN: appgo:sync gagal"
 docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
 docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
