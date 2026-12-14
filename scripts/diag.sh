@@ -63,4 +63,8 @@ try { $r = \DB::table("app_features")->pluck("status","slug")->all(); echo "app_
 ' 2>&1 | tail -10
 docker exec -w "$D" "$PHPCT" sh -lc 'grep -rn "banner\|shows_banner" Modules/LuckyCashback --include=*.php | grep -v Settings | head -10' 2>&1
 docker exec -w "$D" "$PHPCT" sh -lc 'f=$(grep -rl "function payload" Modules/LuckyCashback/Services Modules/LuckyCashback/Support 2>/dev/null | grep -v Settings | head -1); echo "FILE=$f"; sed -n "/function payload/,/^    }/p" "$f" | head -70' 2>&1
+docker exec "$PHPCT" php artisan module:list 2>/dev/null | grep -iE "lucky|voicerooms|emoji|music" | head -6
+docker exec -w "$D" "$PHPCT" php artisan tinker --execute='
+foreach (\DB::table("f_lucky_cashback__rounds")->orderByDesc("id")->limit(4)->get() as $r) { echo "round " . $r->id . " " . $r->created_at . " win=" . $r->win . " mult=" . ($r->multiplier ?? "-") . "\n"; }
+' 2>&1 | tail -5
 echo "DIAG_KHASBCK_SELESAI"
