@@ -166,4 +166,6 @@ docker exec -w "$D" "$PHPCT" sh -lc 'php artisan list 2>/dev/null | grep -E "^  
 echo "DIAG_CMD_SELESAI"
 docker exec -w "$D" "$PHPCT" sh -lc 'php artisan feature:catalogue vipcenter 2>&1 | tail -8; echo "--- status file ---"; grep -o "\"VipCenter\": *[a-z]*" storage/app/modules_statuses.json 2>/dev/null | head -2; echo "--- rute game ---"; php artisan route:list 2>/dev/null | grep -icE "games|game"'
 echo "DIAG_VIPC_SELESAI"
+docker exec -w "$D" "$PHPCT" sh -lc 'echo "mall: $(grep -o "\"version\": *\"[^\"]*\"" /app/Modules/Mall/feature.json | head -1)"; php artisan module:list 2>/dev/null | grep -cE "\[Enabled\]"; php artisan module:list 2>/dev/null | grep -E "\[Disabled\]" | head -5; echo "--- appgo:sync ---"; php artisan appgo:sync 2>&1 | tail -6'
+echo "DIAG_CEK_SELESAI"
 echo "DIAG_KHASBCK_SELESAI"
