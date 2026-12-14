@@ -21,9 +21,9 @@ if [ -f /tmp/mall.tgz ]; then
   docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
   docker exec "$C" php artisan migrate --force 2>&1 | tail -8 || echo "PERINGATAN: migrate Mall gagal"
   docker exec "$C" php artisan feature:upgrade mall 2>&1 | tail -8 || echo "PERINGATAN: feature:upgrade mall gagal"
-  docker exec "$C" php artisan feature:cache >/dev/null 2>&1 || true
+  timeout 120 docker exec "$C" php artisan feature:cache --no-interaction < /dev/null >/dev/null 2>&1 || true
   docker exec "$C" php artisan module:list 2>/dev/null | grep -iE "Mall" | head -2
-  docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
+  timeout 90 docker exec "$C" php artisan octane:reload < /dev/null >/dev/null 2>&1 || true
   docker exec "$C" sh -c 'curl -s -o /dev/null -w "mall-api %{http_code}\n" http://127.0.0.1:8000/api/mall/types' || true
 fi
 
@@ -35,18 +35,18 @@ if [ -f /tmp/gamesutd.tgz ]; then
   docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
   docker exec "$C" php artisan migrate --force 2>&1 | tail -8 || echo "PERINGATAN: migrate GamesUtd gagal"
   docker exec "$C" php artisan feature:upgrade games_utd 2>&1 | tail -8 || echo "PERINGATAN: feature:upgrade games_utd gagal"
-  docker exec "$C" php artisan feature:cache >/dev/null 2>&1 || true
+  timeout 120 docker exec "$C" php artisan feature:cache --no-interaction < /dev/null >/dev/null 2>&1 || true
   docker exec "$C" php artisan module:list 2>/dev/null | grep -iE "games" | head -3
-  docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
+  timeout 90 docker exec "$C" php artisan octane:reload < /dev/null >/dev/null 2>&1 || true
   docker exec "$C" sh -c 'curl -s -o /dev/null -w "games-catalogue %{http_code}\n" http://127.0.0.1:8000/api/v2/catalogue' || true
   docker exec "$C" php artisan tinker --execute="echo \"games_utd=\".json_encode(\\App\\Services\\AppFeatureService::isEnable(\"games_utd\"));" 2>&1 | tail -2 || true
 fi
 
 
 # VipCenter sempat tertinggal mati di storage/app/modules_statuses.json (modul sendiri, bukan nama katalog). Dinyalakan lagi.
-docker exec "$C" php artisan module:enable VipCenter >/dev/null 2>&1 || true
-docker exec "$C" php artisan feature:cache >/dev/null 2>&1 || true
-docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
+timeout 60 docker exec "$C" php artisan module:enable VipCenter --no-interaction < /dev/null >/dev/null 2>&1 || true
+timeout 120 docker exec "$C" php artisan feature:cache --no-interaction < /dev/null >/dev/null 2>&1 || true
+timeout 90 docker exec "$C" php artisan octane:reload < /dev/null >/dev/null 2>&1 || true
 docker exec "$C" php artisan module:list 2>/dev/null | grep -iE "VipCenter" | head -2
 
 # Modul Games lama dimatikan sekali: GamesUtd 2.3.x sudah memuat katalog games, jadi layar panelnya dobel dan
@@ -55,9 +55,9 @@ docker exec "$C" php artisan module:disable Games >/dev/null 2>&1 || true
 docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
 docker exec "$C" php artisan feature:cache 2>&1 | tail -4 || true
 docker exec "$C" php artisan appgo:sync 2>&1 | tail -6 || true
-docker exec "$C" php artisan module:enable VipCenter >/dev/null 2>&1 || true
-docker exec "$C" php artisan feature:cache >/dev/null 2>&1 || true
-docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
+timeout 60 docker exec "$C" php artisan module:enable VipCenter --no-interaction < /dev/null >/dev/null 2>&1 || true
+timeout 120 docker exec "$C" php artisan feature:cache --no-interaction < /dev/null >/dev/null 2>&1 || true
+timeout 90 docker exec "$C" php artisan octane:reload < /dev/null >/dev/null 2>&1 || true
 docker exec "$C" php artisan module:list 2>/dev/null | grep -E "\[Disabled\]" | head -5
 docker exec "$C" php artisan module:list 2>/dev/null | grep -iE "games|vipcenter" | head -4
 
@@ -71,7 +71,7 @@ if [ -f /tmp/specialid.tgz ]; then
   docker exec "$C" php artisan db:table special_id_wares >/dev/null 2>&1 && echo "tabel-special-id-ada" || echo "tabel-special-id-TIDAK-ada"
   docker exec "$C" php artisan tinker --execute="echo \"plates=\".\DB::table(\"special_id_plates\")->count().\" menu=\".\DB::table(\"admin_menu\")->where(\"uri\",\"like\",\"special-id%\")->count().\" perm=\".\DB::table(\"admin_permissions\")->where(\"slug\",\"like\",\"%special-id%\")->count();" 2>&1 | tail -2 || echo "tinker gagal"
   docker exec "$C" php artisan module:list 2>/dev/null | grep -i "SpecialId" | head -2
-  docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
+  timeout 90 docker exec "$C" php artisan octane:reload < /dev/null >/dev/null 2>&1 || true
   docker exec "$C" sh -c 'curl -s -o /dev/null -w "special-ids-api %{http_code}\n" http://127.0.0.1:8000/api/v2/special-ids' || true
   docker exec "$C" sh -c 'curl -s -o /dev/null -w "special-ids-panel %{http_code}\n" http://127.0.0.1:8000/admin/special-ids' || true
 fi
@@ -82,7 +82,7 @@ if [ -f /tmp/voicerooms.tgz ]; then
   docker cp /tmp/voicerooms.tgz "$C:/tmp/voicerooms.tgz" || echo "PERINGATAN: arsip VoiceRooms tidak tersalin"
   docker exec "$C" sh -c 'rm -rf /tmp/voicerooms-new && mkdir -p /tmp/voicerooms-new && tar xzf /tmp/voicerooms.tgz -C /tmp/voicerooms-new && rm -rf /app/Modules/VoiceRooms.old && mv /app/Modules/VoiceRooms /app/Modules/VoiceRooms.old && mv /tmp/voicerooms-new/VoiceRooms /app/Modules/VoiceRooms && echo modul-voicerooms-diganti' || echo "PERINGATAN: ganti VoiceRooms gagal"
   docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
-  docker exec "$C" php artisan migrate --force 2>&1 | tail -6 || echo "PERINGATAN: migrate VoiceRooms gagal"
+  timeout 180 docker exec "$C" php artisan migrate --force --no-interaction < /dev/null 2>&1 | tail -6 || echo "PERINGATAN: migrate VoiceRooms gagal"
   docker exec "$C" php artisan module:list 2>/dev/null | grep -iE "VoiceRooms" | head -2
 fi
 
@@ -117,7 +117,7 @@ if [ -f /tmp/MicServiceOriginal.php ]; then
 fi
 docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
 docker exec "$C" php artisan module:list 2>/dev/null | grep -iE "VoiceRooms" | head -2
-docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
+timeout 90 docker exec "$C" php artisan octane:reload < /dev/null >/dev/null 2>&1 || true
 
 # Diagnostik gateway pembayaran (read-only)
 if [ -f /tmp/GatewayDiag.php ]; then
@@ -130,7 +130,7 @@ if [ -f /tmp/MicService.php ]; then
   docker cp /tmp/MicService.php "$C:/tmp/MicService.php" || echo "PERINGATAN: MicService tidak tersalin"
   if docker exec "$C" php -l /tmp/MicService.php >/dev/null 2>&1; then
     docker exec "$C" cp /tmp/MicService.php /app/Modules/VoiceRooms/Domain/Services/MicService.php
-    docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
+    timeout 90 docker exec "$C" php artisan octane:reload < /dev/null >/dev/null 2>&1 || true
     echo "kick protection mic terpasang"
   else
     docker exec "$C" php -l /tmp/MicService.php 2>&1 | tail -3
@@ -143,17 +143,17 @@ fi
 docker exec -e FEATURE_LOCAL_SIGNING_KEY=/var/local/keys/local-signing.key "$C" php artisan feature:catalogue voice_rooms --sign-local 2>&1 | tail -6 || echo "PERINGATAN: sign-local voice_rooms gagal"
 # Modul yang berubah hari ini ikut ditandatangani ulang dengan kunci lokal VPS, supaya loader tidak mematikannya.
 for f in id_khusus mall games_utd; do
-  docker exec -e FEATURE_LOCAL_SIGNING_KEY=/var/local/keys/local-signing.key "$C" php artisan feature:catalogue "$f" --sign-local 2>&1 | tail -3 || echo "PERINGATAN: sign-local $f gagal"
+  timeout 180 docker exec -e FEATURE_LOCAL_SIGNING_KEY=/var/local/keys/local-signing.key "$C" php artisan feature:catalogue "$f" --sign-local --no-interaction < /dev/null 2>&1 | tail -3 || echo "PERINGATAN: sign-local $f gagal"
 done
-docker exec "$C" php artisan feature:cache >/dev/null 2>&1 || true
-docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
+timeout 120 docker exec "$C" php artisan feature:cache --no-interaction < /dev/null >/dev/null 2>&1 || true
+timeout 90 docker exec "$C" php artisan octane:reload < /dev/null >/dev/null 2>&1 || true
 docker exec "$C" php artisan module:list 2>/dev/null | grep -E "\[Disabled\]" | head -5 || true
 docker exec "$C" php artisan feature:clear >/dev/null 2>&1 || true
 docker exec "$C" php artisan feature:cache 2>&1 | tail -3 || true
 docker exec "$C" php artisan cache:clear >/dev/null 2>&1 || true
 docker exec "$C" php artisan appgo:sync 2>&1 | tail -4 || echo "PERINGATAN: appgo:sync gagal"
 docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
-docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
+timeout 90 docker exec "$C" php artisan octane:reload < /dev/null >/dev/null 2>&1 || true
 docker exec "$C" sh -c 'curl -s -o /dev/null -w "rooms-internal %{http_code}\n" http://127.0.0.1:8000/api/rooms' || true
 
 # Diagnostik kick protection (read-only)
@@ -173,7 +173,7 @@ if [ -f /tmp/set_level_one.php ]; then
     docker exec "$C" php artisan migrate --force 2>&1 | tail -8 || echo "PERINGATAN: migrate level 1 gagal"
   fi
   docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
-  docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
+  timeout 90 docker exec "$C" php artisan octane:reload < /dev/null >/dev/null 2>&1 || true
 fi
 
 docker cp /tmp/LuckyGift.php "$C:/app/app/Lucky/LuckyGift.php" || fail "salin LuckyGift.php" 11
@@ -348,7 +348,7 @@ fi
 # VoiceRooms membawa model lokal dengan tabel yang sama, supaya halaman dan potong gaji room tidak 500.
 # Gaji room: model RoomTargetEarning sudah ikut di dalam modul 1.5.245 yang disalin utuh, jadi tidak ada lagi
 # penyalinan satu berkas dari /tmp (dulu gagal karena folder itu sudah tidak dikirim). Cukup segarkan autoload.
-docker exec "$C" sh -c 'cd /app && composer dump-autoload -o --no-scripts' >/dev/null 2>&1 || true
+timeout 240 docker exec "$C" sh -c 'cd /app && composer dump-autoload -o --no-scripts' < /dev/null >/dev/null 2>&1 || true
 docker exec "$C" php -r 'require "/app/vendor/autoload.php"; echo class_exists("Modules\\VoiceRooms\\Entities\\RoomTargetEarning") ? "gaji room: kelas terbaca" : "gaji room: kelas TIDAK terbaca"; echo PHP_EOL;'
 docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
 
@@ -459,7 +459,7 @@ if [ -d /tmp/vipmod/Vip ]; then
   docker exec "$C" php -r '$f=$argv[1]; $m=is_file($f)?json_decode((string) file_get_contents($f), true):array(); if(!is_array($m)){$m=array();} $m["Vip"]=true; $m["VipCenter"]=false; ksort($m); file_put_contents($f, json_encode($m, JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES)); echo "Vip: nyala, VipCenter: mati (".count($m)." modul)".PHP_EOL;' "$SF" || fail "tulis saklar Vip" 62
 
   docker exec "$C" php artisan cache:clear >/dev/null 2>&1 || true
-  docker exec "$C" php artisan migrate --force 2>&1 | tail -6 || echo "PERINGATAN: migrate module Vip gagal"
+  timeout 180 docker exec "$C" php artisan migrate --force --no-interaction < /dev/null 2>&1 | tail -6 || echo "PERINGATAN: migrate module Vip gagal"
 
   # slug vip adalah nama katalog resmi: tanpa tanda tangan pemilik, loader menolaknya.
   # slug "vip" milik katalog resmi, jadi modul ini memakai nama fitur sendiri: vipcenter (tanpa tanda tangan).
@@ -512,30 +512,30 @@ if [ -f /tmp/ImportLevelImages.php ]; then
     docker exec "$C" php artisan levels:import-images --type=2 --from=1 --to=200 2>&1 | tail -8 || echo "PERINGATAN: import wealth gagal"
     docker exec "$C" php artisan levels:import-images --type=1 --from=1 --to=200 --skip-existing --exp-from=2 2>&1 | tail -8 || echo "PERINGATAN: import charm gagal"
     docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
-    docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
+    timeout 90 docker exec "$C" php artisan octane:reload < /dev/null >/dev/null 2>&1 || true
   fi
 fi
 
 # PENANDATANGANAN AKHIR: semua berkas modul sudah ditulis di atas, jadi tanda tangan dibuat paling akhir supaya
 # loader tidak mematikan modul yang isinya berubah setelah ditandatangani.
 for f in voice_rooms mall games_utd; do
-  docker exec -e FEATURE_LOCAL_SIGNING_KEY=/var/local/keys/local-signing.key "$C" php artisan feature:catalogue "$f" --sign-local 2>&1 | tail -2 || echo "PERINGATAN: sign-local $f gagal"
+  timeout 180 docker exec -e FEATURE_LOCAL_SIGNING_KEY=/var/local/keys/local-signing.key "$C" php artisan feature:catalogue "$f" --sign-local --no-interaction < /dev/null 2>&1 | tail -2 || echo "PERINGATAN: sign-local $f gagal"
 done
-docker exec "$C" php artisan feature:cache >/dev/null 2>&1 || true
-docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
+timeout 120 docker exec "$C" php artisan feature:cache --no-interaction < /dev/null >/dev/null 2>&1 || true
+timeout 90 docker exec "$C" php artisan octane:reload < /dev/null >/dev/null 2>&1 || true
 echo "=== modul mati (harus kosong) ==="
 docker exec "$C" php artisan module:list 2>/dev/null | grep -E "\[Disabled\]" | head -6 || true
 docker exec "$C" sh -c 'curl -s -o /dev/null -w "rooms-api %{http_code}\n" http://127.0.0.1:8000/api/rooms'
 
 # Modul Vip dari zip user mendaftarkan slug vipcenter yang sama dengan VipCenter, jadi registri fitur menolak
 # keduanya dan VIP mati. Vip dimatikan, VipCenter yang dipakai.
-docker exec "$C" php artisan module:disable Vip >/dev/null 2>&1 || true
-docker exec "$C" php artisan module:enable VipCenter >/dev/null 2>&1 || true
+timeout 60 docker exec "$C" php artisan module:disable Vip --no-interaction < /dev/null >/dev/null 2>&1 || true
+timeout 60 docker exec "$C" php artisan module:enable VipCenter --no-interaction < /dev/null >/dev/null 2>&1 || true
 # NYALAKAN ULANG SAKLAR: sync dan pemeriksaan tanda tangan sempat mematikan VipCenter. Dinyalakan paling akhir
 # supaya status yang tersimpan adalah status final.
-docker exec "$C" php artisan module:enable VipCenter >/dev/null 2>&1 || true
-docker exec "$C" php artisan feature:cache >/dev/null 2>&1 || true
-docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
+timeout 60 docker exec "$C" php artisan module:enable VipCenter --no-interaction < /dev/null >/dev/null 2>&1 || true
+timeout 120 docker exec "$C" php artisan feature:cache --no-interaction < /dev/null >/dev/null 2>&1 || true
+timeout 90 docker exec "$C" php artisan octane:reload < /dev/null >/dev/null 2>&1 || true
 echo "=== saklar akhir ==="
 docker exec "$C" php artisan module:list 2>/dev/null | grep -E "\[Disabled\]" | head -6 || true
 docker exec "$C" php artisan module:list 2>/dev/null | grep -cE "\[Enabled\]"
