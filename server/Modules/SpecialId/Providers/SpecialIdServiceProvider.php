@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\SpecialId\Providers;
+
+use Illuminate\Support\ServiceProvider;
+use Modules\SpecialId\Services\SpecialIds;
+
+class SpecialIdServiceProvider extends ServiceProvider
+{
+    public function boot(): void
+    {
+        $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
+
+        // Fitur lain (VIP, hadiah, event) bisa memberi ID khusus lewat panggilan ini.
+        \App\Support\FeatureCalls::register(
+            'specialid.give',
+            'specialid',
+            fn (int $userId, int $wareId, ?int $days = null, string $source = 'feature'): bool => SpecialIds::give($userId, $wareId, $days, $source)
+        );
+        \App\Support\FeatureCalls::register(
+            'specialid.held',
+            'specialid',
+            fn (array $userIds): array => SpecialIds::held($userIds)
+        );
+
+        // Kartu user membawa ID khusus yang sedang dipakai (kalau ada), supaya app bisa menggambar piringannya.
+        \App\Support\UserPayload::extend('user_v1', 'specialid', fn (\App\Models\User $user): array => [
+            'special_id' => SpecialIds::wornFor((int) $user->id),
+        ]);
+    }
+
+    public function register(): void
+    {
+        $this->app->singleton(SpecialIds::class);
+    }
+}

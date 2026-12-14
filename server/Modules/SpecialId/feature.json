@@ -1,0 +1,28 @@
+{
+    "contract": "2.1",
+    "slug": "id_khusus",
+    "kind": "feature",
+    "version": "1.0.0",
+    "name": {
+        "key": "id_khusus.name"
+    },
+    "description": {
+        "key": "id_khusus.description"
+    },
+    "app_switch": "id_khusus",
+    "requires": [
+        "base:users@1"
+    ],
+    "namespace": "Modules\\SpecialId",
+    "slots": {
+        "data": {
+            "tables": [
+                "special_id_categories",
+                "special_id_wares",
+                "special_id_plates",
+                "special_id_owners",
+                "special_id_logs"
+            ]
+        }
+    }
+}

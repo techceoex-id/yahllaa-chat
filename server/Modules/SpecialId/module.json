@@ -1,0 +1,14 @@
+{
+    "name": "SpecialId",
+    "alias": "specialid",
+    "description": "ID khusus: ID pendek (2-10 huruf/angka) dengan piringan animasi per level, dipakai menggantikan nomor user.",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\SpecialId\\Providers\\SpecialIdServiceProvider",
+        "Modules\\SpecialId\\Providers\\RouteServiceProvider"
+    ],
+    "aliases": {},
+    "files": [],
+    "requires": []
+}

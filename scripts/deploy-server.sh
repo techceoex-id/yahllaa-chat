@@ -9,6 +9,19 @@ fail() { echo "GAGAL: $1"; exit "$2"; }
 
 docker inspect "$C" >/dev/null 2>&1 || fail "container $C tidak ada" 10
 
+# Modul ID Khusus (modul sendiri, tanpa tanda tangan katalog): dipasang utuh dari repo lalu diaktifkan.
+if [ -f /tmp/specialid.tgz ]; then
+  docker cp /tmp/specialid.tgz "$C:/tmp/specialid.tgz" || echo "PERINGATAN: arsip SpecialId tidak tersalin"
+  docker exec "$C" sh -c 'mkdir -p /tmp/specialid-x && tar xzf /tmp/specialid.tgz -C /tmp/specialid-x && mkdir -p /app/Modules/SpecialId && cp -a /tmp/specialid-x/SpecialId/. /app/Modules/SpecialId/ && echo modul-specialid-disalin' || echo "PERINGATAN: salin SpecialId gagal"
+  docker exec "$C" php artisan module:enable SpecialId 2>&1 | tail -2 || echo "PERINGATAN: module:enable SpecialId gagal"
+  docker exec "$C" php artisan migrate --force 2>&1 | tail -6 || echo "PERINGATAN: migrate SpecialId gagal"
+  docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
+  docker exec "$C" php artisan module:list 2>/dev/null | grep -i "SpecialId" | head -2
+  docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
+  docker exec "$C" sh -c 'curl -s -o /dev/null -w "special-ids-api %{http_code}\n" http://127.0.0.1:8000/api/v2/special-ids' || true
+  docker exec "$C" sh -c 'curl -s -o /dev/null -w "special-ids-panel %{http_code}\n" http://127.0.0.1:8000/admin/special-ids' || true
+fi
+
 # VoiceRooms ditolak karena isi modul tidak cocok dengan tanda tangannya. Isi modul dikembalikan utuh dari repo
 # (yang bertanda tangan), lalu registri fitur dibangun ulang.
 if [ -f /tmp/voicerooms.tgz ]; then
