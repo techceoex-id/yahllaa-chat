@@ -12,7 +12,7 @@ use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /**
- * #1009: rooms/{owner}/edit validated `room_class` against the enabled
+ * rooms/{owner}/edit validated `room_class` against the enabled
  * categories and then wrote `room_type = $request->room_type` (a copy-paste of
  * the block above it), so the main category a user picked never reached the
  * row - 74 edit requests across the five clients in the last 30 days.
@@ -27,11 +27,11 @@ class RoomEditSavesRoomClassTest extends TestCase
         parent::setUp();
 
         if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->markTestSkipped('requires the MySQL test database');
+            $this->fail('requires the MySQL test database');
         }
         foreach (['users', 'rooms', 'room_categories'] as $t) {
             if (!Schema::hasTable($t)) {
-                $this->markTestSkipped("required table `{$t}` missing");
+                $this->fail("required table `{$t}` missing");
             }
         }
 

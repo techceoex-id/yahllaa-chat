@@ -8,9 +8,10 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Modules\Wallet\Enum\UserCoinLogType;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
- * #638 phase 1d, the credit sites that live in the rooms features: the room boom coins and the room target reward are credited through
+ * The credit sites that live in the rooms features: the room boom coins and the room target reward are credited through
  * CoinCredit on the live balance. They left the wallet's credit-site test when the lucky box stopped naming rooms; the rooms keep them.
  */
 class RoomCreditSitesTest extends TestCase
@@ -78,6 +79,7 @@ class RoomCreditSitesTest extends TestCase
         return $u;
     }
 
+    #[Group('needs:RoomBoom')]
     public function test_room_boom_coins_reach_a_null_balance_and_land_on_the_live_one(): void
     {
         $stale = $this->staleUser();
@@ -95,6 +97,7 @@ class RoomCreditSitesTest extends TestCase
         $this->assertCredited($null, 'room_boom', 0, 45);
     }
 
+    #[Group('needs:RoomTarget')]
     public function test_claiming_a_room_target_reward_lands_on_the_live_balance(): void
     {
         $owner = $this->staleUser();

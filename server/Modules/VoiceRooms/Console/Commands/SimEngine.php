@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 /**
- * sim:engine — the smart, script-driven activity engine (Meow TEST only).
+ * sim:engine — the smart, script-driven activity engine (a test server only).
  *
  * A long-running daemon that WATCHES a scripts inbox (storage/sim/scripts/*.json).
  * Drop a scenario in → the engine picks it up, runs it (on existing user ids OR
@@ -34,7 +34,7 @@ use Illuminate\Support\Str;
 class SimEngine extends Command
 {
     protected $signature = 'sim:engine {--poll=5 : seconds between ticks} {--once : run one tick then exit (for testing)}';
-    protected $description = 'Script-driven activity engine for the test accounts (Meow test only).';
+    protected $description = 'Script-driven activity engine for the test accounts (test servers only).';
 
     private const SLOW_MS = 1000;
     private string $base = 'http://127.0.0.1:8099/api';

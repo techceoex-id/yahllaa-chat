@@ -214,7 +214,7 @@
                             </x-panel.image-slot>
                         </div>
 
-                        {{-- The mode's own mic pictures (#759/#767): default of the mode = the global picture (Microphone settings tab), default of that = the app's bundled one --}}
+                        {{-- The mode's own mic pictures: default of the mode = the global picture (Microphone settings tab), default of that = the app's bundled one --}}
                         <div class="pnl-imgslots">
                             @foreach (['open' => 'Open mic image', 'close' => 'Closed mic image'] as $which => $micLabel)
                                 @php($globalKey = $which . '_mic_image')

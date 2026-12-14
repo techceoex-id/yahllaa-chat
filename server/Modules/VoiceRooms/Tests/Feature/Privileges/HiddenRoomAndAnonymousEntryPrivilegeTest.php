@@ -13,9 +13,10 @@ use Modules\VoiceRooms\Entities\Room;
 use Modules\VoiceRooms\Providers\VoiceRoomsServiceProvider;
 use Modules\VoiceRooms\Support\VipRoomPrivileges;
 use Tests\Feature\Regression\RegressionTestCase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
- * Owner decision 11-16: VIP privileges 16 (hidden room) and 17 (anonymous entry) work inside the rooms again, each registered by the rooms
+ * VIP privileges 16 (hidden room) and 17 (anonymous entry) work inside the rooms again, each registered by the rooms
  * and asked with `vip.privilege_has`. The holder through his level is hidden, the one without is not, and with the kind unregistered
  * (the rooms feature closed) the level row changes nothing.
  */

@@ -5,7 +5,7 @@ namespace Modules\VoiceRooms\Support;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * The background a room shows when it has none of its own (owner decision 12-02: the rooms have a default background of their own, with no store and
+ * The background a room shows when it has none of its own (the rooms have a default background of their own, with no store and
  * no add-on): the picture the admin set in the rooms' settings (`default_room_background`, the Room background tab), else the one that ships with the
  * rooms ({@see SHIPPED}). It is never null, so a room opens with a picture on a fresh install. One reader and one cache for the room list, my rooms, the
  * user's rooms, the entrance, the me answer and the app-check.

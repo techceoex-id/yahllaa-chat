@@ -74,7 +74,7 @@ class EnterRoomCollection extends JsonResource
             // or the owner has none. Lets a late-joiner render the owner badge with
             // zero client resync.
             "owner_charisma_total" => $this->charizma_status
-                ? \Modules\Charizma\Services\RoomCharismaStore::total((int) $this->id, (int) $this->uid)
+                ? \Modules\VoiceRooms\Charisma\RoomCharismaStore::total((int) $this->id, (int) $this->uid)
                 : 0,
             "is_comment_closed"   => $this->is_comment_closed,
             "chat_tabs_enabled"   => (bool) $this->chat_tabs_enabled,
@@ -88,9 +88,6 @@ class EnterRoomCollection extends JsonResource
             // 60s TTL: getSettingsValue() force-refreshes (DB hit) on every entry;
             // panel changes still propagate within a minute.
             'lucky_gift_coins'    => Cache::remember('enter_lucky_gift_coins', 60, fn () => Common::getSettingsValue('lucky_gift_coins')) ?: 2000,
-            // Sakelar UI lucky dari panel/VPS: '0' menyembunyikan tab dan jalur
-            // lucky di app tanpa update APK. Kosong berarti hidup.
-            'lucky_gift_ui'       => Cache::remember('enter_lucky_gift_ui', 60, fn () => (string) (Common::getSettingsValue('lucky_gift_ui') ?: '1')),
             // Panel-set gift-combo durations, delivered here so the gift sheet
             // already holds them when it opens — the owner's requirement was no
             // fetch, and therefore no delay, at the moment of the first tap.
@@ -287,7 +284,7 @@ class EnterRoomCollection extends JsonResource
         $charismaTotals = [];
         if ($this->charizma_status) {
             $seatedIds = $microphones->map(fn ($m) => $m->user?->id)->filter()->values()->all();
-            $charismaTotals = \Modules\Charizma\Services\RoomCharismaStore::totals((int) $this->id, $seatedIds);
+            $charismaTotals = \Modules\VoiceRooms\Charisma\RoomCharismaStore::totals((int) $this->id, $seatedIds);
         }
 
         $result = [];

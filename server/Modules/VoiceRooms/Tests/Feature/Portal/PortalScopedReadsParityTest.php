@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Portal scope plan, step 3: the read hooks (rooms, live rooms, BD agencies, dashboard) are answered once by
@@ -20,6 +21,7 @@ use Tests\TestCase;
  * shared default returns - so deleting the overrides changes nothing - and that the default never widens:
  * an empty territory shows nothing.
  */
+#[Group('needs:AgencyApp')]
 class PortalScopedReadsParityTest extends TestCase
 {
     use \Modules\VoiceRooms\Tests\Support\RequiresFeatures;
@@ -35,7 +37,7 @@ class PortalScopedReadsParityTest extends TestCase
         $this->requireFeatures('AgencyApp');
 
         if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->markTestSkipped('needs the MySQL admin schema');
+            $this->fail('needs the MySQL admin schema');
         }
 
         Cache::flush();

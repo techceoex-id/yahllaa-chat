@@ -15,7 +15,7 @@ use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
 
 /**
- * Owner decision 12-02: the rooms have a default background of their own, with no store and no add-on. A picture ships with the rooms, the admin may
+ * The rooms have a default background of their own, with no store and no add-on. A picture ships with the rooms, the admin may
  * upload another in Room Settings > Room background and go back to the shipped one, and what an admin already uploaded through the room backgrounds add-on
  * (the same `default_room_background` row) stays.
  */
@@ -24,9 +24,11 @@ class RoomDefaultBackgroundSettingTest extends TestCase
     use DatabaseTransactions;
     use ProvisionsAdminRbac;
 
+    /** the media disk of this process only: on the real one, a test process beside this one deletes or lists the same pictures */
     protected function setUp(): void
     {
         parent::setUp();
+        Storage::fake(\App\Services\Media\MediaFileService::webDisk());
         DB::table('configs')->where('name', 'default_room_background')->delete();
         Cache::flush();
         DefaultRoomBackground::forget();
@@ -238,7 +240,7 @@ class RoomDefaultBackgroundSettingTest extends TestCase
             if (method_exists(VersionPayload::class, 'takeOver')) {
                 $this->assertSame(DefaultRoomBackground::get(), VersionPayload::all()['default_room_background']);
             } else {
-                // the base before takeOver (the request to John): the closed add-on's key is skipped and the answer is empty, as it always was there
+                // the base before takeOver: the closed add-on's key is skipped and the answer is empty, as it always was there
                 $this->assertArrayNotHasKey('default_room_background', VersionPayload::all());
             }
         });

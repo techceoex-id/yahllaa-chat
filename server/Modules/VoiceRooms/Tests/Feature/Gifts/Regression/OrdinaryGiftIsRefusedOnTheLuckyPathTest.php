@@ -13,32 +13,17 @@ use Modules\LuckyGifts\Services\Round\LuckyRoundService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
- * An ordinary gift is refused on the lucky path - the mirror of the refusal the
- * ordinary path already makes for a lucky id.
+ * An ordinary gift is refused on the lucky path - the mirror of the refusal the ordinary path makes for a lucky id.
  *
- * GiftLogService::sendGift has refused type 6 on the ordinary gift path since the
- * lucky engine was split out, and says why: that path credits receivers with
- * normal-gift percentage semantics, so a lucky id sent there pays receivers far
- * more than the configured cut.
+ * The lucky send asks for the type of the gift on the server: only type 6 is drawn on.
  *
- * The same door stood open the other way round. The lucky send looked its gift up
- * with where('id', $giftId)->where('enable', 1) and never asked what type it was,
- * so any ordinary gift id posted to /v2/send-lucky-gift-combo was drawn on like a
- * lucky one: its receiver credited the engine's receiver cut
- * (fair_luck_receiver_fee_rate) instead of the gift's full value, and its sender
- * paid back out of the vault on a draw an ordinary gift never grants.
- *
- * What was supposed to keep ordinary ids off the endpoint was the app - and the
- * app picks the endpoint by gift CATEGORY, not by type, so an ordinary gift filed
- * under the lucky category is posted here by the client itself. A client is not a
- * guard.
- *
- * The refusal message is read at runtime by making the ORDINARY path actually
- * refuse a lucky id, not by copying the lang key into this file, so a look-alike
- * message cannot pass for it.
+ * The refusal message is read at runtime by making the ORDINARY path refuse a lucky id, not by copying the lang key into this file, so a
+ * look-alike message cannot pass for it.
  */
+#[Group('needs:LuckyGifts')]
 class OrdinaryGiftIsRefusedOnTheLuckyPathTest extends RegressionTestCase
 {
     // fixtures
@@ -138,11 +123,9 @@ class OrdinaryGiftIsRefusedOnTheLuckyPathTest extends RegressionTestCase
         $this->fail('The ordinary path accepted a lucky gift - the guard this test mirrors is gone.');
     }
 
-    // the hole
+    // the lucky path
 
-    /**
-     * THE HOLE. An ordinary gift id posted to the lucky endpoint was drawn on.
-     */
+    /** An ordinary gift id posted to the lucky endpoint is refused. */
     public function test_the_lucky_path_refuses_an_ordinary_gift_with_the_same_message_the_room_uses(): void
     {
         $sender   = $this->makeUser(['coin_balance' => 100000]);
@@ -202,11 +185,7 @@ class OrdinaryGiftIsRefusedOnTheLuckyPathTest extends RegressionTestCase
         );
     }
 
-    /**
-     * The guard is "not type 6", not "not type 1". Every ordinary type the panel
-     * can put on a gift is refused, so filing one under the lucky category cannot
-     * smuggle it in.
-     */
+    /** The guard is "not type 6", not "not type 1": every ordinary type the panel can put on a gift is refused. */
     public function test_the_lucky_path_refuses_every_type_that_is_not_the_lucky_one(): void
     {
         $sender   = $this->makeUser(['coin_balance' => 100000]);
@@ -326,9 +305,9 @@ class OrdinaryGiftIsRefusedOnTheLuckyPathTest extends RegressionTestCase
 
     /**
      * The agreeing pair - type 6 inside a `lucky_gift` category - is what the store
-     * is made of, and it must be untouched. The 35 rows measured across the five
-     * databases on 2026-09-14 whose type disagrees with their category are the
-     * owner's decision to leave standing; this asserts the guard reaches only
+     * is made of, and it must be untouched. The stored rows
+     * whose type disagrees with their category are left
+     * standing on purpose; this asserts the guard reaches only
      * those and not the catalog around them.
      */
     public function test_a_lucky_gift_inside_the_lucky_category_still_gets_past_the_type_check(): void

@@ -80,11 +80,10 @@ fi
 # (yang bertanda tangan), lalu registri fitur dibangun ulang.
 if [ -f /tmp/voicerooms.tgz ]; then
   docker cp /tmp/voicerooms.tgz "$C:/tmp/voicerooms.tgz" || echo "PERINGATAN: arsip VoiceRooms tidak tersalin"
-  docker exec "$C" sh -c 'mkdir -p /tmp/voicerooms-restore && tar xzf /tmp/voicerooms.tgz -C /tmp/voicerooms-restore && cp -a /tmp/voicerooms-restore/VoiceRooms/. /app/Modules/VoiceRooms/ && echo isi-modul-dipulihkan' || echo "PERINGATAN: pulihkan VoiceRooms gagal"
+  docker exec "$C" sh -c 'rm -rf /tmp/voicerooms-new && mkdir -p /tmp/voicerooms-new && tar xzf /tmp/voicerooms.tgz -C /tmp/voicerooms-new && rm -rf /app/Modules/VoiceRooms.old && mv /app/Modules/VoiceRooms /app/Modules/VoiceRooms.old && mv /tmp/voicerooms-new/VoiceRooms /app/Modules/VoiceRooms && echo modul-voicerooms-diganti' || echo "PERINGATAN: ganti VoiceRooms gagal"
   docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
-  docker exec "$C" php artisan feature:cache >/dev/null 2>&1 || true
+  docker exec "$C" php artisan migrate --force 2>&1 | tail -6 || echo "PERINGATAN: migrate VoiceRooms gagal"
   docker exec "$C" php artisan module:list 2>/dev/null | grep -iE "VoiceRooms" | head -2
-  docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
 fi
 
 # Sisa patch lama di /tmp bisa menyalin ulang MicService yang bukan versi asli: berkas itu dibuang, lalu versi asli dipasang.
@@ -526,3 +525,14 @@ if [ -f /tmp/ImportLevelImages.php ]; then
     docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
   fi
 fi
+
+# PENANDATANGANAN AKHIR: semua berkas modul sudah ditulis di atas, jadi tanda tangan dibuat paling akhir supaya
+# loader tidak mematikan modul yang isinya berubah setelah ditandatangani.
+for f in voice_rooms mall games_utd; do
+  docker exec -e FEATURE_LOCAL_SIGNING_KEY=/var/local/keys/local-signing.key "$C" php artisan feature:catalogue "$f" --sign-local 2>&1 | tail -2 || echo "PERINGATAN: sign-local $f gagal"
+done
+docker exec "$C" php artisan feature:cache >/dev/null 2>&1 || true
+docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
+echo "=== modul mati (harus kosong) ==="
+docker exec "$C" php artisan module:list 2>/dev/null | grep -E "\[Disabled\]" | head -6 || true
+docker exec "$C" sh -c 'curl -s -o /dev/null -w "rooms-api %{http_code}\n" http://127.0.0.1:8000/api/rooms'
