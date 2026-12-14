@@ -206,4 +206,7 @@ docker exec -w "$D" "$PHPCT" php artisan route:list --path=whatsapp --no-interac
 docker exec -w "$D" "$PHPCT" sh -lc 'curl -s -o /dev/null -w "webhook-verify %{http_code}\n" "http://127.0.0.1:8000/api/webhook/whatsapp?hub.mode=subscribe&hub.verify_token=yahllaa_wa_2026&hub.challenge=123"'
 docker exec -w "$D" "$PHPCT" sh -lc 'curl -s -m 25 -X POST http://127.0.0.1:8000/api/whatsapp/send -H "Content-Type: application/json" -H "X-WA-Key: yahllaa-send-2026" -d "{\"to\":\"6285282656572\",\"template\":\"hello_world\",\"lang\":\"en_US\"}"'
 echo
+echo "=== LOG WEBHOOK WA ==="
+docker exec -w "$D" "$PHPCT" sh -lc "ls -t storage/logs/*.log 2>/dev/null | head -2 | xargs -r grep -h wa_webhook 2>/dev/null | tail -12" | cut -c1-700
+echo "=== SELESAI LOG ==="
 echo "DIAG_WHATSAPP_SELESAI"
