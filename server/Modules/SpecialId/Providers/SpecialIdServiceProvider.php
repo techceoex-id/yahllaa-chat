@@ -12,6 +12,7 @@ class SpecialIdServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
+        $this->loadTranslationsFrom(__DIR__ . '/../Resources/lang', 'id_khusus');
 
         // Fitur lain (VIP, hadiah, event) bisa memberi ID khusus lewat panggilan ini.
         \App\Support\FeatureCalls::register(

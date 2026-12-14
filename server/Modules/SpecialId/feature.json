@@ -4,10 +4,10 @@
     "kind": "feature",
     "version": "1.0.0",
     "name": {
-        "key": "id_khusus.name"
+        "key": "id_khusus::feature.name"
     },
     "description": {
-        "key": "id_khusus.description"
+        "key": "id_khusus::feature.description"
     },
     "app_switch": "id_khusus",
     "requires": [

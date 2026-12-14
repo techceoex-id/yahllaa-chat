@@ -142,6 +142,13 @@ fi
 # VoiceRooms: setelah file modul diedit, tanda tangannya harus diperbarui, kalau tidak modul ditolak dan tab Party kosong.
 # Modul katalog harus ditandatangani dengan kunci lokal VPS; tanpa itu isinya dianggap berubah dan modul ditolak.
 docker exec -e FEATURE_LOCAL_SIGNING_KEY=/var/local/keys/local-signing.key "$C" php artisan feature:catalogue voice_rooms --sign-local 2>&1 | tail -6 || echo "PERINGATAN: sign-local voice_rooms gagal"
+# Modul yang berubah hari ini ikut ditandatangani ulang dengan kunci lokal VPS, supaya loader tidak mematikannya.
+for f in id_khusus mall games_utd; do
+  docker exec -e FEATURE_LOCAL_SIGNING_KEY=/var/local/keys/local-signing.key "$C" php artisan feature:catalogue "$f" --sign-local 2>&1 | tail -3 || echo "PERINGATAN: sign-local $f gagal"
+done
+docker exec "$C" php artisan feature:cache >/dev/null 2>&1 || true
+docker exec "$C" php artisan octane:reload >/dev/null 2>&1 || true
+docker exec "$C" php artisan module:list 2>/dev/null | grep -E "\[Disabled\]" | head -5 || true
 docker exec "$C" php artisan feature:clear >/dev/null 2>&1 || true
 docker exec "$C" php artisan feature:cache 2>&1 | tail -3 || true
 docker exec "$C" php artisan cache:clear >/dev/null 2>&1 || true
