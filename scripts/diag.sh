@@ -61,4 +61,6 @@ foreach (["lucky_cashback","lucky_gift","chat","id_khusus","voice_rooms"] as $k)
 echo "jumlah fitur=" . count($f) . "\n";
 try { $r = \DB::table("app_features")->pluck("status","slug")->all(); echo "app_features lucky=" . json_encode($r["lucky_cashback"] ?? "tidak ada baris") . "\n"; } catch (\Throwable $e) { echo "app_features: " . $e->getMessage() . "\n"; }
 ' 2>&1 | tail -10
+docker exec -w "$D" "$PHPCT" sh -lc 'grep -rn "banner\|shows_banner" Modules/LuckyCashback --include=*.php | grep -v Settings | head -10' 2>&1
+docker exec -w "$D" "$PHPCT" sh -lc 'f=$(grep -rl "function payload" Modules/LuckyCashback/Services Modules/LuckyCashback/Support 2>/dev/null | grep -v Settings | head -1); echo "FILE=$f"; sed -n "/function payload/,/^    }/p" "$f" | head -70' 2>&1
 echo "DIAG_KHASBCK_SELESAI"
