@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Modules\SpecialId\Entities\SpecialIdCategory;
 use Modules\SpecialId\Entities\SpecialIdWare;
+use Modules\SpecialId\Services\SpecialIdPurchase;
 use Modules\SpecialId\Services\SpecialIds;
 use Modules\SpecialId\Support\Effects;
 
@@ -82,6 +83,23 @@ class SpecialIdController extends Controller
         SpecialIds::takeOff($userId);
 
         return response()->json(['code' => 1, 'message' => 'ID dilepas', 'data' => null]);
+    }
+
+    /** Beli ID dengan koin. Koin tidak dipotong kalau ID sudah ada pemiliknya atau kategorinya ditutup. */
+    public function buy(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if ($user === null) {
+            return response()->json(['code' => 0, 'message' => 'Belum masuk', 'data' => null], 401);
+        }
+
+        $result = app(SpecialIdPurchase::class)->buy($user, (int) $request->input('ware_id', 0));
+
+        return response()->json([
+            'code' => $result['ok'] ? 1 : 0,
+            'message' => $result['message'],
+            'data' => $result['ok'] ? ['worn' => SpecialIds::wornFor((int) $user->id), 'mine' => SpecialIds::mine((int) $user->id)] : null,
+        ], $result['ok'] ? 200 : 422);
     }
 
     public function send(Request $request): JsonResponse

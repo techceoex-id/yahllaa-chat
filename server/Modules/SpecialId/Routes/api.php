@@ -12,4 +12,5 @@ Route::middleware(['auth:sanctum', 'checkLatestToken', 'generalBan', 'update.las
         Route::post('/wear', [SpecialIdController::class, 'wear']);
         Route::post('/take-off', [SpecialIdController::class, 'takeOff']);
         Route::post('/send', [SpecialIdController::class, 'send']);
+        Route::post('/buy', [SpecialIdController::class, 'buy']);
     });
