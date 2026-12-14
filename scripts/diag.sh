@@ -41,4 +41,18 @@ echo "banner_min=" . json_encode(settings()->get("lucky_cashback_banner_min")) .
 try { $r = \DB::table("f_lucky_cashback__rounds")->orderByDesc("id")->limit(5)->get();
 foreach ($r as $x) { echo "round " . $x->id . " sender=" . $x->sender_id . " win=" . $x->win . " mult=" . ($x->multiplier ?? "-") . "\n"; } } catch (\Throwable $e) { echo "rounds: " . $e->getMessage() . "\n"; }
 ' 2>&1 | tail -10
+docker exec -w "$D" "$PHPCT" php artisan tinker --execute='
+$t = \DB::table("f_lucky_cashback__rounds");
+echo "total=" . $t->count() . "\n";
+$win = \DB::table("f_lucky_cashback__rounds")->where("win", ">", 0);
+echo "menang=" . $win->count() . "\n";
+$last = \DB::table("f_lucky_cashback__rounds")->where("win", ">", 0)->orderByDesc("id")->first();
+echo "menang terakhir=" . ($last ? ($last->created_at . " mult=" . ($last->multiplier ?? "-") . " win=" . $last->win) : "tidak ada") . "\n";
+$day = \DB::table("f_lucky_cashback__rounds")->where("created_at", ">", now()->subDay());
+echo "24jam: total=" . (clone $day)->count() . " menang=" . (clone $day)->where("win", ">", 0)->count() . "\n";
+$all = \Modules\LuckyCashback\Support\LuckyCashbackSettings::all();
+echo "enabled=" . json_encode($all["enabled"]) . " return=" . json_encode($all["return_percent"] ?? null) . " tilt=" . json_encode($all["tilt"] ?? null) . "\n";
+echo "banner_min_mult=" . json_encode($all["banner_min_multiplier"]) . " banner_min_win=" . json_encode($all["banner_min_win"]) . "\n";
+echo "combo_seconds=" . json_encode($all["combo_seconds"] ?? null) . "\n";
+' 2>&1 | tail -12
 echo "DIAG_KHASBCK_SELESAI"
