@@ -9,6 +9,14 @@ fail() { echo "GAGAL: $1"; exit "$2"; }
 
 docker inspect "$C" >/dev/null 2>&1 || fail "container $C tidak ada" 10
 
+# Sisa patch lama di /tmp bisa menyalin ulang MicService yang bukan versi asli: berkas itu dibuang, lalu versi asli dipasang.
+rm -f /tmp/MicService.php || true
+if [ -f /tmp/MicServiceOriginal.php ]; then
+  docker cp /tmp/MicServiceOriginal.php "$C:/app/Modules/VoiceRooms/Domain/Services/MicService.php" || echo "PERINGATAN: MicService asli tidak tersalin"
+  docker exec "$C" sh -c 'rm -f /tmp/MicService.php' || true
+  echo "MicService asli dipasang"
+fi
+
 # Kick protection di jalur mic: middleware app (di luar modul bertanda tangan) + Kernel.php yang mendaftarkannya.
 # MicService.php milik modul dikembalikan ke versi asli supaya tanda tangan VoiceRooms cocok lagi.
 for f in GuardKickProtection.php Kernel.php; do
