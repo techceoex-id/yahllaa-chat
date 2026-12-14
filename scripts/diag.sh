@@ -174,4 +174,12 @@ docker exec -w "$D" "$PHPCT" sh -lc 'echo "--- feature:cache ---"; php artisan f
 echo "DIAG_REG_SELESAI"
 docker exec -w "$D" "$PHPCT" sh -lc 'php artisan module:list 2>/dev/null | grep -iE "vip|specialid" | head -6; echo "--- status file ---"; grep -oE "\"(Vip|VipCenter|SpecialId)\": *[a-z]+" storage/app/modules_statuses.json | head -5; echo "--- cek katalog vip ---"; php artisan feature:catalogue vip 2>&1 | tail -4'
 echo "DIAG_VIP2_SELESAI"
+docker exec -w "$D" "$PHPCT" php artisan tinker --execute='
+$f = \App\Features\AppCheckFeatures::make()->features();
+foreach (["id_khusus","lencana","mall","vipcenter"] as $k) { echo $k . "=" . json_encode($f[$k] ?? "TIDAK ADA") . "\n"; }
+echo "jumlah=" . count($f) . "\n";
+try { $r = \DB::table("app_features")->where("slug","id_khusus")->first(); echo "baris app_features: " . json_encode($r) . "\n"; } catch (\Throwable $e) { echo "err " . $e->getMessage() . "\n"; }
+echo "nama=" . __("id_khusus::feature.name") . " | " . __("id_khusus::feature.description") . "\n";
+' 2>&1 | tail -8
+echo "DIAG_IDKHUSUS_SELESAI"
 echo "DIAG_KHASBCK_SELESAI"
