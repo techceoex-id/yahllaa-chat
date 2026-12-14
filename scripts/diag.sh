@@ -55,4 +55,10 @@ echo "enabled=" . json_encode($all["enabled"]) . " return=" . json_encode($all["
 echo "banner_min_mult=" . json_encode($all["banner_min_multiplier"]) . " banner_min_win=" . json_encode($all["banner_min_win"]) . "\n";
 echo "combo_seconds=" . json_encode($all["combo_seconds"] ?? null) . "\n";
 ' 2>&1 | tail -12
+docker exec -w "$D" "$PHPCT" php artisan tinker --execute='
+$f = \App\Features\AppCheckFeatures::make()->features();
+foreach (["lucky_cashback","lucky_gift","chat","id_khusus","voice_rooms"] as $k) { echo $k . "=" . json_encode($f[$k] ?? "TIDAK ADA") . "\n"; }
+echo "jumlah fitur=" . count($f) . "\n";
+try { $r = \DB::table("app_features")->pluck("status","slug")->all(); echo "app_features lucky=" . json_encode($r["lucky_cashback"] ?? "tidak ada baris") . "\n"; } catch (\Throwable $e) { echo "app_features: " . $e->getMessage() . "\n"; }
+' 2>&1 | tail -10
 echo "DIAG_KHASBCK_SELESAI"
