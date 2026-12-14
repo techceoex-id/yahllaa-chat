@@ -147,4 +147,6 @@ docker exec -w "$D" "$PHPCT" sh -lc 'cat Modules/SpecialId/Providers/SpecialIdSe
 docker exec -w "$D" "$PHPCT" sh -lc 'echo "=== contoh modul lain yang offer() ==="; grep -rn "StoreTypes::offer" Modules app --include=*.php | cut -c1-230 | head -8'
 docker exec -w "$D" "$PHPCT" sh -lc 'echo "=== enum WareType ==="; grep -n "case \|= [0-9]" Modules/Mall/Enums/WareType.php | head -40'
 echo "DIAG_STORETYPE3_SELESAI"
+docker exec -w "$D" "$PHPCT" sh -lc 'echo "=== rute modul ==="; cat Modules/SpecialId/Routes/api.php | cut -c1-160; echo "=== metode controller api ==="; grep -n "public function" Modules/SpecialId/Http/Controllers/Api/V1/SpecialIdController.php | cut -c1-120; echo "=== metode service ==="; grep -n "public static function\|public function" Modules/SpecialId/Services/SpecialIds.php | cut -c1-120'
+echo "DIAG_SID_API_SELESAI"
 echo "DIAG_KHASBCK_SELESAI"
