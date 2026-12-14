@@ -160,4 +160,6 @@ foreach (\DB::table("admin_permissions")->where("slug","like","%special-id%")->g
 echo "DIAG_MENU_SELESAI"
 docker exec -w "$D" "$PHPCT" sh -lc 'php artisan module:list 2>/dev/null | grep -iE "game" | cut -c1-90; echo "--- versi modul game ---"; for f in /app/Modules/Games/module.json /app/Modules/GamesUtd/module.json /app/Modules/Game/module.json; do [ -f "$f" ] && echo "$f: $(grep -o "\"version\"[^,]*" $f | head -1)"; done; echo "--- feature games ---"; php artisan tinker --execute="echo \"switch_games=\".json_encode(\App\Services\AppFeatureService::isEnable(\"games\")).\" games_utd=\".json_encode(\App\Services\AppFeatureService::isEnable(\"games_utd\"));" 2>&1 | tail -2'
 echo "DIAG_GAMES_SELESAI"
+docker exec -w "$D" "$PHPCT" sh -lc 'echo "versi terpasang: $(grep -o "\"version\": *\"[^\"]*\"" /app/Modules/GamesUtd/feature.json | head -1)"; echo "file: $(ls /app/Modules/GamesUtd | tr "\n" " ")"; echo "--- rute game api ---"; php artisan route:list 2>/dev/null | grep -icE "games"; echo "--- tabel ---"; php artisan tinker --execute="echo implode(\",\", array_slice(collect(\\DB::select(\"SHOW TABLES\"))->map(fn(\$r)=>array_values((array)\$r)[0])->filter(fn(\$n)=>str_contains(\$n,\"game\"))->values()->all(),0,12));" 2>&1 | tail -2'
+echo "DIAG_GAMES2_SELESAI"
 echo "DIAG_KHASBCK_SELESAI"
