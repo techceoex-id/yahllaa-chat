@@ -423,34 +423,9 @@ class _EntranceBannerViewState extends State<EntranceBannerView>
   @override
   Widget build(BuildContext context) {
     if (_kind == AssetKind.svga) {
-      // The banner is authored on a 750x1624 canvas with the visible art in a band around y 826..1261 (the
-      // VIP entrance banners measure the same). Drawing the whole canvas into a 300x300 box scaled it down to
-      // a third of the screen width, so the box is now as wide as the screen and the canvas is shifted up
-      // inside a clip, which shows the band at full size instead of the empty canvas above and below it.
-      final bannerWidth = widget.width ?? ScreenUtil().screenWidth * 0.95;
-      const canvasWidth = 750.0;
-      const canvasHeight = 1624.0;
-      const artTop = 826.0;
-      const artHeight = 435.0;
-      final bannerHeight = widget.height ?? bannerWidth * (artHeight / canvasWidth);
-
-      return ClipRect(
-        child: SizedBox(
-          width: bannerWidth,
-          height: bannerHeight,
-          child: OverflowBox(
-            alignment: Alignment.topCenter,
-            minHeight: 0,
-            maxHeight: double.infinity,
-            child: Transform.translate(
-              offset: Offset(0, -bannerWidth * (artTop / canvasWidth)),
-              child: SVGAImage(
-                _controller,
-                preferredSize: Size(bannerWidth, bannerWidth * (canvasHeight / canvasWidth)),
-              ),
-            ),
-          ),
-        ),
+      return SVGAImage(
+        _controller,
+        preferredSize: Size(widget.width ?? 300, widget.height ?? 300),
       );
     }
     final width = widget.width ?? ScreenUtil().screenWidth;
