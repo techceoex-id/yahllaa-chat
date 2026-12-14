@@ -140,4 +140,7 @@ $t = collect(\DB::select("SHOW TABLES"))->map(fn($r) => array_values((array) $r)
 foreach ($t as $n) { echo "TABEL " . $n . " baris=" . \DB::table($n)->count() . " kolom=" . implode(",", \Schema::getColumnListing($n)) . "\n"; foreach (\DB::table($n)->limit(30)->get() as $r) echo "  " . json_encode($r, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES) . "\n"; }
 ' 2>&1 | tail -45 | cut -c1-260
 echo "DIAG_STORETYPE_SELESAI"
+docker exec -w "$D" "$PHPCT" sh -lc 'wc -l Modules/Mall/Services/StoreTypes.php; sed -n 1,170p Modules/Mall/Services/StoreTypes.php | cut -c1-190'
+docker exec -w "$D" "$PHPCT" sh -lc 'echo "=== provider ==="; grep -n "StoreTypes\|extend\|register(" Modules/Mall/Providers/MallServiceProvider.php | head -15 | cut -c1-170'
+echo "DIAG_STORETYPE2_SELESAI"
 echo "DIAG_KHASBCK_SELESAI"
