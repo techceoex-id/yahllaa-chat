@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 
@@ -86,7 +88,12 @@ class LuckyCashbackModule implements FeatureModule, LanguageAware {
       feature: 'lucky_cashback',
       source: FrameSource.server,
       handle: (RoomMessage message) {
-        final round = message.data['round'];
+        // the room broadcast carries the round at the top; a frame handed straight to one phone may keep it under messageContent
+        final raw = message.data;
+        final inner = raw['messageContent'];
+        final round = raw['round'] ??
+            (inner is Map ? inner['round'] : null) ??
+            (inner is String && inner.isNotEmpty ? (jsonDecode(inner) is Map ? (jsonDecode(inner) as Map)['round'] : null) : null);
         if (round is Map) controller.showFrame(Map<String, dynamic>.from(round));
       },
     ));
