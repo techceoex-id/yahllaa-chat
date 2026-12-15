@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
 set -u
-C=appgo-appgo-app-1
-docker exec $C php artisan tinker --execute='
-use Illuminate\Support\Facades\DB;
-echo "wares total=".DB::table("wares")->count()."\n";
-foreach (DB::table("wares")->select("type",DB::raw("count(*) c"))->groupBy("type")->orderBy("type")->get() as $r) echo " type".$r->type."=".$r->c;
-echo "\n";
-echo "== tabel log ==";
-foreach (DB::select("show tables") as $t) { $n=array_values((array)$t)[0]; if (preg_match("/log|history|activit|audit/i",$n)) echo $n." rows=".DB::table($n)->count()."\n"; }
-echo "== vip_levels isi ==";
-foreach (DB::table("vip_levels")->orderBy("number")->get() as $l) echo $l->id." n".$l->number." name=".$l->name." img=".substr((string)$l->image,0,40)." bg=".substr((string)$l->background,0,30)." gold=".substr((string)$l->color_gold,0,20)."\n";
-' 2>&1 | tail -30
+echo "== isi cadangan sql: ada tabel vip? =="
+for f in $(find / -xdev -maxdepth 5 \( -name "db-backup-2026-12-02-2006.sql" -o -name "backup-games-2026-12-04-2019.sql" \) 2>/dev/null); do
+  echo "$f $(du -h $f | cut -f1)"; grep -c -E "vip_wares|vip_levels" "$f"
+done
+echo "== mysqlbinlog via image mysql =="
+IMG=$(docker inspect appgo-mysql-1 --format '{{.Config.Image}}')
+echo "image=$IMG"
+VOL=$(docker inspect appgo-mysql-1 --format '{{range .Mounts}}{{if eq .Destination "/var/lib/mysql"}}{{.Source}}{{end}}{{end}}')
+echo "vol=$VOL"
+docker run --rm -v "$VOL":/var/lib/mysql:ro --entrypoint sh "$IMG" -c 'which mysqlbinlog || ls /usr/bin | grep -i binlog || echo "image tanpa mysqlbinlog"'
