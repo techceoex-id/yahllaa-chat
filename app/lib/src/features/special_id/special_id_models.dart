@@ -50,9 +50,12 @@ class SpecialIdWare {
   final String effect;
   final SpecialIdPlate? plate;
 
-  /// The capsule the number sits in: 0-2 colours (a gradient with two) and the radius the panel asks for.
+  /// The capsule the number sits in: 0-2 colours (a gradient with two), the radius the panel asks for, the height of the column
+  /// and the size of the number. All four come from the panel, so the look is changed there, not in the app.
   final List<String> capsuleColors;
   final int capsuleRadius;
+  final int capsuleHeight;
+  final int numberSize;
 
   /// Someone holds it right now; [takenUntil] (ISO 8601) is when it frees up.
   final bool taken;
@@ -73,11 +76,12 @@ class SpecialIdWare {
         effect: _str(json['effect']),
         plate: SpecialIdPlate.fromJson(json['plate']),
         capsuleColors: [
-          if (json['capsule_colors'] is List)
-            for (final c in json['capsule_colors'] as List)
-              if (_str(c).trim().isNotEmpty) _str(c).trim(),
+          for (final c in _capsuleList(json, 'colors'))
+            if (_str(c).trim().isNotEmpty) _str(c).trim(),
         ],
-        capsuleRadius: _int(json['capsule_radius']) == 0 ? 20 : _int(json['capsule_radius']),
+        capsuleRadius: _capsuleInt(json, 'radius', 20),
+        capsuleHeight: _capsuleInt(json, 'height', 22),
+        numberSize: _capsuleInt(json, 'number_size', 15),
         taken: json['taken'] == true,
         takenUntil: json['taken_until'] == null ? null : _str(json['taken_until']),
       );
@@ -133,4 +137,24 @@ class SpecialIdData {
               if (row is Map) SpecialIdWare.fromJson(Map<String, dynamic>.from(row)),
         ],
       );
+}
+
+/// The panel sends the capsule as one object (`capsule: {colors, radius, height, number_size}`); older replies sent the fields flat.
+Map<String, dynamic> _capsule(Map<String, dynamic> json) {
+  final raw = json['capsule'];
+  return raw is Map ? Map<String, dynamic>.from(raw) : const <String, dynamic>{};
+}
+
+List<dynamic> _capsuleList(Map<String, dynamic> json, String key) {
+  final nested = _capsule(json)[key];
+  if (nested is List) return nested;
+  final flat = json['capsule_$key'];
+  return flat is List ? flat : const [];
+}
+
+int _capsuleInt(Map<String, dynamic> json, String key, int fallback) {
+  final nested = _int(_capsule(json)[key]);
+  if (nested > 0) return nested;
+  final flat = _int(json['capsule_$key']);
+  return flat > 0 ? flat : fallback;
 }
