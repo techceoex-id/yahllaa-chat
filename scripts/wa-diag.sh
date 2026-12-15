@@ -3,12 +3,10 @@ set -u
 C=appgo-appgo-app-1
 docker exec $C php artisan tinker --execute='
 use Illuminate\Support\Facades\DB;
-$cols = collect(DB::select("SHOW COLUMNS FROM users"))->pluck("Field")->filter(fn ($c) => str_contains($c, "special") || str_contains($c, "id_"))->values()->all();
-echo "kolom users mirip: ".implode(",", $cols)."\n";
-echo "== owners ==\n";
-foreach (DB::table("special_id_owners")->orderByDesc("id")->limit(8)->get() as $o) {
-  $w = DB::table("special_id_wares")->where("id",$o->ware_id)->value("value");
-  $n = DB::table("users")->where("id",$o->user_id)->value("name");
-  echo "id=".$o->id." user=".$o->user_id." (".($n ?? "?").") ware=".$o->ware_id." nomor=".$w." worn=".$o->worn." first=".($o->first_worn_at ?? "-")." exp=".($o->expires_at ?? "-")."\n";
+echo "== log special id terakhir ==\n";
+foreach (DB::table("special_id_logs")->orderByDesc("id")->limit(10)->get() as $l) {
+  echo "id=".$l->id." user=".$l->user_id." ware=".($l->ware_id ?? "-")." aksi=".($l->action ?? "-")." catatan=".substr((string)($l->note ?? ""),0,60)." waktu=".($l->created_at ?? "-")."\n";
 }
-' 2>&1 | tail -14
+echo "== wares dijual ==\n";
+foreach (DB::table("special_id_wares")->get() as $w) echo "ware=".$w->id." nomor=".$w->value." harga=".$w->price." hari=".$w->days." dijual=".$w->for_sale."\n";
+' 2>&1 | tail -16
