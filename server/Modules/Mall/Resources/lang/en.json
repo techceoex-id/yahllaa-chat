@@ -164,5 +164,9 @@
     "Choose the file type": "Choose the file type",
     "ware_type_12": "Entrance Banner",
     "Base type": "Base type",
-    "Event prize products": "Event prize products"
+    "Event prize products": "Event prize products",
+    "Special ID": "Special ID",
+    "No special IDs available": "No special IDs available",
+    "Special IDs on sale will appear here.": "Special IDs on sale will appear here.",
+    "This ID is taken right now": "This ID is taken right now"
 }
