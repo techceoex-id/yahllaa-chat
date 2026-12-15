@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -u
-C=appgo-appgo-app-1; D=/app
-echo "== affordable =="
-docker exec $C sh -lc "sed -n '177,205p' /app/Modules/LuckyCashback/Support/CashbackCurve.php | cut -c1-140" 2>&1
-echo "== saldo pool =="
-docker exec -w $D $C php artisan tinker --execute="echo json_encode([settings()->get('lucky_cashback_pool'), settings()->get('lucky_cashback_pool_balance'), settings()->get('lucky_cashback_return_percent')]);" 2>&1 | tail -2
+C=appgo-appgo-app-1
+echo "== kunci settings cashback =="
+docker exec $C sh -lc "grep -o '\"lucky_cashback_[a-z_]*\": *[^,}]*' /app/storage/app/settings.json | head -18" 2>&1
+echo "== aksi pool di panel =="
+docker exec $C sh -lc "grep -n 'pool' /app/Modules/LuckyCashback/Http/Controllers/Web/LuckyCashbackSettingsController.php | head -10 | cut -c1-140" 2>&1
