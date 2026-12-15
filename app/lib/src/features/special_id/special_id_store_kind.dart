@@ -80,15 +80,8 @@ class SpecialIdStoreKind extends StoreKind {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (plate != null) ...[
-                // the plate keeps its full size; the capsule stays short, so the plate draws over its edge
-                OverflowBox(
-                  minWidth: 0,
-                  maxWidth: 34,
-                  minHeight: 0,
-                  maxHeight: 34,
-                  alignment: Alignment.center,
-                  child: CacheSvgaWidget(url: plate.url, width: 34, height: 34, boxFit: BoxFit.contain, pauseWhenHidden: true),
-                ),
+                // the plate is exactly the height of the capsule, so the two are one short line
+                CacheSvgaWidget(url: plate.url, width: 26, height: 26, boxFit: BoxFit.contain, pauseWhenHidden: true),
                 const SizedBox(width: 4),
               ],
               DecoratedIdView(
@@ -131,7 +124,7 @@ class SpecialIdStoreKind extends StoreKind {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (ware?.plate != null) ...[
-            CacheSvgaWidget(url: ware!.plate!.url, width: 42, height: 42, boxFit: BoxFit.contain),
+            CacheSvgaWidget(url: ware!.plate!.url, width: 26, height: 26, boxFit: BoxFit.contain),
             const SizedBox(width: 5),
           ],
           DecoratedIdView(
