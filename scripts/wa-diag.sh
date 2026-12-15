@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 set -u
 C=appgo-appgo-app-1
-echo "== api controller =="
-docker exec $C sh -lc "sed -n '20,110p' /app/Modules/SpecialId/Http/Controllers/Api/V1/SpecialIdController.php"
-echo "== routes api =="
-docker exec $C sh -lc "cat /app/Modules/SpecialId/Routes/api.php | head -30"
+echo "== shape plate =="
+docker exec $C sh -lc "sed -n '60,115p' /app/Modules/SpecialId/Services/SpecialIds.php"
+echo "== mine =="
+docker exec $C sh -lc "sed -n '214,236p' /app/Modules/SpecialId/Services/SpecialIds.php"
+echo "== purchase =="
+docker exec $C sh -lc "grep -n 'message\|function' /app/Modules/SpecialId/Services/SpecialIdPurchase.php | head -20"
