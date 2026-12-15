@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:general/src/components/id_look/decorated_id_view.dart';
 import 'package:general/src/core/index.dart';
 import 'package:general/src/features/animated_media/widgets/cache_svga_widget.dart';
+import 'package:general/src/features/mall/bag_time_left.dart';
+import 'package:general/src/features/mall/bag_types.dart';
 import 'package:general/src/features/mall/mall.dart';
 import 'package:general/src/features/mall/mall_strings.dart';
 import 'package:general/src/features/room/presentation/component/profile/profile_card_preview.dart';
