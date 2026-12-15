@@ -34,6 +34,11 @@ class SpecialIdWare {
     this.plate,
     this.capsuleColors = const <String>[],
     this.capsuleRadius = 20,
+    this.capsuleHeight = 22,
+    this.numberSize = 15,
+    this.shineStyle = '',
+    this.shineColor = '#FFFFFF',
+    this.shineSeconds = 3,
     this.taken = false,
     this.takenUntil,
   });
@@ -56,6 +61,12 @@ class SpecialIdWare {
   final int capsuleRadius;
   final int capsuleHeight;
   final int numberSize;
+
+  /// The shine the panel asks for: `sweep` (a light passing over the number) or `orbit` (a light turning around it),
+  /// its colour and how many seconds one turn takes.
+  final String shineStyle;
+  final String shineColor;
+  final int shineSeconds;
 
   /// Someone holds it right now; [takenUntil] (ISO 8601) is when it frees up.
   final bool taken;
@@ -82,6 +93,9 @@ class SpecialIdWare {
         capsuleRadius: _capsuleInt(json, 'radius', 20),
         capsuleHeight: _capsuleInt(json, 'height', 22),
         numberSize: _capsuleInt(json, 'number_size', 15),
+        shineStyle: _shine(json, 'style'),
+        shineColor: _shine(json, 'color').isEmpty ? '#FFFFFF' : _shine(json, 'color'),
+        shineSeconds: int.tryParse('${_shine(json, 'seconds')}') ?? 3,
         taken: json['taken'] == true,
         takenUntil: json['taken_until'] == null ? null : _str(json['taken_until']),
       );
@@ -157,4 +171,12 @@ int _capsuleInt(Map<String, dynamic> json, String key, int fallback) {
   if (nested > 0) return nested;
   final flat = _int(json['capsule_$key']);
   return flat > 0 ? flat : fallback;
+}
+
+/// `shine: {style, color, seconds}` from the panel; empty when the reply has none.
+String _shine(Map<String, dynamic> json, String key) {
+  final raw = json['shine'];
+  if (raw is! Map) return '';
+  final v = raw[key];
+  return v == null ? '' : '$v';
 }
