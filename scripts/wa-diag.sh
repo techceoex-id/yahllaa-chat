@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 set -u
-DBC=appgo-mysql-1
-echo "== alat =="
-docker exec $DBC sh -lc 'command -v mysqlbinlog mariadb-binlog || echo "tidak ada mysqlbinlog"'
-echo "== versi =="
-docker exec $DBC sh -lc 'mysqld --version 2>&1 | head -1'
-echo "== cari tabel vip di binlog 7 (ringkas) =="
-docker exec $DBC sh -lc 'mysqlbinlog -vv --base64-output=DECODE-ROWS --database=$(printenv MYSQL_DATABASE) /var/lib/mysql/binlog.000007 2>/dev/null | grep -nE "^### (INSERT INTO|UPDATE|DELETE FROM) .vip_(wares|levels)." | awk -F: "{print \$2}" | sort | uniq -c | head' 2>&1 | head -12
+C=appgo-appgo-app-1
+echo "== alat binlog di host =="
+command -v mysqlbinlog mysqldump 2>/dev/null || echo "host: tidak ada"
+echo "== alat binlog di container db =="
+docker exec appgo-mysql-1 sh -lc 'ls /usr/bin | grep -i -E "binlog|mysqldump" || echo "container: tidak ada"'
+echo "== cadangan .sql di host =="
+find / -xdev -maxdepth 5 \( -name "*.sql" -o -name "*.sql.gz" -o -name "*.sql.zst" \) -newermt "-20 days" -size +100k 2>/dev/null | head -10
+echo "== cron backup =="
+crontab -l 2>/dev/null | head -10
+ls -laht /root 2>/dev/null | head -8
