@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 set -u
 C=appgo-appgo-app-1
-echo "== BETS bikini =="
-docker exec $C sh -lc 'grep -n "BETS" -A3 /app/app/MiniGame/BikiniEngine.php | head -12'
-echo "== controller bikini 55-120 =="
-docker exec $C sh -lc 'sed -n "55,120p" /app/app/Http/Controllers/MiniGameWalletController.php'
-echo "== chips di controller greedy/cf =="
-docker exec $C sh -lc 'grep -n "chips" /app/app/Http/Controllers/MiniGameWallet2Controller.php | head -12'
-echo "== bet di js bikini =="
-docker exec $C sh -lc 'grep -oE ".{60}(chips|betList|betOptions|bets)\b.{60}" /app/public/mini-game/bikini/game.js | head -10'
+docker exec $C php artisan tinker --execute='
+use Illuminate\Support\Facades\DB;
+echo "== special_id_wares ==\n";
+foreach (DB::table("special_id_wares")->get() as $w) {
+  echo "id=".$w->id." val=".$w->value." c1=".$w->color." c2=".$w->color2." c3=".$w->color3." c4=".$w->color4." efek=".$w->effect." capsule=".$w->capsule_color."/".$w->capsule_color2." tinggi=".($w->capsule_height??"-")." angka=".($w->number_size??"-")." kilau=".$w->shine_style."/".$w->shine_color."\n";
+}
+echo "== pemilik ==\n";
+foreach (DB::table("special_id_owners")->orderByDesc("id")->limit(5)->get() as $o) echo json_encode($o)."\n";
+' 2>&1 | tail -14
+echo "== kolom baru ada? =="
+docker exec $C php artisan tinker --execute='echo \Illuminate\Support\Facades\Schema::hasColumn("special_id_wares","capsule_height") ? "ya\n" : "belum\n";' 2>&1 | tail -2
