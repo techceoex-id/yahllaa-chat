@@ -65,7 +65,7 @@ class SpecialIdController extends Controller
                     'plate' => $plates[(int) $w->plate_level] ?? null,
                     'for_sale' => (int) $w->for_sale === 1,
                     'taken' => $owner !== null,
-                    'taken_until' => $owner?->expires_at?->toIso8601String(),
+                    'taken_until' => $owner?->expires_at ? \Illuminate\Support\Carbon::parse((string) $owner->expires_at)->toIso8601String() : null,
                 ];
             })
             ->all();
