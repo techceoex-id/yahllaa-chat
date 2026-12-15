@@ -4,5 +4,9 @@
     "Products": "商品",
     "store_types_up": "上移",
     "store_types_down": "下移",
-    "Event prize products": "活动奖品商品"
+    "Event prize products": "活动奖品商品",
+    "Special ID": "靓号",
+    "No special IDs available": "暂无可用靓号",
+    "Special IDs on sale will appear here.": "在售靓号将显示在这里。",
+    "This ID is taken right now": "该靓号目前已被占用"
 }
