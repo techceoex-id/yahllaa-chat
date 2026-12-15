@@ -1,11 +1,9 @@
 #!/usr/bin/env bash
 set -u
-C=appgo-appgo-app-1
-DBC=$(docker ps --format '{{.Names}}' | grep -iE "mysql|mariadb|db" | head -1)
-echo "== wadah db: $DBC =="
-echo "== mysqlbinlog =="
-docker exec $DBC sh -lc 'which mysqlbinlog mariadb-binlog 2>/dev/null; ls /var/lib/mysql/binlog.* 2>/dev/null | head; ls -la /var/lib/mysql/binlog.* 2>/dev/null | head -9'
-echo "== rentang waktu binlog =="
-for f in 000001 000002 000003 000004 000005 000006 000007; do
-  docker exec $DBC sh -lc "mysqlbinlog --base64-output=DECODE-ROWS /var/lib/mysql/binlog.$f 2>/dev/null | grep -m1 -E '^#[0-9]{6}' | head -1; mysqlbinlog /var/lib/mysql/binlog.$f 2>/dev/null | grep -E '^#[0-9]{6} ' | tail -1" 2>&1 | sed "s/^/$f: /"
-done
+DBC=appgo-mysql-1
+echo "== alat =="
+docker exec $DBC sh -lc 'command -v mysqlbinlog mariadb-binlog || echo "tidak ada mysqlbinlog"'
+echo "== versi =="
+docker exec $DBC sh -lc 'mysqld --version 2>&1 | head -1'
+echo "== cari tabel vip di binlog 7 (ringkas) =="
+docker exec $DBC sh -lc 'mysqlbinlog -vv --base64-output=DECODE-ROWS --database=$(printenv MYSQL_DATABASE) /var/lib/mysql/binlog.000007 2>/dev/null | grep -nE "^### (INSERT INTO|UPDATE|DELETE FROM) .vip_(wares|levels)." | awk -F: "{print \$2}" | sort | uniq -c | head' 2>&1 | head -12
