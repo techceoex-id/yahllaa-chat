@@ -1,15 +1,14 @@
 #!/usr/bin/env bash
 set -u
 C=appgo-appgo-app-1
-echo "== vip_wares =="
+echo "== backups =="
+docker exec $C sh -lc 'ls -laht /app/storage/app/backups 2>/dev/null | head -15'
+echo "== db host =="
+docker exec $C sh -lc 'grep -E "^DB_(HOST|DATABASE|USERNAME|CONNECTION)=" /app/.env'
+echo "== vip_levels sekarang =="
 docker exec $C php artisan tinker --execute='
-echo "total=".\Modules\VipCenter\Entities\VipWare::query()->count()."\n";
-echo "terisi=".\Modules\VipCenter\Entities\VipWare::query()->where("ware_id",">",0)->count()."\n";
-foreach (\Modules\VipCenter\Entities\VipWare::query()->orderBy("id")->limit(12)->get() as $r) echo $r->id." lv=".$r->level_id." ".$r->privilege." ware=".$r->ware_id."\n";
-echo "levels=".\Modules\VipCenter\Entities\VipLevel::query()->count()."\n";
-' 2>&1 | tail -20
-echo "== backup tabel? =="
-docker exec $C sh -lc 'ls /app/storage/app 2>/dev/null | head; ls /tmp/*.bak /tmp/*.sql 2>/dev/null | head'
-echo "== view vip wares =="
-docker exec $C sh -lc 'ls /app/Modules/VipCenter/Resources/views/admin/'
-docker exec $C sh -lc 'ls -la /app/Modules/VipCenter/Resources/views/admin/ /app/Modules/VipCenter/Http/Controllers/Web/ | head -30'
+foreach (\Modules\VipCenter\Entities\VipLevel::query()->orderBy("number")->get() as $l) echo $l->id." n=".$l->number." ".$l->name." price=".$l->price." img=".($l->image?"ya":"-")." bg=".($l->background?"ya":"-")." upd=".$l->updated_at."\n";
+echo "user_vips=".\Modules\VipCenter\Entities\UserVip::query()->count()."\n";
+' 2>&1 | tail -12
+echo "== binlog / dump lain =="
+docker exec $C sh -lc 'find / -xdev \( -name "*.sql" -o -name "*.sql.gz" -o -name "*dump*" \) -mtime -10 -size +10k 2>/dev/null | grep -v vendor | head -10'
