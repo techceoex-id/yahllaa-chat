@@ -41,7 +41,7 @@ class DedicateController extends MainController
                 (int) $form->ware_id,
                 $form->days === null || $form->days === '' ? null : (int) $form->days,
                 'admin',
-                (int) (admin_user_id() ?? 0)
+                (int) (\Encore\Admin\Facades\Admin::user()?->id ?? 0)
             );
 
             admin_toastr($ok ? 'ID diberikan' : 'Gagal: ID sudah ada pemiliknya atau data tidak valid', $ok ? 'success' : 'error');
