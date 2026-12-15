@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
 set -u
 C=appgo-appgo-app-1
-echo "== sendToStream =="
-docker exec $C sh -lc "grep -rn -A14 'function sendToStream' /app/Modules/VoiceRooms/Support/RoomData.php | cut -c1-150" 2>&1
+echo "== announce block =="
+docker exec $C sh -lc "grep -n -A26 'lucky_cashback.announce' /app/Modules/VoiceRooms/Gifts/Lucky/RoomLuckyRegistration.php | cut -c1-160" 2>&1
