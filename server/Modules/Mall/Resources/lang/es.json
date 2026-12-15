@@ -4,5 +4,9 @@
     "Products": "Productos",
     "store_types_up": "Subir",
     "store_types_down": "Bajar",
-    "Event prize products": "Productos de premios de eventos"
+    "Event prize products": "Productos de premios de eventos",
+    "Special ID": "ID especial",
+    "No special IDs available": "No hay ID especiales disponibles",
+    "Special IDs on sale will appear here.": "Los ID especiales en venta aparecerán aquí.",
+    "This ID is taken right now": "Este ID está ocupado ahora mismo"
 }
