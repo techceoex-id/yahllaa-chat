@@ -147,6 +147,12 @@ final class SpecialIds
 
         self::log($userId, $wareId, 'give', $adminId, $days === null ? null : $days . ' hari');
 
+        // Yang baru dibeli atau diberikan langsung dipakai: ID asli terganti saat itu juga, tanpa harus menekan Pakai.
+        // ID lain yang sedang dipakai ikut terlepas (wear() melepas semuanya dulu), dan durasi mulai dihitung di sini.
+        if ($row->exists) {
+            self::wear($userId, (int) $row->id);
+        }
+
         return $row->exists;
     }
 
