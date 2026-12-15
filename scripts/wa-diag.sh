@@ -1,28 +1,24 @@
 #!/usr/bin/env bash
 set -u
 C=appgo-appgo-app-1
-echo "== setting sekarang =="
+echo "== default di kode =="
+docker exec $C sh -lc 'grep -n "BANNER_MIN\|banner_min" /app/Modules/LuckyCashback/Support/LuckyCashbackSettings.php | head -12'
+echo "== nilai yang dipakai service =="
 docker exec $C php artisan tinker --execute='
-use Illuminate\Support\Facades\DB;
-foreach (DB::table("settings")->where("key","like","lucky_cashback%")->orderBy("key")->get(["key","value"]) as $s) echo $s->key." = ".substr((string)$s->value,0,80)."\n";
-' 2>&1 | tail -20
-echo "== set banner_min_multiplier = 3 =="
+$r = new ReflectionClass(\Modules\LuckyCashback\Support\LuckyCashbackSettings::class);
+$o = $r->newInstanceWithoutConstructor();
+$m = $r->getMethod("all"); $m->setAccessible(true);
+$all = $m->invoke($o);
+foreach ($all as $k=>$v) if (stripos($k,"banner")!==false) echo $k." = ".json_encode($v)."\n";
+' 2>&1 | tail -8
+echo "== simulasi round mult 3 =="
 docker exec $C php artisan tinker --execute='
-use Illuminate\Support\Facades\DB;
-$k="lucky_cashback_banner_min_multiplier";
-$now = DB::table("settings")->where("key",$k)->first();
-if ($now) { DB::table("settings")->where("key",$k)->update(["value"=>"3","updated_at"=>now()]); echo "diubah dari ".$now->value." ke 3\n"; }
-else { DB::table("settings")->insert(["key"=>$k,"value"=>"3","created_at"=>now(),"updated_at"=>now()]); echo "dibuat = 3\n"; }
-$k2="lucky_cashback_banner_min_win";
-$w = DB::table("settings")->where("key",$k2)->first();
-echo "min_win sekarang: ".($w->value ?? "tidak ada")."\n";
-' 2>&1 | tail -6
-echo "== cek hasil =="
-docker exec $C php artisan tinker --execute='
-use Illuminate\Support\Facades\DB;
-foreach (DB::table("settings")->whereIn("key",["lucky_cashback_banner_min_multiplier","lucky_cashback_banner_min_win"])->get(["key","value"]) as $s) echo $s->key." = ".$s->value."\n";
-' 2>&1 | tail -5
-docker exec $C php artisan cache:clear >/dev/null 2>&1
-docker exec $C php artisan octane:reload >/dev/null 2>&1
-echo reload-ok
-docker exec $C php artisan module:list 2>&1 | grep -c "\[Enabled\]"
+use Modules\LuckyCashback\Entities\LuckyCashbackRound as R;
+$round = new R(["cost"=>10000,"number"=>1,"multiplier"=>3,"win"=>30000,"base_win"=>500,"user_id"=>4,"room_id"=>1]);
+echo "totalWin=".$round->totalWin()."\n";
+$svc = app(\Modules\LuckyCashback\Services\LuckyCashbackRoundService::class);
+$ref = new ReflectionClass($svc);
+$m = $ref->getMethod("payload"); $m->setAccessible(true);
+$p = $m->invoke($svc, $round);
+echo "banner=".json_encode($p["banner"] ?? null)." mult=".json_encode($p["mult"] ?? null)."\n";
+' 2>&1 | tail -8
