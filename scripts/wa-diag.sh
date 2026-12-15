@@ -8,13 +8,11 @@ try {
   $r = Illuminate\Http\Request::create("/api/v2/special-ids", "GET");
   $r->setUserResolver(fn () => $u);
   $res = $c->index($r);
-  echo "OK len=".strlen($res->getContent())."\n";
-  echo substr($res->getContent(), 0, 300)."\n";
+  echo "HASIL_OK len=".strlen($res->getContent())." isi=".substr($res->getContent(),0,200)."\n";
 } catch (\Throwable $e) {
-  echo "ERR ".get_class($e).": ".$e->getMessage()."\n";
-  echo "AT ".$e->getFile().":".$e->getLine()."\n";
+  echo "HASIL_ERR ".get_class($e).": ".$e->getMessage()." @ ".basename($e->getFile()).":".$e->getLine()."\n";
 }
-' 2>&1 | tail -8
-echo "== log ekor =="
-docker exec $C sh -c 'ls -t storage/logs/*.log 2>/dev/null | head -3'
-docker exec $C sh -c 'tail -n 60 storage/logs/laravel.log 2>/dev/null | grep -E "^\[" | tail -6'
+' 2>&1 | grep HASIL_
+echo "== log error =="
+docker exec $C sh -c 'grep -a "special-ids" storage/logs/laravel-2026-12-15.log | tail -2 | cut -c1-500'
+docker exec $C sh -c 'grep -a -E "^\[2026-12-15" storage/logs/laravel-2026-12-15.log | grep -aiE "error|exception" | tail -4 | cut -c1-600'
