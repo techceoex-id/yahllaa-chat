@@ -89,14 +89,14 @@ class SpecialIdStoreKind extends StoreKind {
         onTap: preview,
         child: _Capsule(
           colors: ware?.capsuleColors ?? const <String>[],
-          height: ware?.capsuleHeight ?? 22,
+          height: (ware?.capsuleHeight ?? 22).toDouble(),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (plate != null) ...[
                 // the plate is exactly the height of the capsule, so the two are one short line
-                _PlateBox(height: ware?.capsuleHeight ?? 22, child: CacheSvgaWidget(url: plate.url, width: 26, height: 26, boxFit: BoxFit.contain, pauseWhenHidden: true)),
+                _PlateBox(height: (ware?.capsuleHeight ?? 22).toDouble(), child: CacheSvgaWidget(url: plate.url, width: 26, height: 26, boxFit: BoxFit.contain, pauseWhenHidden: true)),
                 const SizedBox(width: 4),
               ],
               _RunningNumber(
@@ -138,12 +138,12 @@ class SpecialIdStoreKind extends StoreKind {
     final ware = _byId[item.id ?? ''];
     return _Capsule(
       colors: ware?.capsuleColors ?? const <String>[],
-      height: ware?.capsuleHeight ?? 22,
+      height: (ware?.capsuleHeight ?? 22).toDouble(),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (ware?.plate != null) ...[
-            _PlateBox(height: ware?.capsuleHeight ?? 22, child: CacheSvgaWidget(url: ware!.plate!.url, width: 26, height: 26, boxFit: BoxFit.contain)),
+            _PlateBox(height: (ware?.capsuleHeight ?? 22).toDouble(), child: CacheSvgaWidget(url: ware!.plate!.url, width: 26, height: 26, boxFit: BoxFit.contain)),
             const SizedBox(width: 5),
           ],
           _RunningNumber(
