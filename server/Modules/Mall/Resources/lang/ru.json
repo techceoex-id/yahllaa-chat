@@ -4,5 +4,9 @@
     "Products": "Товары",
     "store_types_up": "Вверх",
     "store_types_down": "Вниз",
-    "Event prize products": "Товары — призы событий"
+    "Event prize products": "Товары — призы событий",
+    "Special ID": "Особый ID",
+    "No special IDs available": "Нет доступных особых ID",
+    "Special IDs on sale will appear here.": "Особые ID, доступные для покупки, появятся здесь.",
+    "This ID is taken right now": "Этот ID сейчас занят"
 }
