@@ -80,6 +80,7 @@ class IdentityHeaderBlock extends StatelessWidget {
                     chips: false,
                     leadMarks: false,
                     markHeight: IdentityTokens.headerMark,
+                    wrapMarks: true,
                     listens: false,
                     topGap: gap,
                     alignment: WrapAlignment.start,
