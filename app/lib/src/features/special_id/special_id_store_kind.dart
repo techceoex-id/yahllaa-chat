@@ -89,20 +89,21 @@ class SpecialIdStoreKind extends StoreKind {
         onTap: preview,
         child: _Capsule(
           colors: ware?.capsuleColors ?? const <String>[],
+          height: ware?.capsuleHeight ?? 22,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (plate != null) ...[
                 // the plate is exactly the height of the capsule, so the two are one short line
-                _PlateBox(child: CacheSvgaWidget(url: plate.url, width: 26, height: 26, boxFit: BoxFit.contain, pauseWhenHidden: true)),
+                _PlateBox(height: ware?.capsuleHeight ?? 22, child: CacheSvgaWidget(url: plate.url, width: 26, height: 26, boxFit: BoxFit.contain, pauseWhenHidden: true)),
                 const SizedBox(width: 4),
               ],
               _RunningNumber(
                 value: item.title?.isNotEmpty == true ? item.title! : (item.name ?? ''),
                 colors: ware?.colors ?? const <String>[],
                 effect: ware?.effect ?? '',
-                fontSize: 15,
+                fontSize: (ware?.numberSize ?? 15).toDouble(),
               ),
             ],
           ),
@@ -134,18 +135,19 @@ class SpecialIdStoreKind extends StoreKind {
     final ware = _byId[item.id ?? ''];
     return _Capsule(
       colors: ware?.capsuleColors ?? const <String>[],
+      height: ware?.capsuleHeight ?? 22,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (ware?.plate != null) ...[
-            _PlateBox(child: CacheSvgaWidget(url: ware!.plate!.url, width: 26, height: 26, boxFit: BoxFit.contain)),
+            _PlateBox(height: ware?.capsuleHeight ?? 22, child: CacheSvgaWidget(url: ware!.plate!.url, width: 26, height: 26, boxFit: BoxFit.contain)),
             const SizedBox(width: 5),
           ],
           _RunningNumber(
             value: item.title?.isNotEmpty == true ? item.title! : (item.name ?? ''),
             colors: ware?.colors ?? const <String>[],
             effect: ware?.effect ?? '',
-            fontSize: 16,
+            fontSize: (ware?.numberSize ?? 15).toDouble() + 1,
           ),
         ],
       ),
@@ -175,7 +177,9 @@ class SpecialIdStoreKind extends StoreKind {
 /// The pill the number sits in: fully round ends (stadium), the panel's colours when it gives them, and a low, tight body so the plate and
 /// the number stay one short line.
 class _Capsule extends StatelessWidget {
-  const _Capsule({required this.colors, required this.child});
+  const _Capsule({required this.colors, required this.child, this.height = 22});
+
+  final double height;
 
   final List<String> colors;
   final Widget child;
@@ -185,7 +189,7 @@ class _Capsule extends StatelessWidget {
     final stops = [for (final c in colors) Methods.safeHexColor(c)].whereType<Color>().toList();
     // the capsule is shorter than the plate: the plate (26) stays whole and rises a little above and below the pill
     return Container(
-      height: 22,
+      height: height,
       clipBehavior: Clip.none,
       padding: const EdgeInsets.only(left: 2, right: 10),
       decoration: BoxDecoration(
@@ -284,13 +288,14 @@ class GradientTranslation extends GradientTransform {
 /// The plate keeps its whole 26x26 picture inside a shorter capsule: it takes 26 of height without making the capsule taller, so the
 /// animation is never squeezed or cut.
 class _PlateBox extends StatelessWidget {
-  const _PlateBox({required this.child});
+  const _PlateBox({required this.child, this.height = 22});
   final Widget child;
+  final double height;
 
   @override
   Widget build(BuildContext context) => SizedBox(
         width: 26,
-        height: 22,
+        height: height,
         child: OverflowBox(minHeight: 26, maxHeight: 26, minWidth: 26, maxWidth: 26, child: child),
       );
 }
