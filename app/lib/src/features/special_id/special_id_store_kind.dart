@@ -47,6 +47,18 @@ class SpecialIdStoreKind extends StoreKind {
     return data;
   }
 
+  /// The store's grid is built from its own list; this tab's IDs come from the Special ID module, so the tab hands the grid its own items.
+  @override
+  Widget? buildTab(BuildContext context, StoreKindTab tab) {
+    final data = tab.state.extras[type];
+    if (data is! SpecialIdData) return null;
+    return tab.grid(
+      items: visibleItems(const [], data, tab.state.picks[type]),
+      isLoading: tab.state.tab(type).request.isLoading,
+      gridKey: const ValueKey('special_id_grid'),
+    );
+  }
+
   @override
   List<MallEntity> visibleItems(List<MallEntity> items, Object? extra, int? picked) {
     final data = extra is SpecialIdData ? extra : null;
