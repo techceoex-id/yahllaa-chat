@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -u
 C=appgo-appgo-app-1
-echo "== kolom gifts =="
-docker exec -w /app $C php artisan tinker --execute='$c=DB::select("SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name=\"gifts\""); echo implode(",", array_map(fn($x)=>$x->COLUMN_NAME,$c)), PHP_EOL;' 2>&1 | tail -3
-echo "== gift terbaru =="
-docker exec -w /app $C php artisan tinker --execute='foreach (DB::table("gifts")->orderByDesc("id")->limit(8)->get() as $r) { $a=(array)$r; echo $a["id"],"|",($a["name"]??""),"|",($a["price"]??""),"|t=",($a["type"]??"?"),"|s=",($a["status"]??"-"),"|e=",($a["enable"]??"-"),"|",($a["created_at"]??""),PHP_EOL; }' 2>&1 | tail -10
-echo "== rute gifts v2 =="
-docker exec -w /app $C php artisan route:list 2>/dev/null | grep -i "gifts/v2" | head -5
-echo "== controller v2 =="
-docker exec $C sh -lc "grep -rn 'type' /app/app/Http/Controllers/Api/GiftController.php 2>/dev/null | head -20"
+echo "== file gifts module =="
+docker exec $C sh -lc "ls /app/Modules/Gifts/Http/Controllers/Api/"
+echo "== method v2 =="
+docker exec $C sh -lc "sed -n '1,120p' /app/Modules/Gifts/Http/Controllers/Api/GiftController.php | grep -n 'Cache\|type\|enable\|gift_category\|function\|where' | head -40"
+echo "== kategori gift =="
+docker exec -w /app $C php artisan tinker --execute='foreach (DB::table("gift_categories")->get() as $r) { $a=(array)$r; echo $a["id"],"|",($a["name"]??""),"|type=",($a["type"]??"-"),PHP_EOL; }' 2>&1 | tail -8
+echo "== place gift row =="
+docker exec -w /app $C php artisan tinker --execute='$a=(array)DB::table("gifts")->where("id",9)->first(); foreach($a as $k=>$v){ echo $k,"=",substr((string)$v,0,60),PHP_EOL; }' 2>&1 | tail -22
