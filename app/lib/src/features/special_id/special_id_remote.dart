@@ -2,36 +2,38 @@ import 'package:general/src/core/index.dart';
 import 'package:general/src/features/special_id/special_id_end_points.dart';
 import 'package:general/src/features/special_id/special_id_models.dart';
 
-/// The Special ID calls. Every one of them answers null when it fails, so the page can say so instead of throwing.
+/// The Special ID calls the store needs.
 class SpecialIdRemote {
   SpecialIdRemote(this._dio);
 
   final DioFactory _dio;
 
-  Future<SpecialIdData?> list() async {
-    final result = await execute<SpecialIdData?>(() async {
-      final response = await _dio.get(SpecialIdEndPoints.list);
-      final body = response.data;
-      final data = body is Map ? body['data'] : null;
-      return data is Map ? SpecialIdData.fromJson(Map<String, dynamic>.from(data)) : null;
-    });
-    return result.fold((_) => null, (data) => data);
+  /// The categories and the IDs on sale. THROWS when the call fails, so the store shows its error with "retry"
+  /// (an empty list on failure would show the tab as empty).
+  Future<SpecialIdData> list() async {
+    final response = await _dio.get(SpecialIdEndPoints.list);
+    final body = response.data;
+    final data = body is Map ? body['data'] : null;
+    if (data is! Map) throw StateError('special ids: no data');
+    return SpecialIdData.fromJson(Map<String, dynamic>.from(data));
   }
 
-  Future<bool> _post(String url, Map<String, dynamic> body) async {
-    final result = await execute<bool>(() async {
-      final response = await _dio.post(url, data: body);
-      final data = response.data;
-      if (data is! Map) return false;
-      final code = data['code'];
-      return code == null || (code is num && code == 1) || '$code' == '1';
-    });
-    return result.fold((_) => false, (ok) => ok);
-  }
+  /// Buys the ID [wareId] with coins. The server charges nothing when the ID was taken meanwhile.
+  ResultFuture<BaseResponse<String>> buy(int wareId, String key) => execute<BaseResponse<String>>(() async {
+        final response = await _dio.post(SpecialIdEndPoints.buy, data: {'ware_id': wareId, 'key': key});
+        final body = response.data;
+        final map = body is Map ? body : const {};
+        final ok = '${map['code']}' == '1';
+        final message = '${map['message'] ?? ''}';
+        if (!ok) throw SpecialIdRefused(message);
+        return BaseResponse<String>(success: true, message: message, data: message);
+      });
+}
 
-  Future<bool> buy(int id, String key) => _post(SpecialIdEndPoints.buy, {'id': id, 'key': key});
-
-  Future<bool> wear(int id) => _post(SpecialIdEndPoints.wear, {'id': id});
-
-  Future<bool> takeOff(int id) => _post(SpecialIdEndPoints.takeOff, {'id': id});
+/// The server said no (taken, closed category, not enough coins). Its own words are the message.
+class SpecialIdRefused implements Exception {
+  SpecialIdRefused(this.message);
+  final String message;
+  @override
+  String toString() => message;
 }
