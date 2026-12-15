@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
 set -u
 C=appgo-appgo-app-1; D=/app
-echo "== pulihkan pool =="
-docker exec -w $D $C php artisan tinker --execute="\Modules\LuckyCashback\Entities\LuckyCashbackPool::query()->update(['balance'=>117497819659]); echo 'balance='.\Modules\LuckyCashback\Entities\LuckyCashbackPool::query()->value('balance');" 2>&1 | tail -2
-echo "== tiers mentah =="
-docker exec -w $D $C php artisan tinker --execute="\$t=settings()->get('lucky_cashback_tiers'); echo gettype(\$t).' :: '.substr(is_string(\$t)?\$t:json_encode(\$t),0,120);" 2>&1 | tail -2
-echo "== cleanTiers =="
-docker exec -w $D $C php artisan tinker --execute="\$t=settings()->get('lucky_cashback_tiers'); echo json_encode(\Modules\LuckyCashback\Support\CashbackCurve::cleanTiers(is_array(\$t)?\$t:(array)json_decode((string)\$t,true)));" 2>&1 | tail -2
+echo "== konstruktor curve =="
+docker exec $C sh -lc "sed -n '25,50p' /app/Modules/LuckyCashback/Support/CashbackCurve.php | cut -c1-140" 2>&1
+echo "== uji chances =="
+docker exec -w $D $C php artisan tinker --execute="\$t=settings()->get('lucky_cashback_tiers'); \$tiers=is_array(\$t)?\$t:(array)json_decode((string)\$t,true); \$c=new \Modules\LuckyCashback\Support\CashbackCurve(\$tiers, (int)settings()->get('lucky_cashback_tilt'), (int)settings()->get('lucky_cashback_return_percent')); echo json_encode(['sum'=>array_sum(\$c->chances()),'pick0'=>\$c->pick(0),'pick5000'=>\$c->pick(5000),'aff3'=>\$c->affordable(3,10000,117497819659)]);" 2>&1 | tail -3
