@@ -95,6 +95,9 @@ final class SpecialIds
             'capsule' => [
                 'colors' => array_values(array_filter([$ware->capsule_color, $ware->capsule_color2], fn ($c) => is_string($c) && trim($c) !== '')),
                 'radius' => (int) ($ware->capsule_radius ?? 20),
+                // ukuran tampilan diatur dari panel: tinggi kolom dan besar angka
+                'height' => (int) ($ware->capsule_height ?? 22),
+                'number_size' => (int) ($ware->number_size ?? 15),
             ],
             'plate' => $plate,
             'expires_at' => $row->expires_at?->toIso8601String(),
