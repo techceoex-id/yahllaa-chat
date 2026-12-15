@@ -28,12 +28,23 @@ class SpecialIdController extends Controller
             ->map(fn (SpecialIdCategory $c): array => ['id' => (int) $c->id, 'name' => (string) $c->name])
             ->all();
 
+        $plates = [];
+        foreach (\Modules\SpecialId\Entities\SpecialIdPlate::query()->get() as $pl) {
+            if (trim((string) $pl->image) === '') {
+                continue;
+            }
+            $plates[(int) $pl->level] = [
+                'level' => (int) $pl->level,
+                'url' => function_exists('getImagePath') ? (string) getImagePath((string) $pl->image) : asset('storage/' . ltrim((string) $pl->image, '/')),
+                'type' => (string) ($pl->image_type ?: 'svga'),
+            ];
+        }
         $wares = SpecialIdWare::query()
             ->where('status', 1)
             ->orderBy('price')
             ->orderBy('value')
             ->get()
-            ->map(function (SpecialIdWare $w): array {
+            ->map(function (SpecialIdWare $w) use ($plates): array {
                 $owner = SpecialIds::currentOwner((int) $w->id);
 
                 return [
@@ -51,6 +62,7 @@ class SpecialIdController extends Controller
                     'shine_color' => (string) ($w->shine_color ?: '#FFFFFF'),
                     'shine_seconds' => max(1, (int) ($w->shine_speed ?? 3)),
                     'plate_level' => (int) $w->plate_level,
+                    'plate' => $plates[(int) $w->plate_level] ?? null,
                     'for_sale' => (int) $w->for_sale === 1,
                     'taken' => $owner !== null,
                     'taken_until' => $owner?->expires_at?->toIso8601String(),
