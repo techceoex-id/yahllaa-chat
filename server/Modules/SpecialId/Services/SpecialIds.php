@@ -100,9 +100,21 @@ final class SpecialIds
                 'number_size' => (int) ($ware->number_size ?? 15),
             ],
             'plate' => $plate,
-            'expires_at' => $row->expires_at?->toIso8601String(),
+            'expires_at' => self::iso($row->expires_at),
             'permanent' => $row->expires_at === null,
         ];
+    }
+
+    /** Kolom tanggal bisa datang sebagai Carbon atau string mentah dari query builder; keduanya jadi ISO-8601. */
+    private static function iso($value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        return $value instanceof \DateTimeInterface
+            ? \Illuminate\Support\Carbon::instance($value)->toIso8601String()
+            : \Illuminate\Support\Carbon::parse((string) $value)->toIso8601String();
     }
 
     private static function url(string $path): string
@@ -234,7 +246,7 @@ final class SpecialIds
             $shape = self::shape($row, $ware);
             $shape['worn'] = (int) $row->worn === 1;
             $shape['can_send'] = $row->first_worn_at === null;
-            $shape['first_worn_at'] = $row->first_worn_at?->toIso8601String();
+            $shape['first_worn_at'] = self::iso($row->first_worn_at);
             $out[] = $shape;
         }
 
