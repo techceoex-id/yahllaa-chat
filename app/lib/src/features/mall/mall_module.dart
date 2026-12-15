@@ -27,7 +27,7 @@ import 'package:general/src/core/widgets/image_widget.dart';
 import 'package:general/src/core/network/dio_factory.dart';
 import 'package:general/src/core/routes/routes.dart';
 import 'package:general/src/features/mall/mall.dart';
-import 'package:general/src/features/special_id/special_id_kind.dart';
+import 'package:general/src/features/special_id/special_id_store_kind.dart';
 import 'package:general/src/features/mall/presentation/bag/bloc/bag_send_bloc/bag_send_bloc.dart';
 import 'package:general/src/features/mall/domain/use_case/get_user_intro_use_case.dart';
 import 'package:general/src/features/mall/domain/use_case/get_vip_frames_uc.dart';
@@ -100,7 +100,7 @@ class MallModule
   @override
   void registerDependencies(GetIt di) {
     // the ID Cantik tab: the Special ID module's own list and page
-    StoreKinds.register(const SpecialIdKind());
+    StoreKinds.register(SpecialIdStoreKind());
     bagSpace.slug; // creates and registers the cache space
     listenStoreTypes();
     di.registerLazySingleton<BaseBagRemoteDataSource>(
