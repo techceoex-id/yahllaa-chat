@@ -4,5 +4,9 @@
     "Products": "Produk",
     "store_types_up": "Alih ke atas",
     "store_types_down": "Alih ke bawah",
-    "Event prize products": "Produk hadiah acara"
+    "Event prize products": "Produk hadiah acara",
+    "Special ID": "ID Istimewa",
+    "No special IDs available": "Tiada ID Istimewa tersedia",
+    "Special IDs on sale will appear here.": "ID Istimewa yang dijual akan dipaparkan di sini.",
+    "This ID is taken right now": "ID ini sedang dimiliki"
 }
