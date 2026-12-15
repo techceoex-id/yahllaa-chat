@@ -3,13 +3,25 @@ set -u
 C=appgo-appgo-app-1
 docker exec $C php artisan tinker --execute='
 $u = App\Models\User::query()->find(1);
-$p = Modules\Vip\Services\VipService::page($u);
-$bad = [];
-foreach ($p["levels"] as $i => $lv) {
-  foreach (["level","price","days"] as $k) { if (!is_int($lv[$k] ?? null)) $bad[] = "level[$i].$k=".var_export($lv[$k] ?? null, true); }
-  foreach (($lv["privileges"] ?? []) as $j => $pr) { if (!is_int($pr["kind"] ?? null)) $bad[] = "level[$i].privileges[$j].kind=".var_export($pr["kind"] ?? null, true); }
-}
-if (!is_int($p["active_level"] ?? null)) $bad[] = "active_level=".var_export($p["active_level"] ?? null, true);
-echo "levels=".count($p["levels"])." nulls=".count($bad)."\n";
-echo implode("\n", array_slice($bad, 0, 12))."\n";
-' 2>&1 | tail -16
+$tok = $u->createToken("diag")->plainTextToken;
+echo "TOKEN=".$tok."\n";
+' 2>&1 | grep TOKEN= | sed 's/TOKEN=//' > /tmp/tok.txt
+T=$(cat /tmp/tok.txt)
+echo "token len: ${#T}"
+curl -s -H "Authorization: Bearer $T" -H "Accept: application/json" https://api.yahllaachat.my.id/api/v1/vip -o /tmp/vip.json -w "http: %{http_code}\n"
+docker cp /tmp/vip.json $C:/tmp/vip.json >/dev/null 2>&1 || true
+docker exec $C php artisan tinker --execute='
+$j = json_decode(file_get_contents("/tmp/vip.json"), true);
+echo "top keys: ".implode(",", array_keys($j))."\n";
+$body = $j["data"] ?? $j;
+echo "body keys: ".implode(",", array_keys($body))."\n";
+$bad=[];
+$walk = function($v, $path) use (&$walk, &$bad) {
+  if (is_array($v)) { foreach ($v as $k => $x) $walk($x, $path === "" ? (string) $k : $path.".".$k); return; }
+  if (preg_match("/(^|\.)(level|price|days|kind|active_level)$/", $path) && !is_int($v)) $bad[] = $path."=".var_export($v, true);
+};
+$walk($body, "");
+echo "bad=".count($bad)."\n";
+echo implode("\n", array_slice($bad, 0, 15))."\n";
+' 2>&1 | tail -22
+docker exec $C php artisan tinker --execute='App\Models\PersonalAccessToken::query()->where("name","diag")->delete();' >/dev/null 2>&1 || true
