@@ -1,25 +1,21 @@
 #!/usr/bin/env bash
 set -u
 C=appgo-appgo-app-1
-echo "== cadangkan rute inti =="
-docker exec $C sh -lc 'cp /app/routes/api.php /tmp/api.php.before-vip-restore && echo cadangan-ok'
-echo "== buang adapter /v1/vip buatan saya dari routes/api.php (tanpa menyentuh modul) =="
-docker exec $C php -r '
-$p="/app/routes/api.php"; $s=file_get_contents($p);
-$start=strpos($s,"// The VIP page the installed app reads (/api/v1/vip).");
-if($start!==false){ $s=rtrim(substr($s,0,$start))."\n"; file_put_contents($p,$s); echo "adapter dibuang\n"; } else { echo "adapter tidak ditemukan\n"; }
-'
-docker exec $C php -l /app/routes/api.php
-echo "== ganti modul aktif =="
-docker exec $C php artisan module:disable VipCenter 2>&1 | tail -2
-docker exec $C php artisan module:enable Vip 2>&1 | tail -2
-echo "== cache =="
-docker exec $C php artisan route:clear 2>&1 | tail -1
-docker exec $C php artisan feature:clear 2>&1 | tail -1
-docker exec $C php artisan feature:cache 2>&1 | tail -2
-docker exec $C php artisan cache:clear 2>&1 | tail -1
-docker exec $C php artisan octane:reload 2>&1 | tail -1
-echo "== modul =="
-docker exec $C php artisan module:list 2>&1 | grep -E "Vip|Disabled"
-echo "== rute v1/vip =="
-docker exec $C php artisan route:list 2>&1 | grep -E "v1/vip" | head -10
+echo "== sisa adapter buatan saya? =="
+docker exec $C sh -lc 'grep -c "VipV1Controller" /app/routes/api.php; ls /app/app/Http/Controllers/Api/VipV1Controller.php 2>&1'
+echo "== jawaban asli modul Vip untuk user 4 (VIP 7 aktif) =="
+docker exec $C php artisan tinker --execute='
+$u = \App\Models\User::query()->find(4);
+auth()->login($u);
+$c = app(\Modules\Vip\Http\Controllers\Api\VipController::class);
+$j = json_decode($c->index(request())->getContent(), true);
+$d = $j["data"] ?? $j;
+echo "active_level=".json_encode($d["active_level"] ?? null)." coin_image=".json_encode($d["coin_image"] ?? null)."\n";
+foreach (($d["levels"] ?? []) as $lv) { if (($lv["level"] ?? 0) == 7) {
+  echo "lv7 badge=".json_encode($lv["badge"] ?? null)." card=".json_encode($lv["card"] ?? null)."\n";
+  foreach (["identity","assets"] as $sec) foreach (($lv[$sec] ?? []) as $it) echo $sec." ".$it["item"]." title=".$it["title"]." media=".json_encode($it["media"] ?? ($it["media_url"] ?? null))." value=".json_encode($it["value"] ?? null)."\n";
+  echo "privileges=".count($lv["privileges"] ?? [])."\n";
+}}
+' 2>&1 | tail -30
+echo "== url media bisa dibuka? =="
+docker exec $C sh -lc 'curl -s -o /dev/null -w "badge %{http_code}\n" https://api.yahllaachat.my.id/storage/vip/badge_url_9MFe4h5T4v5z.webp; curl -s -o /dev/null -w "root %{http_code}\n" https://api.yahllaachat.my.id/'
