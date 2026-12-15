@@ -227,7 +227,7 @@ class LuckyCashbackController {
   bool get _effectsMuted =>
       Places.flag('games.launch', 'gameOpen') ||
       Places.flag('room.stage', 'minimized') ||
-      !Places.flag('room.stage', 'onStageRoute');
+      !(Places.flag('room.stage', 'onStageRoute') || comboOpen);
 
   void show(LuckyCashbackOutcome outcome) {
     if (_seen.contains(outcome.roundId)) return;
