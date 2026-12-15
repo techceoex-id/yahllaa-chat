@@ -1,25 +1,16 @@
 #!/usr/bin/env bash
 set -u
 C=appgo-appgo-app-1
-echo "== tulis berkas =="
-echo 'PD9waHAKCnJldHVybiBbCiAgICAnZnJlZXpfY2hhcmdlJyA9PiAnWW91ciB3YWxsZXQgaGFzIGJlZW4gZnJvemVuLiBDb250YWN0IHRoZSBhZG1pbmlzdHJhdGlvbiEnLAogICAgJ2Jsb2NrUm9vbScgPT4gJzphY3Rpb25OYW1lIGV4cGVsbGVkIDpuYW1lIGZvciA6ZHVyYXRpb24gIG1pbicsCiAgICAncGVybWFuZW50QmFuUm9vbScgPT4gJzphY3Rpb25OYW1lIHBlcm1hbmVudGx5IGJhbm5lZCA6bmFtZScsCiAgICAneW91QXJlQmFubmVkRnJvbVJvb20nID0+ICdZb3UgYXJlIGJhbm5lZCBmcm9tIHRoaXMgcm9vbScsCiAgICAna2lja2VkVGVtcG9yYXJpbHknID0+ICdZb3Ugd2VyZSBraWNrZWQgZnJvbSB0aGUgcm9vbSwgOm1pbnV0ZXMgbWludXRlKHMpIHJlbWFpbmluZycsCiAgICAnam9pbmVkUm9vbScgPT4gJ2pvaW5lZCB0aGUgcm9vbScsCiAgICAndXBkYXRlZF9zdWNjZXNzZnVsbHknID0+ICdVcGRhdGVkIHN1Y2Nlc3NmdWxseScsCiAgICAnYmFuX2V4cGlyZWQnID0+ICdFeHBpcmVkJywKICAgICdjaGFyaXNtYV9taXNzaW5nX293bmVyX2lkJyA9PiAnVGhlIHJvb20gb3duZXIgaXMgbWlzc2luZycsCiAgICAnY2hhcmlzbWFfcm9vbV9ub3RfZm91bmQnID0+ICdSb29tIG5vdCBmb3VuZCcsCiAgICAnY2hhcmlzbWFfeW91X2RvbnRfaGF2ZV9wZXJtaXNzaW9uJyA9PiAnWW91IGRvIG5vdCBoYXZlIHBlcm1pc3Npb24nLAogICAgJ3Jvb21fbGV2ZWwnID0+ICdSb29tIGxldmVsJywKXTsK' | base64 -d > /tmp/vr_api.php
-echo 'PD9waHAKCmRlY2xhcmUoc3RyaWN0X3R5cGVzPTEpOwoKdXNlIElsbHVtaW5hdGVcU3VwcG9ydFxGYWNhZGVzXFJvdXRlOwp1c2UgTW9kdWxlc1xWaXBDZW50ZXJcSHR0cFxDb250cm9sbGVyc1xBcGlcVmlwQ29udHJvbGxlcjsKClJvdXRlOjptaWRkbGV3YXJlKFsnYXV0aDpzYW5jdHVtJywgJ2NoZWNrTGF0ZXN0VG9rZW4nLCAnZ2VuZXJhbEJhbicsICd1cGRhdGUubGFzdC5zZWVuJ10pCiAgICAtPnByZWZpeCgndjIvdmlwJykKICAgIC0+Z3JvdXAoZnVuY3Rpb24gKCk6IHZvaWQgewogICAgICAgIFJvdXRlOjpnZXQoJy8nLCBbVmlwQ29udHJvbGxlcjo6Y2xhc3MsICdpbmRleCddKTsKICAgICAgICBSb3V0ZTo6cG9zdCgnL2J1eScsIFtWaXBDb250cm9sbGVyOjpjbGFzcywgJ2J1eSddKTsKICAgICAgICBSb3V0ZTo6cG9zdCgnL2FjdGl2YXRlJywgW1ZpcENvbnRyb2xsZXI6OmNsYXNzLCAnYWN0aXZhdGUnXSk7CiAgICAgICAgUm91dGU6OnBvc3QoJy9zdG9wJywgW1ZpcENvbnRyb2xsZXI6OmNsYXNzLCAnc3RvcCddKTsKICAgICAgICBSb3V0ZTo6cG9zdCgnL2dpZnQnLCBbVmlwQ29udHJvbGxlcjo6Y2xhc3MsICdnaWZ0J10pOwogICAgfSk7CgovLyBUaGUgYXBwJ3MgVklQIHBhZ2UgYXNrcyB1bmRlciAvdjEgKFZpcEVuZFBvaW50cy5iYXNlKTsgdGhlIG1vZHVsZSBhbnN3ZXJzIHVuZGVyIC92Mi4gVGhlIHNhbWUgY29udHJvbGxlciBzZXJ2ZXMgYm90aCBzbyBhbiBpbnN0YWxsZWQgYXBwIGtlZXBzCi8vIHdvcmtpbmc6IHRoZSBwYWdlLCBidXlpbmcsIGdpZnRpbmcsIHdlYXJpbmcgYW5kIHRoZSBvbi9vZmYgc3dpdGNoLgpSb3V0ZTo6bWlkZGxld2FyZShbJ2F1dGg6c2FuY3R1bScsICdjaGVja0xhdGVzdFRva2VuJywgJ2dlbmVyYWxCYW4nLCAndXBkYXRlLmxhc3Quc2VlbiddKQogICAgLT5wcmVmaXgoJ3YxL3ZpcCcpCiAgICAtPmdyb3VwKGZ1bmN0aW9uICgpOiB2b2lkIHsKICAgICAgICBSb3V0ZTo6Z2V0KCcvJywgW1ZpcENvbnRyb2xsZXI6OmNsYXNzLCAnaW5kZXgnXSk7CiAgICAgICAgUm91dGU6OnBvc3QoJy9idXknLCBbVmlwQ29udHJvbGxlcjo6Y2xhc3MsICdidXknXSk7CiAgICAgICAgUm91dGU6OnBvc3QoJy9naWZ0JywgW1ZpcENvbnRyb2xsZXI6OmNsYXNzLCAnZ2lmdCddKTsKICAgICAgICBSb3V0ZTo6cG9zdCgnL3dlYXInLCBbVmlwQ29udHJvbGxlcjo6Y2xhc3MsICdhY3RpdmF0ZSddKTsKICAgICAgICBSb3V0ZTo6cG9zdCgnL3N3aXRjaCcsIGZ1bmN0aW9uIChcSWxsdW1pbmF0ZVxIdHRwXFJlcXVlc3QgJHJlcXVlc3QpIHsKICAgICAgICAgICAgcmV0dXJuICRyZXF1ZXN0LT5ib29sZWFuKCdvbicsIHRydWUpCiAgICAgICAgICAgICAgICA/IGFwcChWaXBDb250cm9sbGVyOjpjbGFzcyktPmFjdGl2YXRlKCRyZXF1ZXN0KQogICAgICAgICAgICAgICAgOiBhcHAoVmlwQ29udHJvbGxlcjo6Y2xhc3MpLT5zdG9wKCRyZXF1ZXN0KTsKICAgICAgICB9KTsKICAgICAgICBSb3V0ZTo6Z2V0KCcvZ2lmdHMnLCBbVmlwQ29udHJvbGxlcjo6Y2xhc3MsICdpbmRleCddKTsKICAgICAgICBSb3V0ZTo6Z2V0KCcvYmFnJywgW1ZpcENvbnRyb2xsZXI6OmNsYXNzLCAnaW5kZXgnXSk7CiAgICAgICAgUm91dGU6OmdldCgnL3NldHRpbmdzJywgW1ZpcENvbnRyb2xsZXI6OmNsYXNzLCAnaW5kZXgnXSk7CiAgICB9KTsK' | base64 -d > /tmp/vp_api.php
-docker cp /tmp/vr_api.php $C:/app/Modules/VoiceRooms/Resources/lang/en/api.php && echo vr-ok
-docker cp /tmp/vp_api.php $C:/app/Modules/VipCenter/Routes/api.php && echo vp-ok
-echo "== lint =="
-docker exec $C php -l /app/Modules/VoiceRooms/Resources/lang/en/api.php
-docker exec $C php -l /app/Modules/VipCenter/Routes/api.php
-echo "== tanda tangan ulang =="
-docker exec -e FEATURE_LOCAL_SIGNING_KEY=/var/local/keys/local-signing.key $C php artisan feature:catalogue voice_rooms --sign-local 2>&1 | tail -3
-docker exec -e FEATURE_LOCAL_SIGNING_KEY=/var/local/keys/local-signing.key $C php artisan feature:catalogue vipcenter --sign-local 2>&1 | tail -3
+echo "== cek tests Mall =="
+docker exec $C sh -lc 'ls /app/Modules/Mall/Tests 2>/dev/null | head -5'
+echo "== sign mall =="
+docker exec -e FEATURE_LOCAL_SIGNING_KEY=/var/local/keys/local-signing.key $C php artisan feature:catalogue mall --sign-local 2>&1 | tail -4
+echo "== nyalakan Events =="
+docker exec $C php artisan module:enable Events 2>&1 | tail -2
 echo "== cache =="
 docker exec $C php artisan feature:clear 2>&1 | tail -1
 docker exec $C php artisan feature:cache 2>&1 | tail -1
 docker exec $C php artisan cache:clear 2>&1 | tail -1
 docker exec $C php artisan octane:reload 2>&1 | tail -1
 echo "== modul =="
-docker exec $C php artisan module:list 2>&1 | grep -E "Disabled|VoiceRooms|VipCenter|Emoji|Music"
-echo "== api =="
-docker exec $C sh -c 'curl -s -o /dev/null -w "rooms %{http_code}\n" http://127.0.0.1:8000/api/rooms'
-docker exec $C sh -c 'curl -s -o /dev/null -w "v1vip %{http_code}\n" http://127.0.0.1:8000/api/v1/vip'
-docker exec $C sh -c 'curl -s -o /dev/null -w "v2vip %{http_code}\n" http://127.0.0.1:8000/api/v2/vip'
+docker exec $C php artisan module:list 2>&1 | grep -E "Disabled|Mall|Events|VoiceRooms"
