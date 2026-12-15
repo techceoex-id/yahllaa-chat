@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 set -u
 C=appgo-appgo-app-1
-timeout 180 docker exec -e FEATURE_LOCAL_SIGNING_KEY=/var/local/keys/local-signing.key "$C" php artisan feature:catalogue voice_rooms --sign-local 2>&1 | tail -4
-timeout 120 docker exec "$C" php artisan feature:cache --no-interaction < /dev/null 2>&1 | tail -2
-echo "== disabled =="
-docker exec $C php artisan module:list 2>/dev/null | grep -E "Disabled" | head -6 || echo "tidak ada yang disabled"
-echo "== enabled count =="
-docker exec $C php artisan module:list 2>/dev/null | grep -cE "Enabled"
-timeout 90 docker exec "$C" php artisan octane:reload < /dev/null >/dev/null 2>&1 || true
-echo "== cek api =="
-curl -s -o /dev/null -w "special-ids: %{http_code}\n" https://api.yahllaachat.my.id/api/v2/special-ids
+docker exec $C php artisan tinker --execute='
+$u = App\Models\User::query()->find(1);
+$p = Modules\Vip\Services\VipService::page($u);
+$bad = [];
+foreach ($p["levels"] as $i => $lv) {
+  foreach (["level","price","days"] as $k) { if (!is_int($lv[$k] ?? null)) $bad[] = "level[$i].$k=".var_export($lv[$k] ?? null, true); }
+  foreach (($lv["privileges"] ?? []) as $j => $pr) { if (!is_int($pr["kind"] ?? null)) $bad[] = "level[$i].privileges[$j].kind=".var_export($pr["kind"] ?? null, true); }
+}
+if (!is_int($p["active_level"] ?? null)) $bad[] = "active_level=".var_export($p["active_level"] ?? null, true);
+echo "levels=".count($p["levels"])." nulls=".count($bad)."\n";
+echo implode("\n", array_slice($bad, 0, 12))."\n";
+' 2>&1 | tail -16
