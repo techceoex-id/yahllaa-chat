@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 set -u
-C=appgo-appgo-app-1
-echo "== cari proyek flutter di vps =="
-docker exec "$C" sh -lc "ls -d /app/../*flutter* /app/../*appgo* /root/*appgo* 2>/dev/null | head; ls / | head -20"
-echo "== cari teks Sistem Tidak Tersedia di seluruh /app =="
-docker exec "$C" sh -lc "grep -rn 'Sistem Tidak Tersedia' /app --include=*.php --include=*.json --include=*.dart 2>/dev/null | head -5"
-echo "== cari kata instagram di json bahasa =="
-docker exec "$C" sh -lc "grep -rln -i instagram /app/lang /app/resources/lang /app/database 2>/dev/null | head -10"
-echo "== tabel/kolom instagram =="
-docker exec -w /app "$C" php artisan tinker --execute="try{ \$c=DB::select('SHOW COLUMNS FROM users LIKE \"%insta%\"'); echo json_encode(\$c); }catch(\Throwable \$e){ echo 'err '.\$e->getMessage(); }" 2>&1 | tail -3
+C=appgo-appgo-app-1; D=/app
+echo "== route fruit/game =="
+docker exec -w $D $C php artisan route:list 2>/dev/null | grep -iE "fruit|game|crazy" | head -20
+echo "== throttle di file game =="
+docker exec $C sh -lc "grep -rn 'throttle' /app/routes /app/Modules 2>/dev/null | grep -iE 'fruit|game|crazy|api' | head -20"
+echo "== limit umum =="
+docker exec $C sh -lc "grep -rn 'RateLimiter::for' /app/app/Providers /app/Modules 2>/dev/null | head -10"
+echo "== 429 di log hari ini =="
+docker exec $C sh -lc "grep -c '429' /app/storage/logs/laravel-2026-12-15.log 2>/dev/null; grep -o 'Too Many Attempts' /app/storage/logs/laravel-2026-12-15.log 2>/dev/null | wc -l"
+echo "== caddy rate limit =="
+grep -riE "rate_limit|limit_req|ratelimit" /opt/server/Caddyfile /opt/server/*.caddy 2>/dev/null | head -10
