@@ -4,5 +4,9 @@
     "Products": "商品",
     "store_types_up": "上へ移動",
     "store_types_down": "下へ移動",
-    "Event prize products": "イベント賞品"
+    "Event prize products": "イベント賞品",
+    "Special ID": "スペシャルID",
+    "No special IDs available": "利用可能なスペシャルIDはありません",
+    "Special IDs on sale will appear here.": "販売中のスペシャルIDがここに表示されます。",
+    "This ID is taken right now": "このIDは現在使用されています"
 }
