@@ -58,6 +58,8 @@ class WareController extends MainController
             return $out ?: '-';
         });
         $grid->column('capsule_radius', 'Radius');
+        $grid->column('capsule_height', 'Tinggi');
+        $grid->column('number_size', 'Angka');
         $grid->column('status', 'Aktif')->using([0 => 'Tidak', 1 => 'Ya']);
         $grid->column('for_sale', 'Dijual')->using([0 => 'Tidak', 1 => 'Ya']);
         $grid->column('pemilik', 'Pemilik')->display(function () {
@@ -99,6 +101,10 @@ class WareController extends MainController
         $form->color('capsule_color2', 'Warna kapsul 2 (opsional, gradasi)');
         $form->number('capsule_radius', 'Radius kapsul')->default(20)->min(0)->max(40)
             ->help('Kelengkungan sudut kapsul. 0 = kotak, 20 = bulat, 40 = bulat penuh.');
+        $form->number('capsule_height', 'Tinggi kapsul (px)')->default(22)->min(14)->max(44)
+            ->help('Tinggi kolom angka di belakang ID. 22 = pendek (bawaan), 26 = setinggi piringan SVGA.');
+        $form->number('number_size', 'Ukuran angka (px)')->default(15)->min(10)->max(28)
+            ->help('Besar angka ID di dalam kapsul. Makin besar makin menonjol.');
         $form->select('shine_style', 'Gaya kilau')->options([
             'sweep' => 'Lewat (garis cahaya melintas angka)',
             'orbit' => 'Mengelilingi (cahaya berputar di tepi angka)',
