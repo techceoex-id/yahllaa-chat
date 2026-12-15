@@ -61,4 +61,10 @@ abstract final class MallStrings {
   static const String previewBeforeBuying = "Preview before buying";
   static const String openSeat = "Open seat";
   static const String lockedSeat = "Locked seat";
+
+  /// The ID Cantik (special ID) tab of the store. The words are translation keys: the language of the app decides.
+  static const String specialIdTab = "Special ID";
+  static const String specialIdEmptyTitle = "No special IDs available";
+  static const String specialIdEmptySub = "Special IDs on sale will appear here.";
+  static const String specialIdTaken = "This ID is taken right now";
 }
