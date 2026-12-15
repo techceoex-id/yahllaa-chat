@@ -73,19 +73,24 @@ class SpecialIdStoreKind extends StoreKind {
         key: cellKey,
         behavior: HitTestBehavior.opaque,
         onTap: preview,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (plate != null)
-              CacheSvgaWidget(url: plate.url, width: 34, height: 34, boxFit: BoxFit.contain, pauseWhenHidden: true),
-            DecoratedIdView(
-              value: item.title?.isNotEmpty == true ? item.title! : (item.name ?? ''),
-              color: item.idStyle?.color,
-              animation: item.idStyle?.animation,
-              copyable: false,
-            ),
-          ],
+        child: _Capsule(
+          colors: ware?.capsuleColors ?? const <String>[],
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (plate != null) ...[
+                CacheSvgaWidget(url: plate.url, width: 22, height: 22, boxFit: BoxFit.contain, pauseWhenHidden: true),
+                const SizedBox(width: 4),
+              ],
+              DecoratedIdView(
+                value: item.title?.isNotEmpty == true ? item.title! : (item.name ?? ''),
+                color: item.idStyle?.color,
+                animation: item.idStyle?.animation,
+                copyable: false,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -112,17 +117,23 @@ class SpecialIdStoreKind extends StoreKind {
   @override
   Widget? confirmPreview(MallEntity item) {
     final ware = _byId[item.id ?? ''];
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (ware?.plate != null) CacheSvgaWidget(url: ware!.plate!.url, width: 40, height: 40, boxFit: BoxFit.contain),
-        DecoratedIdView(
-          value: item.title?.isNotEmpty == true ? item.title! : (item.name ?? ''),
-          color: item.idStyle?.color,
-          animation: item.idStyle?.animation,
-          copyable: false,
-        ),
-      ],
+    return _Capsule(
+      colors: ware?.capsuleColors ?? const <String>[],
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (ware?.plate != null) ...[
+            CacheSvgaWidget(url: ware!.plate!.url, width: 26, height: 26, boxFit: BoxFit.contain),
+            const SizedBox(width: 5),
+          ],
+          DecoratedIdView(
+            value: item.title?.isNotEmpty == true ? item.title! : (item.name ?? ''),
+            color: item.idStyle?.color,
+            animation: item.idStyle?.animation,
+            copyable: false,
+          ),
+        ],
+      ),
     );
   }
 
@@ -144,4 +155,27 @@ class SpecialIdStoreKind extends StoreKind {
 
   @override
   String reservedMessage() => MallStrings.specialIdTaken.tr();
+}
+
+/// The pill the number sits in: fully round ends (stadium), the panel's colours when it gives them, and a low, tight body so the plate and
+/// the number stay one short line.
+class _Capsule extends StatelessWidget {
+  const _Capsule({required this.colors, required this.child});
+
+  final List<String> colors;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final stops = [for (final c in colors) Methods.safeHexColor(c)].whereType<Color>().toList();
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 1),
+      decoration: BoxDecoration(
+        color: stops.isEmpty ? AppRole.shadow(0.35) : (stops.length == 1 ? stops.first : null),
+        gradient: stops.length > 1 ? LinearGradient(colors: stops) : null,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: child,
+    );
+  }
 }
