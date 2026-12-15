@@ -47,6 +47,11 @@ class SpecialIdController extends Controller
             ->map(function (SpecialIdWare $w) use ($plates): array {
                 $owner = SpecialIds::currentOwner((int) $w->id);
 
+                // ID yang sudah dipegang seseorang hilang dari daftar jual; pemiliknya melihatnya di "ID milikku".
+                if ($owner !== null) {
+                    return [];
+                }
+
                 return [
                     'id' => (int) $w->id,
                     'value' => (string) $w->value,
@@ -68,6 +73,8 @@ class SpecialIdController extends Controller
                     'taken_until' => $owner?->expires_at ? \Illuminate\Support\Carbon::parse((string) $owner->expires_at)->toIso8601String() : null,
                 ];
             })
+            ->filter(fn (array $row): bool => $row !== [])
+            ->values()
             ->all();
 
         return response()->json([
