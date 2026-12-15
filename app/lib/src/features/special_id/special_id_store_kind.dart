@@ -80,7 +80,7 @@ class SpecialIdStoreKind extends StoreKind {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (plate != null) ...[
-                CacheSvgaWidget(url: plate.url, width: 22, height: 22, boxFit: BoxFit.contain, pauseWhenHidden: true),
+                CacheSvgaWidget(url: plate.url, width: 36, height: 36, boxFit: BoxFit.contain, pauseWhenHidden: true),
                 const SizedBox(width: 4),
               ],
               DecoratedIdView(
@@ -123,7 +123,7 @@ class SpecialIdStoreKind extends StoreKind {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (ware?.plate != null) ...[
-            CacheSvgaWidget(url: ware!.plate!.url, width: 26, height: 26, boxFit: BoxFit.contain),
+            CacheSvgaWidget(url: ware!.plate!.url, width: 42, height: 42, boxFit: BoxFit.contain),
             const SizedBox(width: 5),
           ],
           DecoratedIdView(
@@ -169,7 +169,7 @@ class _Capsule extends StatelessWidget {
   Widget build(BuildContext context) {
     final stops = [for (final c in colors) Methods.safeHexColor(c)].whereType<Color>().toList();
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 1),
+      padding: const EdgeInsets.only(left: 2, right: 10, top: 0, bottom: 0),
       decoration: BoxDecoration(
         color: stops.isEmpty ? AppRole.shadow(0.35) : (stops.length == 1 ? stops.first : null),
         gradient: stops.length > 1 ? LinearGradient(colors: stops) : null,
