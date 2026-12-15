@@ -32,6 +32,8 @@ class SpecialIdWare {
     this.colors = const <String>[],
     this.effect = '',
     this.plate,
+    this.capsuleColors = const <String>[],
+    this.capsuleRadius = 20,
     this.taken = false,
     this.takenUntil,
   });
@@ -47,6 +49,10 @@ class SpecialIdWare {
   final List<String> colors;
   final String effect;
   final SpecialIdPlate? plate;
+
+  /// The capsule the number sits in: 0-2 colours (a gradient with two) and the radius the panel asks for.
+  final List<String> capsuleColors;
+  final int capsuleRadius;
 
   /// Someone holds it right now; [takenUntil] (ISO 8601) is when it frees up.
   final bool taken;
@@ -66,6 +72,12 @@ class SpecialIdWare {
         ],
         effect: _str(json['effect']),
         plate: SpecialIdPlate.fromJson(json['plate']),
+        capsuleColors: [
+          if (json['capsule_colors'] is List)
+            for (final c in json['capsule_colors'] as List)
+              if (_str(c).trim().isNotEmpty) _str(c).trim(),
+        ],
+        capsuleRadius: _int(json['capsule_radius']) == 0 ? 20 : _int(json['capsule_radius']),
         taken: json['taken'] == true,
         takenUntil: json['taken_until'] == null ? null : _str(json['taken_until']),
       );
