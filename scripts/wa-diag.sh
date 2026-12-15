@@ -3,14 +3,16 @@ set -u
 C=appgo-appgo-app-1
 docker exec $C php artisan tinker --execute='
 $u = App\Models\User::query()->find(1);
-echo "TOKEN=".$u->createToken("diag")->plainTextToken."\n";
-' 2>&1 | grep TOKEN= | sed 's/TOKEN=//' > /tmp/tok.txt
-T=$(cat /tmp/tok.txt)
-echo "== special-ids =="
-curl -s -H "Authorization: Bearer $T" -H "Accept: application/json" https://api.yahllaachat.my.id/api/v2/special-ids -o /tmp/sid.json -w "http: %{http_code}\n"
-head -c 300 /tmp/sid.json; echo
-echo "== route =="
-docker exec $C php artisan route:list --path=special-ids 2>/dev/null | head -8
-echo "== log =="
-docker exec $C sh -c 'tail -n 400 storage/logs/laravel.log 2>/dev/null | grep -iE "special|ERROR" | tail -12'
-docker exec $C php artisan tinker --execute='App\Models\PersonalAccessToken::query()->where("name","diag")->delete();' >/dev/null 2>&1 || true
+auth()->login($u);
+try {
+  $c = app(Modules\SpecialId\Http\Controllers\Api\SpecialIdController::class);
+  $r = Illuminate\Http\Request::create("/api/v2/special-ids", "GET");
+  $r->setUserResolver(fn () => $u);
+  $res = $c->index($r);
+  echo "OK: ".substr($res->getContent(), 0, 200)."\n";
+} catch (\Throwable $e) {
+  echo "ERR: ".get_class($e).": ".$e->getMessage()."\n";
+  echo "AT: ".$e->getFile().":".$e->getLine()."\n";
+  echo "TRACE:\n".implode("\n", array_slice(explode("\n", $e->getTraceAsString()), 0, 6))."\n";
+}
+' 2>&1 | tail -14
