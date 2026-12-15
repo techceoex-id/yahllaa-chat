@@ -233,11 +233,14 @@ class LuckyCashbackController {
     if (_seen.contains(outcome.roundId)) return;
     _seen.add(outcome.roundId);
     if (_seen.length > 300) _seen.removeRange(0, 100);
-    if (_effectsMuted) return;
 
-    // the strip shows on every send of a combo, won or not: the sender sees their combo count and gift all the time
+    // the strip shows on every send of a combo, won or not: the sender sees their combo count and gift all the time.
+    // It is drawn before the mute guard on purpose: the khasbck sheet is open when the sender taps "Keep giving",
+    // so the room is not the top route and the guard would otherwise drop the sender's own strip.
     strip.value = outcome;
     _putStrip(outcome);
+    if (_effectsMuted) return;
+
     if (outcome.hitMultiplier) {
       if (_balls.add(outcome)) ball.value = outcome;
       if (outcome.showsBanner) {
