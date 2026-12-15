@@ -164,5 +164,9 @@
     "Choose the file type": "اختر نوع الملف",
     "ware_type_12": "الوابل",
     "Base type": "النوع الأساسي",
-    "Event prize products": "منتجات جوائز الفعاليات"
+    "Event prize products": "منتجات جوائز الفعاليات",
+    "Special ID": "المعرّف المميز",
+    "No special IDs available": "لا توجد معرّفات مميزة متاحة",
+    "Special IDs on sale will appear here.": "ستظهر المعرّفات المميزة المعروضة للبيع هنا.",
+    "This ID is taken right now": "هذا المعرّف مأخوذ حاليًا"
 }
