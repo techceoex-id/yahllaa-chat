@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 set -u
 C=appgo-appgo-app-1
-echo "== store types di panel =="
 docker exec $C php artisan tinker --execute='
-use Illuminate\Support\Facades\DB;
-foreach (DB::select("show tables") as $t) { $n=array_values((array)$t)[0]; if (preg_match("/type/i",$n) && DB::getSchemaBuilder()->hasColumn($n,"id")) {
-  $cols=DB::getSchemaBuilder()->getColumnListing($n);
-  if (in_array("type",$cols) || in_array("ware_type",$cols)) { echo "### ".$n."\n"; foreach (DB::table($n)->limit(20)->get() as $r) echo substr(json_encode($r,JSON_UNESCAPED_SLASHES),0,200)."\n"; }
-}}
-' 2>&1 | tail -24
-echo "== item mall tipe 25 =="
+$u=\App\Models\User::query()->find(4);
+$tok = $u->createToken("diag-special-id")->plainTextToken;
+file_put_contents("/tmp/tok.txt", $tok);
+echo "token dibuat\n";
+' 2>&1 | tail -3
+TOK=$(docker exec $C sh -lc 'cat /tmp/tok.txt')
+echo "== jawaban HTTP produksi =="
+docker exec $C sh -c "curl -s -H 'Accept: application/json' -H 'Authorization: Bearer $TOK' http://127.0.0.1:8000/api/v2/special-ids | head -c 1200"
+echo
+echo "== bersihkan token =="
 docker exec $C php artisan tinker --execute='
-use Illuminate\Support\Facades\DB;
-$t = DB::table("mall_wares")->where("type",25)->get();
-echo "tipe25 items=".count($t)."\n";
-foreach ($t->take(5) as $r) echo "id=".$r->id." cat=".($r->category_id ?? "-")." name=".($r->name ?? "-")."\n";
-' 2>&1 | tail -8
+\Laravel\Sanctum\PersonalAccessToken::where("name","diag-special-id")->delete();
+echo "token dihapus\n";
+' 2>&1 | tail -2
