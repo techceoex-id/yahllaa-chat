@@ -1,15 +1,21 @@
 #!/usr/bin/env bash
 set -u
 C=appgo-appgo-app-1
-echo "== isi special_id_wares =="
+echo "== status modul =="
+docker exec $C php artisan module:list 2>&1 | grep -iE "special|\[Disabled\]"
+echo "== rute api v2 special =="
+docker exec $C php artisan route:list 2>&1 | grep -iE "v2/special" | head -6
+echo "== http internal =="
+docker exec $C sh -c 'curl -s -o /dev/null -w "v2/special-ids %{http_code}\n" http://127.0.0.1:8000/api/v2/special-ids'
+echo "== jawaban controller =="
 docker exec $C php artisan tinker --execute='
-use Illuminate\Support\Facades\DB;
-echo "kolom: ".implode(",", DB::getSchemaBuilder()->getColumnListing("special_id_wares"))."\n";
-foreach (DB::table("special_id_wares")->get() as $r) echo json_encode($r, JSON_UNESCAPED_SLASHES)."\n";
-echo "-- categories --\n";
-foreach (DB::table("special_id_categories")->get() as $r) echo json_encode($r, JSON_UNESCAPED_SLASHES)."\n";
-' 2>&1 | tail -14
-echo "== struktur modul =="
-docker exec $C sh -lc 'find /app/Modules/SpecialId -name "*.php" | grep -Ei "controller|route|service" | head -12'
-echo "== rute v2 special-ids =="
-docker exec $C php artisan route:list 2>&1 | grep -i "special" | head -8
+$u=\App\Models\User::query()->find(4); auth()->login($u);
+$c=app(\Modules\SpecialId\Http\Controllers\Api\V1\SpecialIdController::class);
+$j=json_decode($c->index(request())->getContent(), true);
+echo "code=".json_encode($j["code"]??null)."\n";
+$d=$j["data"]??[];
+echo "categories=".count($d["categories"]??[])." wares=".count($d["wares"]??[])." mine=".count($d["mine"]??[])."\n";
+$w=$d["wares"][0]??null;
+if($w) echo "keys: ".implode(",", array_keys($w))."\n";
+if($w) echo json_encode($w, JSON_UNESCAPED_SLASHES)."\n";
+' 2>&1 | tail -12
