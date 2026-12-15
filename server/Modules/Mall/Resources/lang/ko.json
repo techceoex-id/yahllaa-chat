@@ -4,5 +4,9 @@
     "Products": "상품",
     "store_types_up": "위로 이동",
     "store_types_down": "아래로 이동",
-    "Event prize products": "이벤트 상품 보상"
+    "Event prize products": "이벤트 상품 보상",
+    "Special ID": "스페셜 ID",
+    "No special IDs available": "이용 가능한 스페셜 ID가 없습니다",
+    "Special IDs on sale will appear here.": "판매 중인 스페셜 ID가 여기에 표시됩니다.",
+    "This ID is taken right now": "이 ID는 현재 사용 중입니다"
 }
