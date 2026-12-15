@@ -103,6 +103,9 @@ class SpecialIdStoreKind extends StoreKind {
                 value: item.title?.isNotEmpty == true ? item.title! : (item.name ?? ''),
                 colors: ware?.colors ?? const <String>[],
                 effect: ware?.effect ?? '',
+                shineStyle: ware?.shineStyle ?? '',
+                shineColor: ware?.shineColor ?? '#FFFFFF',
+                shineSeconds: ware?.shineSeconds ?? 3,
                 fontSize: (ware?.numberSize ?? 15).toDouble(),
               ),
             ],
@@ -147,6 +150,9 @@ class SpecialIdStoreKind extends StoreKind {
             value: item.title?.isNotEmpty == true ? item.title! : (item.name ?? ''),
             colors: ware?.colors ?? const <String>[],
             effect: ware?.effect ?? '',
+            shineStyle: ware?.shineStyle ?? '',
+            shineColor: ware?.shineColor ?? '#FFFFFF',
+            shineSeconds: ware?.shineSeconds ?? 3,
             fontSize: (ware?.numberSize ?? 15).toDouble() + 1,
           ),
         ],
@@ -202,13 +208,25 @@ class _Capsule extends StatelessWidget {
   }
 }
 
-/// The number alone (no "ID:" before it), in the panel's 1-4 colours. With a running effect the colours slide across the digits.
+/// The number alone (no "ID:" before it), in the panel's 1-4 colours and with the panel's shine: the colours slide across the digits
+/// when there are two or more, and the shine passes over them (or turns around them) for the seconds the panel asks for.
 class _RunningNumber extends StatefulWidget {
-  const _RunningNumber({required this.value, required this.colors, required this.effect, required this.fontSize});
+  const _RunningNumber({
+    required this.value,
+    required this.colors,
+    required this.effect,
+    required this.shineStyle,
+    required this.shineColor,
+    required this.shineSeconds,
+    required this.fontSize,
+  });
 
   final String value;
   final List<String> colors;
   final String effect;
+  final String shineStyle;
+  final String shineColor;
+  final int shineSeconds;
   final double fontSize;
 
   @override
@@ -220,7 +238,12 @@ class _RunningNumberState extends State<_RunningNumber> with SingleTickerProvide
 
   List<Color> get _stops => [for (final c in widget.colors) Methods.safeHexColor(c)].whereType<Color>().toList();
 
+  /// The colours run only when there are two or more and the panel's effect is not off.
   bool get _runs => _stops.length > 1 && widget.effect.isNotEmpty && widget.effect != 'none';
+
+  bool get _shines => widget.shineStyle.isNotEmpty && widget.shineStyle != 'none';
+
+  bool get _animated => _runs || _shines;
 
   @override
   void initState() {
@@ -235,8 +258,14 @@ class _RunningNumberState extends State<_RunningNumber> with SingleTickerProvide
   }
 
   void _sync() {
-    if (_runs) {
-      _ctrl ??= AnimationController(vsync: this, duration: const Duration(seconds: 3))..repeat();
+    if (_animated) {
+      final seconds = widget.shineSeconds.clamp(1, 10);
+      final wanted = Duration(seconds: seconds);
+      if (_ctrl == null) {
+        _ctrl = AnimationController(vsync: this, duration: wanted)..repeat();
+      } else if (_ctrl!.duration != wanted) {
+        _ctrl!..duration = wanted..repeat();
+      }
     } else {
       _ctrl?.dispose();
       _ctrl = null;
@@ -249,40 +278,96 @@ class _RunningNumberState extends State<_RunningNumber> with SingleTickerProvide
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
+  TextStyle get _style {
     final stops = _stops;
-    final style = TextStyle(
+    return TextStyle(
       fontSize: widget.fontSize,
       fontWeight: FontWeight.w800,
       height: 1.1,
       color: stops.isEmpty ? Colors.white : stops.first,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
-    final text = Text(widget.value, maxLines: 1, softWrap: false, style: style);
+  }
+
+  Widget _text(TextStyle style) => Text(widget.value, maxLines: 1, softWrap: false, style: style);
+
+  /// The digits in the panel's colours, sliding when there is more than one.
+  Widget _coloured(double t) {
+    final text = _text(_style);
+    final stops = _stops;
     if (stops.length < 2) return text;
-    // a loop of the colours (the first again at the end) so the slide has no seam
     final loop = [...stops, stops.first];
+    return ShaderMask(
+      blendMode: BlendMode.srcIn,
+      shaderCallback: (rect) => LinearGradient(
+        colors: loop,
+        tileMode: TileMode.repeated,
+        transform: _Slide(rect.width * t),
+      ).createShader(Rect.fromLTWH(0, 0, rect.width, rect.height)),
+      child: text,
+    );
+  }
+
+  /// A light in the panel's shine colour: a band passing over the digits, or turning around them.
+  Widget _shine(double t) {
+    final light = Methods.safeHexColor(widget.shineColor) ?? Colors.white;
+    final clear = light.withValues(alpha: 0.0);
+    final orbit = widget.shineStyle == 'orbit';
+    return ShaderMask(
+      blendMode: BlendMode.srcIn,
+      shaderCallback: (rect) {
+        final box = Rect.fromLTWH(0, 0, rect.width, rect.height);
+        if (orbit) {
+          return SweepGradient(
+            colors: [clear, light, clear],
+            stops: const [0.0, 0.5, 1.0],
+            transform: _Turn(t),
+          ).createShader(box);
+        }
+        return LinearGradient(
+          colors: [clear, light, clear],
+          stops: const [0.38, 0.5, 0.62],
+          transform: _Slide(rect.width * (t * 2 - 1) * 1.8),
+        ).createShader(box);
+      },
+      child: _text(_style.copyWith(color: Colors.white)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final ctrl = _ctrl;
-    Widget shade(double t) => ShaderMask(
-          blendMode: BlendMode.srcIn,
-          shaderCallback: (rect) => LinearGradient(
-            colors: loop,
-            tileMode: TileMode.repeated,
-            transform: GradientTranslation(rect.width * t),
-          ).createShader(Rect.fromLTWH(0, 0, rect.width, rect.height)),
-          child: text,
+    if (ctrl == null) return _coloured(0);
+    return AnimatedBuilder(
+      animation: ctrl,
+      builder: (_, __) {
+        final t = ctrl.value;
+        final base = _coloured(_runs ? t : 0);
+        if (!_shines) return base;
+        return Stack(
+          alignment: Alignment.center,
+          children: [base, _shine(t)],
         );
-    return ctrl == null ? shade(0) : AnimatedBuilder(animation: ctrl, builder: (_, __) => shade(ctrl.value));
+      },
+    );
   }
 }
 
-/// Moves a gradient sideways by [dx] pixels (the running colours).
-class GradientTranslation extends GradientTransform {
-  const GradientTranslation(this.dx);
+/// Moves a gradient sideways by [dx] pixels (the running colours and the passing shine).
+class _Slide extends GradientTransform {
+  const _Slide(this.dx);
   final double dx;
   @override
   Matrix4? transform(Rect bounds, {TextDirection? textDirection}) => Matrix4.translationValues(dx, 0, 0);
+}
+
+/// Turns a sweep gradient by [t] of a full circle (the shine that goes around the digits).
+class _Turn extends GradientTransform {
+  const _Turn(this.t);
+  final double t;
+  @override
+  Matrix4? transform(Rect bounds, {TextDirection? textDirection}) =>
+      Matrix4.rotationZ(t * 6.283185307179586);
 }
 
 /// The plate keeps its whole 26x26 picture inside a shorter capsule: it takes 26 of height without making the capsule taller, so the
