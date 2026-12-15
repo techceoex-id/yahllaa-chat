@@ -24,14 +24,18 @@ class LuckyCashbackOverlay extends StatelessWidget {
       builder: (context, _, __) => ListenableBuilder(
         listenable: Listenable.merge([
           controller.muteTick,
+          controller.comboTick,
           Places.read<Listenable Function()>('games.launch', 'gameTicker')?.call() ?? controller.muteTick,
           Places.read<Listenable Function()>('room.stage', 'stateTicker')?.call() ?? controller.muteTick,
         ]),
         builder: (context, _) {
           // only on the room's own screen: a game over it, a minimized room, or any other screen outside the room draws nothing
+          // The sender's own combo keeps the layer up while the gift sheet (a route over the room) is open: the room is still behind
+          // it, and the strip/banner must show beside "Keep giving", not only after the sheet closes.
+          final onStage = Places.flag('room.stage', 'onStageRoute') || controller.comboOpen;
           if (Places.flag('games.launch', 'gameOpen') ||
               Places.flag('room.stage', 'minimized') ||
-              !Places.flag('room.stage', 'onStageRoute')) {
+              !onStage) {
             controller.clear();
             return const SizedBox.shrink();
           }
