@@ -4,5 +4,9 @@
     "Products": "محصولات",
     "store_types_up": "انتقال به بالا",
     "store_types_down": "انتقال به پایین",
-    "Event prize products": "محصولات جوایز رویداد"
+    "Event prize products": "محصولات جوایز رویداد",
+    "Special ID": "شناسه ویژه",
+    "No special IDs available": "شناسه ویژه‌ای موجود نیست",
+    "Special IDs on sale will appear here.": "شناسه‌های ویژه برای فروش اینجا نمایش داده می‌شوند.",
+    "This ID is taken right now": "این شناسه در حال حاضر گرفته شده است"
 }
