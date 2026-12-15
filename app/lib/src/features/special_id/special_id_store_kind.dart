@@ -1,5 +1,5 @@
+import 'dart:ui' show FontFeature;
 import 'package:flutter/material.dart';
-import 'package:general/src/components/id_look/decorated_id_view.dart';
 import 'package:general/src/core/index.dart';
 import 'package:general/src/features/animated_media/widgets/cache_svga_widget.dart';
 import 'package:general/src/features/mall/bag_time_left.dart';
@@ -95,14 +95,14 @@ class SpecialIdStoreKind extends StoreKind {
             children: [
               if (plate != null) ...[
                 // the plate is exactly the height of the capsule, so the two are one short line
-                CacheSvgaWidget(url: plate.url, width: 26, height: 26, boxFit: BoxFit.contain, pauseWhenHidden: true),
+                _PlateBox(child: CacheSvgaWidget(url: plate.url, width: 26, height: 26, boxFit: BoxFit.contain, pauseWhenHidden: true)),
                 const SizedBox(width: 4),
               ],
-              DecoratedIdView(
+              _RunningNumber(
                 value: item.title?.isNotEmpty == true ? item.title! : (item.name ?? ''),
-                color: item.idStyle?.color,
-                animation: item.idStyle?.animation,
-                copyable: false,
+                colors: ware?.colors ?? const <String>[],
+                effect: ware?.effect ?? '',
+                fontSize: 15,
               ),
             ],
           ),
@@ -138,14 +138,14 @@ class SpecialIdStoreKind extends StoreKind {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (ware?.plate != null) ...[
-            CacheSvgaWidget(url: ware!.plate!.url, width: 26, height: 26, boxFit: BoxFit.contain),
+            _PlateBox(child: CacheSvgaWidget(url: ware!.plate!.url, width: 26, height: 26, boxFit: BoxFit.contain)),
             const SizedBox(width: 5),
           ],
-          DecoratedIdView(
+          _RunningNumber(
             value: item.title?.isNotEmpty == true ? item.title! : (item.name ?? ''),
-            color: item.idStyle?.color,
-            animation: item.idStyle?.animation,
-            copyable: false,
+            colors: ware?.colors ?? const <String>[],
+            effect: ware?.effect ?? '',
+            fontSize: 16,
           ),
         ],
       ),
@@ -183,8 +183,9 @@ class _Capsule extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final stops = [for (final c in colors) Methods.safeHexColor(c)].whereType<Color>().toList();
+    // the capsule is shorter than the plate: the plate (26) stays whole and rises a little above and below the pill
     return Container(
-      height: 26,
+      height: 22,
       clipBehavior: Clip.none,
       padding: const EdgeInsets.only(left: 2, right: 10),
       decoration: BoxDecoration(
@@ -195,4 +196,101 @@ class _Capsule extends StatelessWidget {
       child: child,
     );
   }
+}
+
+/// The number alone (no "ID:" before it), in the panel's 1-4 colours. With a running effect the colours slide across the digits.
+class _RunningNumber extends StatefulWidget {
+  const _RunningNumber({required this.value, required this.colors, required this.effect, required this.fontSize});
+
+  final String value;
+  final List<String> colors;
+  final String effect;
+  final double fontSize;
+
+  @override
+  State<_RunningNumber> createState() => _RunningNumberState();
+}
+
+class _RunningNumberState extends State<_RunningNumber> with SingleTickerProviderStateMixin {
+  AnimationController? _ctrl;
+
+  List<Color> get _stops => [for (final c in widget.colors) Methods.safeHexColor(c)].whereType<Color>().toList();
+
+  bool get _runs => _stops.length > 1 && widget.effect.isNotEmpty && widget.effect != 'none';
+
+  @override
+  void initState() {
+    super.initState();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(covariant _RunningNumber old) {
+    super.didUpdateWidget(old);
+    _sync();
+  }
+
+  void _sync() {
+    if (_runs) {
+      _ctrl ??= AnimationController(vsync: this, duration: const Duration(seconds: 3))..repeat();
+    } else {
+      _ctrl?.dispose();
+      _ctrl = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _ctrl?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final stops = _stops;
+    final style = TextStyle(
+      fontSize: widget.fontSize,
+      fontWeight: FontWeight.w800,
+      height: 1.1,
+      color: stops.isEmpty ? Colors.white : stops.first,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    final text = Text(widget.value, maxLines: 1, softWrap: false, style: style);
+    if (stops.length < 2) return text;
+    // a loop of the colours (the first again at the end) so the slide has no seam
+    final loop = [...stops, stops.first];
+    final ctrl = _ctrl;
+    Widget shade(double t) => ShaderMask(
+          blendMode: BlendMode.srcIn,
+          shaderCallback: (rect) => LinearGradient(
+            colors: loop,
+            tileMode: TileMode.repeated,
+            transform: GradientTranslation(rect.width * t),
+          ).createShader(Rect.fromLTWH(0, 0, rect.width, rect.height)),
+          child: text,
+        );
+    return ctrl == null ? shade(0) : AnimatedBuilder(animation: ctrl, builder: (_, __) => shade(ctrl.value));
+  }
+}
+
+/// Moves a gradient sideways by [dx] pixels (the running colours).
+class GradientTranslation extends GradientTransform {
+  const GradientTranslation(this.dx);
+  final double dx;
+  @override
+  Matrix4? transform(Rect bounds, {TextDirection? textDirection}) => Matrix4.translationValues(dx, 0, 0);
+}
+
+/// The plate keeps its whole 26x26 picture inside a shorter capsule: it takes 26 of height without making the capsule taller, so the
+/// animation is never squeezed or cut.
+class _PlateBox extends StatelessWidget {
+  const _PlateBox({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: 26,
+        height: 22,
+        child: OverflowBox(minHeight: 26, maxHeight: 26, minWidth: 26, maxWidth: 26, child: child),
+      );
 }
