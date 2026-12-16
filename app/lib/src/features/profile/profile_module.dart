@@ -39,6 +39,7 @@ import 'package:general/src/core/widgets/identity/identity_slots.dart';
 import 'package:general/src/core/base/name_mark.dart';
 import 'package:general/src/features/profile/badges/badges_identity.dart';
 import 'package:general/src/features/profile/badges/badges_menu.dart';
+import 'package:general/src/features/special_id/special_id_menu.dart';
 import 'package:general/src/features/vip/vip_menu.dart';
 import 'package:general/src/features/profile/seller/seller_menu.dart';
 import 'package:general/src/features/profile/seller/seller_list.dart';
@@ -67,6 +68,7 @@ class ProfileModule with FeatureLifecycleDefaults implements FeatureModule, Deep
     profileMenuEntries.register(sellerMenuEntry);
     // The badges this user holds: shown, hidden and ordered from one screen.
     profileMenuEntries.register(badgesMenuEntry);
+profileMenuEntries.register(specialIdMenuEntry);
     // The badge next to the name: its picture in the identity row (chat, room sheet, profile) and the read that fills it.
     identityMarks.register(badgeMarksEntry);
     identityMarks.register(vipBadgeMarksEntry);
