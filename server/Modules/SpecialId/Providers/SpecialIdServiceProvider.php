@@ -27,7 +27,7 @@ class SpecialIdServiceProvider extends ServiceProvider
         );
 
         // Kartu user membawa ID khusus yang sedang dipakai (kalau ada), supaya app bisa menggambar piringannya.
-        foreach (['user_v1', 'user_v2', 'my_data', 'show_user', 'short_user', 'data_user'] as $payload) {
+        foreach (['user_v1', 'user_v2', 'my_data', 'show_user', 'short_user', 'data_user', 'mini_user', 'profile_rooms', 'search_user', 'user_search_page', 'user_search_v1'] as $payload) {
             \App\Support\UserPayload::extend($payload, 'specialid', fn (\App\Models\User $user): array => [
                 'special_id' => SpecialIds::wornFor((int) $user->id),
             ]);
