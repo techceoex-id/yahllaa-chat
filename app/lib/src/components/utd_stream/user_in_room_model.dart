@@ -47,6 +47,9 @@ class UserInRoomModel extends Equatable {
   final List<int>? userTypes;
   final String? coloredName;
   final num? specialId;
+
+  /// The special ID the server sent for this user (`special_id`), so the sheet draws it exactly as the store does.
+  final Map<String, dynamic>? specialIdData;
   final String? idImage;
   final bool? isCountryHidden;
   final ImageColorEntity? imageColorEntity;
@@ -89,6 +92,7 @@ class UserInRoomModel extends Equatable {
     this.coloredName,
     this.userTypes,
     this.specialId,
+    this.specialIdData,
     this.idImage,
     this.isCountryHidden,
     this.imageColorEntity,
@@ -128,6 +132,7 @@ class UserInRoomModel extends Equatable {
     List<int>? userTypes,
     String? coloredName,
     num? specialId,
+    Map<String, dynamic>? specialIdData,
     String? idImage,
     bool? isCountryHidden,
     ImageColorEntity? imageColorEntity,
@@ -166,6 +171,7 @@ class UserInRoomModel extends Equatable {
       userTypes: userTypes ?? this.userTypes,
       coloredName: coloredName ?? this.coloredName,
       specialId: specialId ?? this.specialId,
+      specialIdData: specialIdData ?? this.specialIdData,
       idImage: idImage ?? this.idImage,
       isCountryHidden: isCountryHidden ?? this.isCountryHidden,
       imageColorEntity: imageColorEntity ?? this.imageColorEntity,
@@ -316,6 +322,7 @@ class UserInRoomModel extends Equatable {
       idImage: parseValue<String>(map['id_image'], ''),
       isCountryHidden: parseValue<bool>(map['country_hidden'], false),
       specialId: parseValue<int>(map['special_ware_id'], 0),
+      specialIdData: map['special_id'] is Map ? Map<String, dynamic>.from(map['special_id'] as Map) : null,
       myAgency: map['my_agency'] is Map ? Map<String, dynamic>.from(map['my_agency'] as Map) : null,
       publicId: parseValue<String>(map['pid'], ''),
       senderLevel: parseValue<int>(map['slv'], 0),
@@ -358,6 +365,7 @@ class UserInRoomModel extends Equatable {
       // fromMap reads it back; without it a special-ID holder's participant
       // record lost the id after one round trip.
       'special_ware_id': specialId,
+      'special_id': specialIdData,
       'my_agency': myAgency,
       'pid': publicId,
       'slv': senderLevel,
@@ -420,6 +428,7 @@ class UserInRoomModel extends Equatable {
         if ((vipColorName ?? '').startsWith('#')) 'colored_name': vipColorName,
         if ((vipColorName ?? '').startsWith('#')) 'has_color_name': true,
         if ((senderLevel ?? 0) > 0) 'level': {'sender_level': senderLevel},
+        if (specialIdData != null) 'special_id': specialIdData,
         if ((imageColorEntity?.color ?? '').isNotEmpty)
           'id_style': {'color': imageColorEntity?.color, 'animation': imageColorEntity?.animation ?? ''},
       });
