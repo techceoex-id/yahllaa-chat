@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:general/src/components/id_look/id_decorations.dart';
 import 'package:general/src/core/base/user_fields.dart';
 import 'package:general/src/core/index.dart';
+import 'package:general/src/features/special_id/special_id_look.dart';
 
 /// A public ID line that carries the look of a worn ID: with a [color] the line whoever
 /// decorates IDs draws ([IdDecorations]); the ordinary line when that feature is not there.
@@ -18,6 +19,7 @@ class DecoratedIdView extends StatelessWidget {
     this.plainColor,
     this.mainAxisAlignment,
     this.surface,
+    this.specialLook = false,
   });
 
   final String value;
@@ -36,8 +38,20 @@ class DecoratedIdView extends StatelessWidget {
   final MainAxisAlignment? mainAxisAlignment;
   final Color? surface;
 
+  /// Draw the worn special ID exactly as the store draws it (capsule, SVGA plate, running number) when [extras] carry one.
+  final bool specialLook;
+
   @override
   Widget build(BuildContext context) {
+    if (specialLook) {
+      final look = SpecialIdLook.fromExtras(extras);
+      if (look != null) {
+        return Align(
+          alignment: mainAxisAlignment == MainAxisAlignment.center ? Alignment.center : Alignment.centerLeft,
+          child: SpecialIdLookLine(look: look, animate: animate),
+        );
+      }
+    }
     final hex = color;
     return PublicIdView(
       value: value,
