@@ -8,7 +8,7 @@ description: "Yahllaa Chat, voice rooms, chat and moments."
 publish_to: "none"
 
 # Version and build number
-version: 1.0.53+133
+version: 1.0.54+134
 environment:
   # Dart SDK version constraint
   # Floor raised to 3.7.0.
