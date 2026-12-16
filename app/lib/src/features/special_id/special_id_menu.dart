@@ -4,6 +4,7 @@ import 'package:general/src/core/index.dart';
 import 'package:general/src/core/base/slots.dart';
 import 'package:general/src/features/mall/mall_strings.dart';
 import 'package:general/src/features/special_id/special_id_end_points.dart';
+import 'package:general/src/features/special_id/special_id_look.dart';
 
 /// The My ID Special row of the profile menu: the IDs this user holds, which one is in use, and the Wear / Take off buttons.
 /// The feature slug `id_khusus` can close the row from App Features.
@@ -142,8 +143,7 @@ class _SpecialIdMinePageState extends State<SpecialIdMinePage> {
         final row = _mine[index];
         final id = _ownerId(row);
         final worn = id > 0 && id == _wornOwnerId;
-        final colors = row['colors'] is List ? (row['colors'] as List) : const <dynamic>[];
-        final color = colors.isEmpty ? null : Methods.safeHexColor('${colors.first}');
+        final look = SpecialIdLook.fromJson(row);
 
         return Card(
           child: Padding(
@@ -154,15 +154,12 @@ class _SpecialIdMinePageState extends State<SpecialIdMinePage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        '${row['value'] ?? ''}',
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          color: color ?? Colors.black87,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
+                      // the same capsule, SVGA plate and running number the store draws
+                      if (look != null)
+                        SpecialIdLookLine(look: look)
+                      else
+                        Text('${row['value'] ?? ''}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 6),
                       Text(
                         worn ? MallStrings.specialIdInUse.tr() : _left(row),
                         style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
