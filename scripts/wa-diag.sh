@@ -1,17 +1,14 @@
 #!/usr/bin/env bash
 set -u
 C=appgo-appgo-app-1
-docker exec $C php artisan tinker --execute='
-$repo = app(App\Repositories\Community\SearchRepositoryInterface::class);
-echo "repo: ".get_class($repo)."\n";
-$r = $repo->userSearchHandV2(56, "100001", []);
-echo "repo hasil 100001: ".count($r)."\n";
-foreach ($r as $u) echo " - ".$u->id." ".$u->name."\n";
-$r2 = $repo->userSearchHandV2(56, "111111", []);
-echo "repo hasil 111111: ".count($r2)."\n";
-echo "binding: ".get_class(app(App\Contracts\DisplayId::class))."\n";
-' 2>&1 | grep -v -i warning | tail -8
-echo "== route search/users =="
-docker exec $C php artisan route:list --path=search/users 2>/dev/null | head -4
-echo "== filter pencarian =="
-docker exec $C php artisan tinker --execute='echo json_encode(App\Support\SearchFilters::excludedUserIds(56));' 2>&1 | tail -1
+T=$(docker exec $C php artisan tinker --execute='$u=App\Models\User::query()->find(56); echo $u->createToken("diag")->plainTextToken;' 2>/dev/null | tail -1)
+for q in 100001 111111 10; do
+  echo "== v1/search?keywords=$q (akun 56) =="
+  curl -s -m 20 -H "Authorization: Bearer $T" -H "Accept: application/json" "https://api.yahllaachat.my.id/api/v1/search?keywords=$q" | python3 -c "
+import sys,json
+d=json.load(sys.stdin); data=d.get('data') or {}
+rows=data.get('user') if isinstance(data,dict) else data
+rows=rows or []
+print('hasil:',len(rows))
+for r in rows[:3]: print(' -',r.get('id'),r.get('name'),'| uid:',r.get('uid'),'| special:',(r.get('special_id') or {}).get('value') if isinstance(r.get('special_id'),dict) else None)"
+done
