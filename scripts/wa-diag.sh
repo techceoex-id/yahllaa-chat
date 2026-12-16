@@ -1,18 +1,13 @@
 #!/usr/bin/env bash
 set -u
-echo "== disk =="; df -h / | tail -1
-echo "== restart container app =="
-docker restart appgo-appgo-app-1 2>&1 | tail -1
-for i in $(seq 1 12); do
-  sleep 8
-  CODE=$(curl -s -o /dev/null -m 10 -w "%{http_code}" "https://api.yahllaachat.my.id/up")
-  echo "cek $i: $CODE"
-  [ "$CODE" = "200" ] && break
+C=appgo-appgo-app-1
+T=$(docker exec $C php artisan tinker --execute='$u=App\Models\User::query()->find(1); echo $u->createToken("diag")->plainTextToken;' 2>/dev/null | tail -1)
+echo "== uji dengan login =="
+for p in "room-countries?with_rooms=1" "rooms?page=1&country_id=&search=&filter=" "v1/vip" "v2/special-ids" "users/1"; do
+  printf "%s -> " "$p"; curl -s -o /dev/null -m 20 -w "%{http_code}\n" -H "Authorization: Bearer $T" -H "Accept: application/json" "https://api.yahllaachat.my.id/api/$p"
 done
-echo "== log app =="
-docker logs --tail 6 appgo-appgo-app-1 2>&1 | cut -c1-180
-echo "== modul =="
-docker exec appgo-appgo-app-1 php artisan module:list 2>/dev/null | grep -c "\[Enabled\]"
-docker exec appgo-appgo-app-1 php artisan module:list 2>/dev/null | grep "\[Disabled\]" | head -4
-echo "== uji endpoint =="
-curl -s -o /dev/null -m 15 -w "room-countries: %{http_code}\n" "https://api.yahllaachat.my.id/api/room-countries?with_rooms=1"
+echo "== negara aktif =="
+curl -s -m 20 -H "Authorization: Bearer $T" -H "Accept: application/json" "https://api.yahllaachat.my.id/api/room-countries?with_rooms=1" | head -c 300; echo
+echo "== redis =="
+docker exec appgo-redis-1 redis-cli info persistence | grep rdb_last_bgsave_status
+df -h / | tail -1
