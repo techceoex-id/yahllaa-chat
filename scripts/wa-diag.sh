@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 set -u
 C=appgo-appgo-app-1
-mkdir -p /tmp/sp
-printf '%s' 'PD9waHAKJGYgPSAiL2FwcC9hcHAvSHR0cC9Db250cm9sbGVycy9NaW5pR2FtZVdhbGxldDJDb250cm9sbGVyLnBocCI7CiRjID0gZmlsZV9nZXRfY29udGVudHMoJGYpOwokbGFtYSA9ICIgICAgICAgIFwkYW1vdW50ID0gKGludCkgXCRyZXF1ZXN0LT5pbnB1dCgnYmV0QW1vdW50JywgMCk7XG4gICAgICAgIFwkdHlwZSA9IChpbnQpIFwkcmVxdWVzdC0+aW5wdXQoJ3R5cGUnLCAwKTsiOwokYmFydSA9ICIgICAgICAgIFwkYW1vdW50ID0gKGludCkgXCRyZXF1ZXN0LT5pbnB1dCgnYmV0QW1vdW50JywgMCk7XG4gICAgICAgIGlmIChcJGFtb3VudCA8PSAwKSBcJGFtb3VudCA9IChpbnQpIFwkcmVxdWVzdC0+aW5wdXQoJ3dpbkFtb3VudCcsIDApO1xuICAgICAgICBpZiAoXCRhbW91bnQgPD0gMCkgXCRhbW91bnQgPSAoaW50KSBcJHJlcXVlc3QtPmlucHV0KCdhbW91bnQnLCAwKTtcbiAgICAgICAgXCR0eXBlID0gKGludCkgXCRyZXF1ZXN0LT5pbnB1dCgndHlwZScsIDApO1xuICAgICAgICBpZiAoXCR0eXBlID09PSAwICYmIChpbnQpIFwkcmVxdWVzdC0+aW5wdXQoJ3dpbkFtb3VudCcsIDApID4gMCkgXCR0eXBlID0gMjsiOwppZiAoc3RycG9zKCRjLCAkYmFydSkgIT09IGZhbHNlKSB7CiAgICBlY2hvICJzdWRhaFxuIjsKfSBlbHNlaWYgKHN0cnBvcygkYywgJGxhbWEpICE9PSBmYWxzZSkgewogICAgZmlsZV9wdXRfY29udGVudHMoJGYsIHN0cl9yZXBsYWNlKCRsYW1hLCAkYmFydSwgJGMpKTsKICAgIGVjaG8gIm9rXG4iOwp9IGVsc2UgewogICAgZWNobyAicG9sYSB0YWsga2V0ZW11XG4iOwp9Cg==' | base64 -d > /tmp/sp/patch_fruit.php
-docker cp /tmp/sp/patch_fruit.php $C:/tmp/patch_fruit.php
-docker exec $C php /tmp/patch_fruit.php
-docker exec $C php -l /app/app/Http/Controllers/MiniGameWallet2Controller.php
-docker exec $C sh -c "grep -n 'winAmount' /app/app/Http/Controllers/MiniGameWallet2Controller.php | cut -c1-150"
-docker exec $C php artisan octane:reload >/dev/null 2>&1 || docker restart $C >/dev/null 2>&1
-sleep 8
-docker exec $C php artisan module:list 2>/dev/null | grep -c "\[Enabled\]"
-docker exec $C sh -c 'curl -s -o /dev/null -w "settings=%{http_code} submit=" http://127.0.0.1:8000/api/mini-game/settings; curl -s -o /dev/null -w "%{http_code}\n" -X POST http://127.0.0.1:8000/api/mini-game/crazyfruit/wave/game/submitFlow'
+echo "== modul VoiceRooms =="
+docker exec $C php artisan module:list 2>/dev/null | grep -iE "voicerooms|vip" | cut -c1-90
+echo "== fitur aktif =="
+docker exec $C sh -c 'ls /app/app/Features 2>/dev/null | head -5; php artisan feature:cache 2>&1 | tail -2'
+echo "== rute hidup? =="
+docker exec $C sh -c 'curl -s -o /dev/null -w "room-countries=%{http_code} " "http://127.0.0.1:8000/api/v1/rooms/room-countries?with_rooms=1"; curl -s -o /dev/null -w "rooms=%{http_code} " "http://127.0.0.1:8000/api/v1/rooms"; curl -s -o /dev/null -w "countries=%{http_code}\n" "http://127.0.0.1:8000/api/v1/rooms/room-countries"'
+echo "== jumlah room terbuka =="
+docker exec $C php artisan tinker --execute='foreach (["rooms"] as $t) { try { echo $t." total=".DB::table($t)->count()." open=".DB::table($t)->where("status",1)->count()."\n"; } catch (Throwable $e) { echo $t." err\n"; } }' 2>&1 | grep -E "^rooms" | tail -2
+echo "== galat room-countries =="
+docker exec $C sh -c 'grep -hiE "room-countries|room_countries" /app/storage/logs/laravel-2026-12-16.log 2>/dev/null | tail -5 | cut -c1-220'
