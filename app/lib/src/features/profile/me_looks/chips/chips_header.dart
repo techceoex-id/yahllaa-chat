@@ -149,6 +149,8 @@ class ChipsProfileHeader extends StatelessWidget {
                     Flexible(
                       child: DecoratedIdView(
                         value: user.shownId,
+                        extras: user.extras,
+                        specialLook: true,
                         color: user.imageColorEntity?.color,
                         animation: user.imageColorEntity?.animation,
                         plainColor: ColorManager.secondaryText,
