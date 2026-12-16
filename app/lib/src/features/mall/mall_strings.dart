@@ -67,4 +67,13 @@ abstract final class MallStrings {
   static const String specialIdEmptyTitle = "No special IDs available";
   static const String specialIdEmptySub = "Special IDs on sale will appear here.";
   static const String specialIdTaken = "This ID is taken right now";
+  static const String specialIdMenu = "My ID Special";
+  static const String specialIdMineEmpty = "You have no special IDs yet";
+  static const String specialIdWear = "Wear";
+  static const String specialIdTakeOff = "Take off";
+  static const String specialIdInUse = "In use";
+  static const String specialIdPermanent = "Permanent";
+  static const String specialIdDays = "days";
+  static const String specialIdLoadFailed = "Could not load, please try again";
+  static const String specialIdRetry = "Try again";
 }
