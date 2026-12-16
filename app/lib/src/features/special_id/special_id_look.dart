@@ -82,10 +82,13 @@ class SpecialIdLook {
 
 /// One short line: the capsule in the panel's colours, the SVGA plate beside it and the number, exactly as the store cell draws them.
 class SpecialIdLookLine extends StatelessWidget {
-  const SpecialIdLookLine({super.key, required this.look, this.animate = true});
+  const SpecialIdLookLine({super.key, required this.look, this.animate = true, this.capsule = true});
 
   final SpecialIdLook look;
   final bool animate;
+
+  /// False inside an identity chip: the chip is already the capsule, so only the plate and the number are drawn.
+  final bool capsule;
 
   @override
   Widget build(BuildContext context) {
@@ -93,16 +96,7 @@ class SpecialIdLookLine extends StatelessWidget {
     final stops = [for (final c in look.capsuleColors) Methods.safeHexColor(c)].whereType<Color>().toList();
     final plate = look.plateUrl;
 
-    return Container(
-      height: height,
-      clipBehavior: Clip.none,
-      padding: const EdgeInsets.only(left: 2, right: 10),
-      decoration: BoxDecoration(
-        color: stops.isEmpty ? AppRole.shadow(0.35) : (stops.length == 1 ? stops.first : null),
-        gradient: stops.length > 1 ? LinearGradient(colors: stops) : null,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
+    final row = Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (plate.isNotEmpty) ...[
@@ -123,7 +117,18 @@ class SpecialIdLookLine extends StatelessWidget {
             animate: animate,
           ),
         ],
+      );
+    if (!capsule) return row;
+    return Container(
+      height: height,
+      clipBehavior: Clip.none,
+      padding: const EdgeInsets.only(left: 2, right: 10),
+      decoration: BoxDecoration(
+        color: stops.isEmpty ? AppRole.shadow(0.35) : (stops.length == 1 ? stops.first : null),
+        gradient: stops.length > 1 ? LinearGradient(colors: stops) : null,
+        borderRadius: BorderRadius.circular(999),
       ),
+      child: row,
     );
   }
 }
