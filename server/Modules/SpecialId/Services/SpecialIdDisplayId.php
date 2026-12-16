@@ -51,7 +51,8 @@ class SpecialIdDisplayId implements DisplayId
             $q->where('w.value', 'like', '%' . $value . '%');
         }
 
-        return $q->orderByDesc('o.id')->distinct()->pluck('o.user_id')->map(fn ($i) => (int) $i)->all();
+        // satu orang bisa punya beberapa baris; ambil yang terbaru dulu, tanpa DISTINCT (MySQL menolak ORDER BY di luar SELECT)
+        return array_values(array_unique($q->orderByDesc('o.id')->pluck('o.user_id')->map(fn ($i) => (int) $i)->all()));
     }
 
     public function isSoldNumber(string $value): bool
