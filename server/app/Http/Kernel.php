@@ -72,6 +72,8 @@ class Kernel extends HttpKernel
             // Kick protection on the mic endpoints (the room kick asks it itself). Outside the signed modules on purpose.
             \App\Http\Middleware\GuardKickProtection::class,
             'throttle:api',
+            // The app gifts a VIP by the long number it shows (uid / special ID); the VIP module needs the account id.
+            \App\Http\Middleware\AppNumberRecipient::class,
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
             \App\Http\Middleware\LogApiRequestResponse::class,
             // Language resolution belongs to EVERY API response, not to the 17
