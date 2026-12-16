@@ -322,7 +322,9 @@ class UserInRoomModel extends Equatable {
       idImage: parseValue<String>(map['id_image'], ''),
       isCountryHidden: parseValue<bool>(map['country_hidden'], false),
       specialId: parseValue<int>(map['special_ware_id'], 0),
-      specialIdData: map['special_id'] is Map ? Map<String, dynamic>.from(map['special_id'] as Map) : null,
+      specialIdData: (map['special_id'] ?? map['sid']) is Map
+          ? Map<String, dynamic>.from((map['special_id'] ?? map['sid']) as Map)
+          : null,
       myAgency: map['my_agency'] is Map ? Map<String, dynamic>.from(map['my_agency'] as Map) : null,
       publicId: parseValue<String>(map['pid'], ''),
       senderLevel: parseValue<int>(map['slv'], 0),
