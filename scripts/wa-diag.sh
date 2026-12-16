@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 set -u
 C=appgo-appgo-app-1
-T=$(docker exec $C php artisan tinker --execute='$u=App\Models\User::query()->find(56); echo $u->createToken("diag")->plainTextToken;' 2>/dev/null | tail -1)
-echo "== cari 100001 dari akun 56 =="
-curl -s -m 20 -H "Authorization: Bearer $T" -H "Accept: application/json" "https://api.yahllaachat.my.id/api/search/users?keywords=100001" | python3 -c "
-import sys,json
-d=json.load(sys.stdin); rows=d.get('data') or []
-print('hasil:',len(rows))
-for r in rows[:3]: print(' -',r.get('id'),r.get('name'),(r.get('special_id') or {}).get('value') if isinstance(r.get('special_id'),dict) else None)"
-echo "== cari 111111 dari akun 1 =="
-T1=$(docker exec $C php artisan tinker --execute='$u=App\Models\User::query()->find(1); echo $u->createToken("diag")->plainTextToken;' 2>/dev/null | tail -1)
-curl -s -m 20 -H "Authorization: Bearer $T1" -H "Accept: application/vnd.github+json" -H "Accept: application/json" "https://api.yahllaachat.my.id/api/search/users?keywords=111111" | python3 -c "
-import sys,json
-d=json.load(sys.stdin); rows=d.get('data') or []
-print('hasil:',len(rows))
-for r in rows[:3]: print(' -',r.get('id'),r.get('name'))"
+docker exec $C php artisan tinker --execute='
+$repo = app(App\Repositories\Community\SearchRepositoryInterface::class);
+echo "repo: ".get_class($repo)."\n";
+$r = $repo->userSearchHandV2(56, "100001", []);
+echo "repo hasil 100001: ".count($r)."\n";
+foreach ($r as $u) echo " - ".$u->id." ".$u->name."\n";
+$r2 = $repo->userSearchHandV2(56, "111111", []);
+echo "repo hasil 111111: ".count($r2)."\n";
+echo "binding: ".get_class(app(App\Contracts\DisplayId::class))."\n";
+' 2>&1 | grep -v -i warning | tail -8
+echo "== route search/users =="
+docker exec $C php artisan route:list --path=search/users 2>/dev/null | head -4
+echo "== filter pencarian =="
+docker exec $C php artisan tinker --execute='echo json_encode(App\Support\SearchFilters::excludedUserIds(56));' 2>&1 | tail -1
