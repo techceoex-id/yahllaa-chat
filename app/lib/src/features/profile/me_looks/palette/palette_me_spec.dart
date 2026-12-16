@@ -172,7 +172,7 @@ class PaletteMeHeader extends StatelessWidget {
               ),
             ),
             if (countersBelow) ...[
-              MeIdChip(key: const ValueKey('palette_me_id_below_copy'), id: user.shownId, prefix: 'ID:'),
+              MeIdChip(key: const ValueKey('palette_me_id_below_copy'), id: user.shownId, prefix: 'ID:', extras: user.extras),
               SizedBox(height: _Sizes.gap.h),
               _Stats(data: data, user: user, ink: c.ink, muted: c.inkMuted),
             ] else
