@@ -37,5 +37,8 @@ class SpecialIdServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(SpecialIds::class);
+
+        // Nomor tampil dan nomor yang dicari: ID khusus yang sedang dipakai, kalau tidak uid.
+        $this->app->bind(\App\Contracts\DisplayId::class, \Modules\SpecialId\Services\SpecialIdDisplayId::class);
     }
 }
