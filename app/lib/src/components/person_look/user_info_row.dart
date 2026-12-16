@@ -74,6 +74,8 @@ class UserInfoRow extends StatelessWidget {
                       dense: true,
                       copyable: true,
                       alignment: WrapAlignment.start,
+                      // lencana yang tidak muat turun ke baris berikutnya, tidak terpotong di kanan
+                      wrapMarks: true,
                       subject: IdentitySubject(userId: '${user.id}', publicId: user.shownId, extras: user.extras),
                     ),
                   ],
