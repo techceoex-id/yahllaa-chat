@@ -85,7 +85,7 @@ class NuoMeHeader extends StatelessWidget {
                           SizedBox(height: AppSpace.xs.h),
                           Row(
                             children: [
-                              MeIdChip(key: const ValueKey('nuo_me_uid_copy'), id: user.shownId, prefix: 'UID:', textKey: const ValueKey('nuo_me_uid')),
+                              MeIdChip(key: const ValueKey('nuo_me_uid_copy'), id: user.shownId, prefix: 'UID:', textKey: const ValueKey('nuo_me_uid'), extras: user.extras),
                               if (plate.isNotEmpty) ...[
                                 SizedBox(width: AppSpace.sm.w),
                                 PlaceView('levels.badge', args: {'image': plate, 'height': 24.h, 'width': 48.w}),
