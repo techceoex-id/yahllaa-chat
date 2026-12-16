@@ -174,5 +174,8 @@ UserInRoomModel withMyIdLook(UserInRoomModel user, MyDataEntity me) {
     imageColorEntity: me.imageColorEntity,
     idImage: IdViews.of(me.extras).image,
     specialId: IdViews.of(me.extras).number,
+    // the look itself (colours, capsule, plate) lives in the map: without it the
+    // row has a special number but draws the plain one, so my own sheet stayed plain
+    specialIdData: me.extras.object('special_id'),
   );
 }
