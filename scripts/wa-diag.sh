@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 set -u
 C=appgo-appgo-app-1
-mkdir -p /tmp/sp
-printf '%s' 'PD9waHAKCmRlY2xhcmUoc3RyaWN0X3R5cGVzPTEpOwoKbmFtZXNwYWNlIE1vZHVsZXNcU3BlY2lhbElkXFByb3ZpZGVyczsKCnVzZSBJbGx1bWluYXRlXFN1cHBvcnRcU2VydmljZVByb3ZpZGVyOwp1c2UgTW9kdWxlc1xTcGVjaWFsSWRcU2VydmljZXNcU3BlY2lhbElkczsKCmNsYXNzIFNwZWNpYWxJZFNlcnZpY2VQcm92aWRlciBleHRlbmRzIFNlcnZpY2VQcm92aWRlcgp7CiAgICBwdWJsaWMgZnVuY3Rpb24gYm9vdCgpOiB2b2lkCiAgICB7CiAgICAgICAgJHRoaXMtPmxvYWRNaWdyYXRpb25zRnJvbShfX0RJUl9fIC4gJy8uLi9EYXRhYmFzZS9NaWdyYXRpb25zJyk7CiAgICAgICAgJHRoaXMtPmxvYWRUcmFuc2xhdGlvbnNGcm9tKF9fRElSX18gLiAnLy4uL1Jlc291cmNlcy9sYW5nJywgJ2lkX2todXN1cycpOwoKICAgICAgICAvLyBGaXR1ciBsYWluIChWSVAsIGhhZGlhaCwgZXZlbnQpIGJpc2EgbWVtYmVyaSBJRCBraHVzdXMgbGV3YXQgcGFuZ2dpbGFuIGluaS4KICAgICAgICBcQXBwXFN1cHBvcnRcRmVhdHVyZUNhbGxzOjpyZWdpc3RlcigKICAgICAgICAgICAgJ3NwZWNpYWxpZC5naXZlJywKICAgICAgICAgICAgJ3NwZWNpYWxpZCcsCiAgICAgICAgICAgIGZuIChpbnQgJHVzZXJJZCwgaW50ICR3YXJlSWQsID9pbnQgJGRheXMgPSBudWxsLCBzdHJpbmcgJHNvdXJjZSA9ICdmZWF0dXJlJyk6IGJvb2wgPT4gU3BlY2lhbElkczo6Z2l2ZSgkdXNlcklkLCAkd2FyZUlkLCAkZGF5cywgJHNvdXJjZSkKICAgICAgICApOwogICAgICAgIFxBcHBcU3VwcG9ydFxGZWF0dXJlQ2FsbHM6OnJlZ2lzdGVyKAogICAgICAgICAgICAnc3BlY2lhbGlkLmhlbGQnLAogICAgICAgICAgICAnc3BlY2lhbGlkJywKICAgICAgICAgICAgZm4gKGFycmF5ICR1c2VySWRzKTogYXJyYXkgPT4gU3BlY2lhbElkczo6aGVsZCgkdXNlcklkcykKICAgICAgICApOwoKICAgICAgICAvLyBLYXJ0dSB1c2VyIG1lbWJhd2EgSUQga2h1c3VzIHlhbmcgc2VkYW5nIGRpcGFrYWkgKGthbGF1IGFkYSksIHN1cGF5YSBhcHAgYmlzYSBtZW5nZ2FtYmFyIHBpcmluZ2FubnlhLgogICAgICAgIGZvcmVhY2ggKFsndXNlcl92MScsICd1c2VyX3YyJywgJ215X2RhdGEnLCAnc2hvd191c2VyJywgJ3Nob3J0X3VzZXInLCAnZGF0YV91c2VyJywgJ21pbmlfdXNlcicsICdwcm9maWxlX3Jvb21zJywgJ3NlYXJjaF91c2VyJywgJ3VzZXJfc2VhcmNoX3BhZ2UnLCAndXNlcl9zZWFyY2hfdjEnXSBhcyAkcGF5bG9hZCkgewogICAgICAgICAgICBcQXBwXFN1cHBvcnRcVXNlclBheWxvYWQ6OmV4dGVuZCgkcGF5bG9hZCwgJ3NwZWNpYWxpZCcsIGZuIChcQXBwXE1vZGVsc1xVc2VyICR1c2VyKTogYXJyYXkgPT4gWwogICAgICAgICAgICAgICAgJ3NwZWNpYWxfaWQnID0+IFNwZWNpYWxJZHM6Ondvcm5Gb3IoKGludCkgJHVzZXItPmlkKSwKICAgICAgICAgICAgXSk7CiAgICAgICAgfQogICAgfQoKICAgIHB1YmxpYyBmdW5jdGlvbiByZWdpc3RlcigpOiB2b2lkCiAgICB7CiAgICAgICAgJHRoaXMtPmFwcC0+c2luZ2xldG9uKFNwZWNpYWxJZHM6OmNsYXNzKTsKICAgIH0KfQo=' | base64 -d > /tmp/sp/SpecialIdServiceProvider.php
-docker cp /tmp/sp/SpecialIdServiceProvider.php $C:/app/Modules/SpecialId/Providers/SpecialIdServiceProvider.php
-docker exec $C php -l /app/Modules/SpecialId/Providers/SpecialIdServiceProvider.php | tail -1
-timeout 120 docker exec $C php artisan feature:cache --no-interaction >/dev/null 2>&1 || true
-timeout 90 docker exec $C php artisan octane:reload >/dev/null 2>&1 || true
-docker exec $C php artisan module:list 2>/dev/null | grep -E "\[Disabled\]" | head -5
-docker exec $C php artisan tinker --execute='$u=App\Models\User::query()->find(1);$m=Illuminate\Support\Facades\DB::table("mini_user")->count();echo "ok\n";' 2>&1 | tail -2
+docker exec $C php artisan tinker --execute='
+$u = App\Models\User::query()->find(1);
+foreach (["mini_user","user_v2","show_user","my_data","profile_rooms","short_user","search_user"] as $s) {
+  try { $e = App\Support\UserPayload::extras(null, $s, $u); $has = array_key_exists("special_id", $e); echo $s." => ".($has ? "ADA ".json_encode($e["special_id"]["value"] ?? null) : "tidak ada")."\n"; }
+  catch (\Throwable $t) { echo $s." => error ".substr($t->getMessage(),0,60)."\n"; }
+}
+' 2>&1 | tail -10
