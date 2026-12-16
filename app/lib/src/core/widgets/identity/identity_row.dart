@@ -221,7 +221,8 @@ class IdentityRow extends StatelessWidget {
             value: subject.publicId,
             extras: subject.extras,
             copyable: style.copyable,
-            animate: false,
+            // the ID inside a chip moves: a worn special ID runs its colours and shine (the plain ID line draws no motion either way)
+            animate: true,
             inChip: true,
             surface: style.fill,
             plainColor: style.ink,
