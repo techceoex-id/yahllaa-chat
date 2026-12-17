@@ -59,7 +59,10 @@ final class RoomLuckyRegistration
     public static function announceCashbackRound(int $roomId, array $payload): void
     {
         $senderId = (int) ($payload['sender']['id'] ?? 0);
-        $content = ['message' => 'lucky_cashback_round', 'senderId' => (string) $senderId, 'round' => $payload];
+        // The round fields sit at the top level as well: the app reads round_id straight off the frame and draws nothing
+        // when it only finds the nested copy.
+        $content = ['message' => 'lucky_cashback_round', 'senderId' => (string) $senderId] + $payload;
+        $content['round'] = $payload;
 
         \Modules\VoiceRooms\Support\RoomData::sendToStream(
             'SendCustomCommand',
