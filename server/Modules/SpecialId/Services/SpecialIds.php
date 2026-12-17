@@ -147,6 +147,13 @@ final class SpecialIds
             return false;
         }
 
+        // ID yang diberikan admin langsung dipakai penerima, jadi statusnya harus aktif
+        // supaya app penerima mau menampilkannya (wornFor menolak ID nonaktif).
+        if ((int) $ware->status !== 1) {
+            $ware->status = 1;
+            $ware->save();
+        }
+
         $row = SpecialIdOwner::query()->create([
             'user_id' => $userId,
             'ware_id' => $wareId,
