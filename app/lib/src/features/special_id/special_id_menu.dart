@@ -12,6 +12,7 @@ final ProfileMenuEntry specialIdMenuEntry = ProfileMenuEntry(
   id: 'special_id',
   order: 46,
   feature: 'id_khusus',
+  iconKey: 'id_khusus.menu.special_id',
   titleKey: MallStrings.specialIdMenu,
   iconBuilder: (_) => const Icon(Icons.tag, size: 24),
   onTap: (context) => Navigator.of(context).push(
