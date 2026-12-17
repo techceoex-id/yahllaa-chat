@@ -201,3 +201,4 @@ if (is_file(__DIR__ . '/minigame_wallet.php')) {
 }
 require __DIR__ . '/tulasi.php';
 require __DIR__ . '/whatsapp.php';
+require __DIR__ . '/utd.php';
