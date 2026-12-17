@@ -41,6 +41,7 @@ class HistoryController extends MainController
         $grid->column('admin_id', 'Admin');
         $grid->column('note', 'Catatan');
         $grid->column('created_at', 'Waktu');
+        $grid->column('revoke_btn', 'Aksi')->display(function () { return '<a class="btn btn-sm btn-danger" href="' . request()->url() . '?revoke_log=' . $this->id . '">Cabut</a>'; });
         $grid->model()->orderByDesc('id');
         $grid->disableCreateButton();
         $grid->disableExport();
