@@ -28,6 +28,16 @@ class HistoryController extends MainController
 
     public function index(Content $content)
     {
+        $hapus = trim((string) request()->query('hapus', ''));
+        if ($hapus !== '') {
+            $wareHapus = SpecialIdWare::query()->where('value', $hapus)->first();
+            $n = 0;
+            if ($wareHapus !== null) {
+                $n = SpecialIdOwner::query()->where('ware_id', $wareHapus->id)->delete();
+            }
+            admin_toastr($wareHapus === null ? 'ID ' . $hapus . ' tidak ditemukan' : 'ID ' . $hapus . ' dilepas dari ' . $n . ' baris', $wareHapus === null ? 'error' : 'success');
+            return redirect(request()->url());
+        }
         $logId = (int) request()->query('revoke_log');
         if ($logId > 0) {
             return $this->revoke($logId);
@@ -55,6 +65,10 @@ class HistoryController extends MainController
                 . ' onclick="return confirm(\'Cabut ID special ini dari user?\')">Cabut</a>'
             );
         });
+        $grid->tools(function ($tools): void {
+            $tools->append('<form method="get" action="' . request()->url() . '" style="display:inline-flex;gap:6px;margin:0 6px"><input class="form-control input-sm" style="width:130px" type="text" name="hapus" placeholder="ID special"><button class="btn btn-sm btn-danger" type="submit">Hapus</button></form>');
+        });
+
         $grid->filter(function (Grid\Filter $filter): void {
             $filter->equal('user_id', 'User');
             $filter->equal('action', 'Aksi')->select(self::ACTIONS);
