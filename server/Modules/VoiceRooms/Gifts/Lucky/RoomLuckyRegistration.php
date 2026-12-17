@@ -63,6 +63,9 @@ final class RoomLuckyRegistration
         // when it only finds the nested copy.
         $content = ['message' => 'lucky_cashback_round', 'senderId' => (string) $senderId] + $payload;
         $content['round'] = $payload;
+        // The app drops a realtime frame whose place_id equals the room the viewer is standing in (it expects an
+        // in-session copy, which the cashback round never had), so the announced copy names the place differently.
+        $content['place_id'] = 'announce-' . $roomId;
 
         \Modules\VoiceRooms\Support\RoomData::sendToStream(
             'SendCustomCommand',
