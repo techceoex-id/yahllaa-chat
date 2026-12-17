@@ -212,6 +212,16 @@ class LuckyCashbackController {
     _target = null;
     comboTick.value++;
     onComboEnd?.call();
+    // the sheet is gone and the room is visible again: the sender sees their own strip and banner, so the timers start now
+    final shown = List<LuckyCashbackOutcome>.from(strips.value);
+    for (final o in shown) {
+      _putStrip(o);
+    }
+    final b = banner.value;
+    if (b != null) {
+      _bannerTimer?.cancel();
+      _bannerTimer = Timer(bannerTime, () => banner.value = null);
+    }
   }
 
   /// Draws a round: the sender's own reply, or the frame a place received for somebody else's send. A round already drawn is
@@ -246,7 +256,8 @@ class LuckyCashbackController {
       if (outcome.showsBanner) {
         banner.value = outcome;
         _bannerTimer?.cancel();
-        _bannerTimer = Timer(bannerTime, () => banner.value = null);
+        // the khasbck sheet is a route over the room while the sender taps "Keep giving": the banner waits for it to close
+        if (!comboOpen) _bannerTimer = Timer(bannerTime, () => banner.value = null);
       }
     }
   }
@@ -270,6 +281,8 @@ class LuckyCashbackController {
     strips.value = rows;
 
     _stripTimers[key]?.cancel();
+    // while the sheet covers the room the row must not expire unseen: it is armed when the sheet closes
+    if (comboOpen) return;
     _stripTimers[key] = Timer(stripTime, () {
       _stripTimers.remove(key);
       final left = List<LuckyCashbackOutcome>.from(strips.value);
