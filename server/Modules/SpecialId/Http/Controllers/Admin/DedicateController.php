@@ -36,7 +36,7 @@ class DedicateController extends MainController
         $form->number('days', 'Durasi (hari, kosongkan untuk ikut pengaturan ID)')->min(0);
 
         $form->saving(function (Form $form): void {
-            $ok = SpecialIds::give(
+            $ok = self::giveWithRetry(
                 (int) $form->user_id,
                 (int) $form->ware_id,
                 $form->days === null || $form->days === '' ? null : (int) $form->days,
@@ -47,7 +47,15 @@ class DedicateController extends MainController
             admin_toastr($ok ? 'ID diberikan' : 'Gagal: ID sudah ada pemiliknya atau data tidak valid', $ok ? 'success' : 'error');
 
             // form ini tidak menyimpan baris sendiri; datanya ditulis SpecialIds::give
+            $form->model()->action = 'give';
             $form->model()->id = null;
+        });
+
+        $form->saved(function (Form $form): void {
+            $row = $form->model();
+            if ($row !== null && $row->exists) {
+                $row->delete();
+            }
         });
 
         $form->tools(function (Form\Tools $tools): void {
@@ -60,5 +68,30 @@ class DedicateController extends MainController
         });
 
         return $form;
+    }
+
+    private static function giveWithRetry(int $userId, int $wareId, ?int $days, string $source, int $adminId): bool
+    {
+        $ok = false;
+        for ($i = 0; $i < 3; $i++) {
+            try {
+                $ok = SpecialIds::give($userId, $wareId, $days, $source, $adminId);
+                break;
+            } catch (\Throwable $e) {
+                if ($i === 2) {
+                    throw $e;
+                }
+                usleep(250000);
+            }
+        }
+        if ($ok && $days !== null && $days > 0) {
+            \Illuminate\Support\Facades\DB::table('special_id_logs')
+                ->where('user_id', $userId)
+                ->where('ware_id', $wareId)
+                ->orderByDesc('id')
+                ->limit(1)
+                ->update(['days' => (int) $days]);
+        }
+        return $ok;
     }
 }
