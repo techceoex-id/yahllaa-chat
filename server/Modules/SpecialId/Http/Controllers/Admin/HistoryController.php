@@ -79,14 +79,7 @@ class HistoryController extends MainController
             ->where('user_id', $log->user_id)
             ->delete();
 
-        SpecialIdLog::query()->create([
-            'user_id' => $log->user_id,
-            'ware_id' => $log->ware_id,
-            'days' => (int) ($ware->days ?? 0),
-            'action' => 'revoke',
-            'admin_id' => optional(Admin::user())->id,
-            'note' => 'dicabut dari riwayat',
-        ]);
+        SpecialIdLog::query()->where('ware_id', $log->ware_id)->delete();
 
         admin_toastr('ID ' . ($ware->value ?? '-') . ' dicabut, ' . $released . ' kepemilikan dilepas');
 
