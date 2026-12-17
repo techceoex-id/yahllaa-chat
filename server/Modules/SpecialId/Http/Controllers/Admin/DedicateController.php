@@ -29,15 +29,24 @@ class DedicateController extends MainController
     {
         $form = new Form(new SpecialIdLog());
         $form->setAction(admin_url('special-id-dedicate'));
-        $form->number('user_id', 'ID kecil user')->required()->min(1)->help('Contoh 1000.');
+        $form->number('user_id', 'ID user atau UID app')->required()->min(1)->help('Boleh ID kecil dari panel (contoh 1000) atau UID panjang yang tampil di app (contoh 4912176).');
         $form->select('ware_id', 'ID yang diberikan')->options(
             SpecialIdWare::query()->orderBy('value')->pluck('value', 'id')
         )->required();
         $form->number('days', 'Durasi (hari, kosongkan untuk ikut pengaturan ID)')->min(0);
 
         $form->saving(function (Form $form): void {
+            $targetUserId = (int) $form->user_id;
+            if (!\App\Models\User::query()->whereKey($targetUserId)->exists()
+                && \Illuminate\Support\Facades\Schema::hasColumn('users', 'uid')) {
+                $byUid = \App\Models\User::query()->where('uid', (string) $targetUserId)->value('id');
+                if ($byUid !== null) {
+                    $targetUserId = (int) $byUid;
+                }
+            }
+
             $ok = self::giveWithRetry(
-                (int) $form->user_id,
+                $targetUserId,
                 (int) $form->ware_id,
                 $form->days === null || $form->days === '' ? null : (int) $form->days,
                 'admin',
