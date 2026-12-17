@@ -24,9 +24,6 @@ class PushStreamDataJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    /** Its own queue: a room frame must never sit behind the shared default backlog. */
-    public string $queue = 'stream';
-
     /** $destinationIdentities mirrors the engine client's sendToStream — a single
      *  identity (int|string, legacy sendToStream_3/_4 callers) or a list. */
     public function __construct(
@@ -34,6 +31,7 @@ class PushStreamDataJob implements ShouldQueue
         private string $payload,
         private array|string|int|null $destinationIdentities = null,
     ) {
+        $this->onQueue('stream');
     }
 
     public function handle(): void
