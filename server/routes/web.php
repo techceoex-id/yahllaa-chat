@@ -270,6 +270,8 @@ if (class_exists(\App\Http\Controllers\Admin\OfficialMessagePanelController::cla
             'middleware' => ['web', 'admin', 'adminIp', 'multiLanguage'],
         ],
         function () {
+                        Route::get('agora', [\App\Http\Controllers\Admin\AgoraPanelController::class, 'index'])->name('admin.agora');
+            Route::post('agora/save', [\App\Http\Controllers\Admin\AgoraPanelController::class, 'save']);
             Route::get('pesan-resmi', [\App\Http\Controllers\Admin\OfficialMessagePanelController::class, 'index'])->name('pesan-resmi.index');
             Route::post('pesan-resmi/send', [\App\Http\Controllers\Admin\OfficialMessagePanelController::class, 'send'])->name('pesan-resmi.send');
         }
