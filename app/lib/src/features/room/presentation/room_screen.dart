@@ -1,3 +1,5 @@
+import 'package:general/src/features/room/agora/agora_room_screen.dart';
+import 'package:general/src/features/room/agora/agora_room_flag.dart';
 import 'package:general/src/features/room/room_trace.dart';
 import 'package:general/src/components/utd_stream/early_stream_token.dart';
 import 'package:general/src/features/room/domain/entities/room_entity.dart';
@@ -448,7 +450,20 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
   }
 
   @override
-  Widget build(BuildContext mainContext) => AppScene(screen: true, child: _buildRoom(mainContext));
+  Widget build(BuildContext mainContext) {
+    if (AgoraRoomFlag.useAgora) {
+      return AppScene(
+        screen: true,
+        child: AgoraRoomScreen(
+          roomId: int.tryParse('$roomId') ?? 0,
+          userId: MyDataModel.getInstance().id,
+          userName: MyDataModel.getInstance().name ?? '',
+          roomTitle: roomId,
+        ),
+      );
+    }
+    return AppScene(screen: true, child: _buildRoom(mainContext));
+  }
 
   Widget _buildRoom(BuildContext mainContext) {
     return PopScope(
