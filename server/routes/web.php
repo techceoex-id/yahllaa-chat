@@ -260,3 +260,18 @@ Route::group(
         Route::post('coin-bulk/reset', [\App\Http\Controllers\Admin\CoinBulkController::class, 'reset'])->name('coin-bulk.reset');
     }
 );
+
+// Pengumuman resmi dari panel. Dijaga class_exists supaya route lain tidak ikut gagal
+// bila berkas controller belum sampai ke server.
+if (class_exists(\App\Http\Controllers\Admin\OfficialMessagePanelController::class)) {
+    Route::group(
+        [
+            'prefix' => config('admin.route.prefix'),
+            'middleware' => ['web', 'admin', 'adminIp', 'multiLanguage'],
+        ],
+        function () {
+            Route::get('pesan-resmi', [\App\Http\Controllers\Admin\OfficialMessagePanelController::class, 'index'])->name('pesan-resmi.index');
+            Route::post('pesan-resmi/send', [\App\Http\Controllers\Admin\OfficialMessagePanelController::class, 'send'])->name('pesan-resmi.send');
+        }
+    );
+}
