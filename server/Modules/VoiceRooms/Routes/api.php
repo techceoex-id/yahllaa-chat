@@ -25,6 +25,8 @@ Route::prefix(config('app.api_prefix'))->group(function () {
         // the one call the app makes to the engine through the server: the token mint (the kits talk to the engine directly)
         Route::prefix('stream')->group(function () {
             Route::post('token', [\Modules\VoiceRooms\Http\Controllers\Api\V1\UtdStreamController::class, 'token']);
+            Route::post('agora-token', [\Modules\VoiceRooms\Http\Controllers\Api\V1\UtdStreamController::class, 'agoraToken']);
+
         });
 
         Route::prefix('rooms')->group(function () {
