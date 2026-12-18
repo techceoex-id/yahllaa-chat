@@ -457,7 +457,7 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
         child: AgoraRoomScreen(
           roomId: int.tryParse('$roomId') ?? 0,
           userId: MyDataModel.getInstance().id,
-          userName: MyDataModel.getInstance().name ?? '',
+          userName: '',
           roomTitle: roomId,
         ),
       );
