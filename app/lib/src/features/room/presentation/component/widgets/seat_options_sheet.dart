@@ -1,4 +1,5 @@
 import 'package:general/src/features/room/room_strings.dart';
+import 'package:general/src/features/room/engine/room_mic_router.dart';
 import 'package:general/src/features/room/room_colors.dart';
 import 'package:general/src/core/index.dart';
 import 'package:general/src/features/room/presentation/invite_to_mic/invite_to_mic_screen.dart';
@@ -259,8 +260,9 @@ Future<void> _takeSeat(int index, String userId, BuildContext context) async {
     // so an unhandled throw would escape to the zone guard and be logged as a
     // crash — guard it and record non-fatal instead.
     try {
-      await controller.mediaController
-          .setMicrophoneEnabled(RoomData.instance.cachedMicState);
+      await RoomMicRouter.setEnabled(
+          media: controller.mediaController,
+          on: RoomData.instance.cachedMicState);
     } catch (e, s) {
       Methods.recordNonFatal(e, s,
           reason: 'seat_options_sheet.setMicrophoneEnabled');
