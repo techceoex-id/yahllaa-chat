@@ -1,4 +1,5 @@
 import 'package:general/src/features/room/room_controls_looks.dart';
+import 'package:general/src/features/room/engine/room_mic_router.dart';
 import 'package:general/src/features/room/room_assets.dart';
 import 'package:general/src/features/room/room.dart';
 import 'package:general/src/core/utils/permission_request.dart';
@@ -49,7 +50,7 @@ class MicrophoneButton extends StatelessWidget {
                 // unreachable or slow. These are server-side conditions, not app
                 // bugs — catch them so a failed publish never crashes the room.
                 try {
-                  await media.setMicrophoneEnabled(targetState);
+                  await RoomMicRouter.setEnabled(media: media, on: targetState);
                   saveMicState(targetState);
                 } catch (e, s) {
                   Methods.recordNonFatal(e, s,

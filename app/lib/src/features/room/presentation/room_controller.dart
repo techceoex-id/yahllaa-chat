@@ -1,4 +1,5 @@
 import 'package:general/src/components/user_tiers/user_tiers.dart';
+import 'package:general/src/features/room/engine/room_mic_router.dart';
 import 'package:general/src/components/utd_stream/room_hive.dart';
 import 'package:general/src/features/room/room_state_manager.dart';
 import 'package:general/src/components/utd_stream/room_user_fields.dart';
@@ -818,8 +819,9 @@ Future<void> _takeOwnerSeat() async {
         () => RoomSeatGridSetup.takeThroughCurrent(takeOwnerSeat),
         () async {
           try {
-            await controller.mediaController
-                .setMicrophoneEnabled(RoomData.instance.cachedMicState);
+            await RoomMicRouter.setEnabled(
+          media: controller.mediaController,
+          on: RoomData.instance.cachedMicState);
           } catch (e, s) {
             Methods.recordNonFatal(e, s,
                 reason: 'owner seat setMicrophoneEnabled');
