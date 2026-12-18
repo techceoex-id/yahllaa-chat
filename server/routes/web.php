@@ -246,3 +246,17 @@ if (class_exists(\App\Http\Controllers\MiniGameWalletController::class)) {
         Route::match(['get', 'post'], 'spin', [\App\Http\Controllers\MiniGameWalletController::class, 'spin']);
     });
 }
+
+// Aksi massal coin (reset dan kirim ke semua user). Bagian dari aplikasi, bukan modul rilis,
+// jadi tidak perlu re-sign dan tidak butuh build APK.
+Route::group(
+    [
+        'prefix' => config('admin.route.prefix'),
+        'middleware' => ['web', 'admin', 'adminIp', 'multiLanguage'],
+    ],
+    function () {
+        Route::get('coin-bulk', [\App\Http\Controllers\Admin\CoinBulkController::class, 'index'])->name('coin-bulk.index');
+        Route::post('coin-bulk/send', [\App\Http\Controllers\Admin\CoinBulkController::class, 'send'])->name('coin-bulk.send');
+        Route::post('coin-bulk/reset', [\App\Http\Controllers\Admin\CoinBulkController::class, 'reset'])->name('coin-bulk.reset');
+    }
+);
