@@ -1,7 +1,12 @@
-// Tahap 1 (kerangka): klien kanal suara Agora.
-// Belum dipakai room mana pun. Tujuannya menyiapkan permukaan API yang sama
-// dengan yang nanti dipakai room_adapter, supaya 18 berkas pemanggil kit UTD
-// tidak perlu diubah satu per satu saat migrasi.
+// Kanal suara Agora + kanal frame khasbck lewat data stream RTC.
+// Data stream sudah ada di dalam SDK suara, jadi tidak perlu SDK RTM:
+// APK tetap ringan. Pengirim tidak menerima data stream-nya sendiri, jadi
+// frame yang dikirim langsung dipancarkan ke stream lokal (single source),
+// supaya banner tetap terlihat di perangkat pengirim.
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 
 class AgoraRoomClient {
@@ -12,6 +17,11 @@ class AgoraRoomClient {
     required this.uid,
   });
 
+  static const int frameStreamId = 1;
+
+  /// Batas satu pesan data stream Agora.
+  static const int maxFrameBytes = 1024;
+
   final String appId;
   final String token;
   final String channel;
@@ -19,11 +29,14 @@ class AgoraRoomClient {
 
   RtcEngine? _engine;
   bool _joined = false;
+  final StreamController<Map<String, dynamic>> _frames =
+      StreamController<Map<String, dynamic>>.broadcast();
 
   bool get joined => _joined;
 
-  /// Masuk kanal suara. Dipanggil setelah app menerima token dari
-  /// POST /api/agora/token.
+  /// Frame khasbck dan gift masuk.
+  Stream<Map<String, dynamic>> get frames => _frames.stream;
+
   Future<void> join() async {
     if (_joined) return;
 
@@ -38,6 +51,10 @@ class AgoraRoomClient {
       onLeaveChannel: (connection, stats) => _joined = false,
       onUserJoined: (connection, remoteUid, elapsed) {},
       onUserOffline: (connection, remoteUid, reason) {},
+      onStreamMessage: (connection, remoteUid, streamId, data, length) {
+        if (streamId != frameStreamId) return;
+        _dispatch(data);
+      },
       onError: (code, message) {},
     ));
 
@@ -64,6 +81,27 @@ class AgoraRoomClient {
     await _engine?.setEnableSpeakerphone(on);
   }
 
+  /// Kirim frame ke semua peserta kanal, lalu tampilkan juga di perangkat ini.
+  Future<void> publishFrame(Map<String, dynamic> frame) async {
+    final bytes = Uint8List.fromList(utf8.encode(jsonEncode(frame)));
+    if (bytes.length > maxFrameBytes) return;
+    await _engine?.sendStreamMessage(
+      streamId: frameStreamId,
+      data: bytes,
+      length: bytes.length,
+    );
+    _frames.add(frame);
+  }
+
+  void _dispatch(Uint8List data) {
+    try {
+      final decoded = jsonDecode(utf8.decode(data));
+      if (decoded is Map<String, dynamic>) _frames.add(decoded);
+    } catch (_) {
+      // frame rusak diabaikan, jangan sampai menjatuhkan room
+    }
+  }
+
   Future<void> leave() async {
     final engine = _engine;
     if (engine == null) return;
@@ -71,5 +109,6 @@ class AgoraRoomClient {
     await engine.release();
     _engine = null;
     _joined = false;
+    await _frames.close();
   }
 }
