@@ -216,10 +216,9 @@ dependencies:
   # utd_media_client (the RTC engine of UTD Stream) resolves transitively from pub.dev.
   # Imported directly by the room; the live kit (its own feature) is imported `as live`.
   utd_audio_room_kit: ^4.2.1
-  # Agora: jalur audio room dan kanal frame khasbck (pengganti SDK UTD Stream).
-  # Tahap 1 hanya menambah paket; kit UTD masih dipakai room sampai tahap 4.
+  # Agora suara saja: jalur audio room dan kanal frame khasbck lewat data
+  # stream RTC. Tanpa agora_rtm supaya APK tetap ringan (RTM 9,1 MB arm64).
   agora_rtc_engine: ^6.6.4
-  agora_rtm: ^2.2.6
   # Cut the length of a video in the preview (native trimmer, no ffmpeg) and take its first frame
   video_trimmer: ^5.0.0
   visibility_detector: ^0.4.0+2

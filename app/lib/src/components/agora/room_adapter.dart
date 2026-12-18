@@ -1,26 +1,21 @@
-// Tahap 1 (kerangka): jembatan antara room UI dan mesin audio.
-// Room UI memanggil antarmuka ini saja, jadi saat kit UTD dicabut (tahap 4)
-// yang berubah hanya isi adapter, bukan 18 berkas pemanggil.
-import 'agora_frame_channel.dart';
+// Jembatan antara room UI dan mesin audio Agora (suara saja, tanpa SDK RTM).
+// Room UI cukup memakai antarmuka ini, jadi saat kit UTD Stream dicabut
+// yang berubah hanya isi adapter, bukan 18 berkas pemanggil kit.
 import 'agora_room_client.dart';
 
-/// Token yang diterima app dari server.
+/// Kredensial dari server: POST /api/agora/token.
 class AgoraCredentials {
   const AgoraCredentials({
     required this.appId,
-    required this.rtcToken,
-    required this.rtmToken,
+    required this.token,
     required this.channel,
     required this.uid,
-    required this.account,
   });
 
   final String appId;
-  final String rtcToken;
-  final String rtmToken;
+  final String token;
   final String channel;
   final int uid;
-  final String account;
 }
 
 abstract class RoomAudioAdapter {
@@ -34,40 +29,33 @@ abstract class RoomAudioAdapter {
 class AgoraRoomAdapter implements RoomAudioAdapter {
   AgoraRoomAdapter();
 
-  AgoraRoomClient? _rtc;
-  AgoraFrameChannel? _rtm;
+  AgoraRoomClient? _client;
 
   @override
   Stream<Map<String, dynamic>> get frames =>
-      _rtm?.frames ?? const Stream<Map<String, dynamic>>.empty();
+      _client?.frames ?? const Stream<Map<String, dynamic>>.empty();
 
   @override
   Future<void> enter(AgoraCredentials c) async {
-    _rtc = AgoraRoomClient(
+    _client = AgoraRoomClient(
       appId: c.appId,
-      token: c.rtcToken,
+      token: c.token,
       channel: c.channel,
       uid: c.uid,
     );
-    await _rtc!.join();
-
-    _rtm = AgoraFrameChannel(appId: c.appId, userId: c.account);
-    await _rtm!.login(c.rtmToken);
-    await _rtm!.joinRoom(c.channel);
+    await _client!.join();
   }
 
   @override
-  Future<void> setMuted(bool muted) async => _rtc?.setMuted(muted);
+  Future<void> setMuted(bool muted) async => _client?.setMuted(muted);
 
   @override
   Future<void> publishFrame(Map<String, dynamic> frame) async =>
-      _rtm?.publish(frame);
+      _client?.publishFrame(frame);
 
   @override
   Future<void> exit() async {
-    await _rtm?.dispose();
-    _rtm = null;
-    await _rtc?.leave();
-    _rtc = null;
+    await _client?.leave();
+    _client = null;
   }
 }

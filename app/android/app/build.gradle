@@ -168,3 +168,20 @@ flutter {
 if (file("google-services.json").exists()) {
     apply plugin: "com.google.gms.google-services"
 }
+
+// >>> agora audio-only <<<
+// Audio room memakai SDK suara Agora (tanpa video) supaya APK tetap ringan
+// setelah kit UTD Stream dicabut. Frame khasbck lewat data stream RTC.
+configurations.all {
+    exclude group: "io.agora.rtc", module: "full-sdk"
+    exclude group: "io.agora.rtc", module: "full-rtc-basic"
+    exclude group: "io.agora.rtc", module: "clear-vision"
+    exclude group: "io.agora.rtc", module: "audio-beauty"
+    exclude group: "io.agora.rtc", module: "ains"
+    exclude group: "io.agora.rtc", module: "ains-ll"
+}
+dependencies {
+    implementation "io.agora.rtc:agora-special-voice:4.5.2.135"
+}
+// <<< agora audio-only <<<
+
