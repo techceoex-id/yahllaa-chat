@@ -51,7 +51,8 @@ class AgoraRoomClient {
       onLeaveChannel: (connection, stats) => _joined = false,
       onUserJoined: (connection, remoteUid, elapsed) {},
       onUserOffline: (connection, remoteUid, reason) {},
-      onStreamMessage: (connection, remoteUid, streamId, data, length) {
+      onStreamMessage:
+          (connection, remoteUid, streamId, data, length, sentTs) {
         if (streamId != frameStreamId) return;
         _dispatch(data);
       },
