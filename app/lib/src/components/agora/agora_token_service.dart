@@ -1,5 +1,7 @@
 // Tahap 2 (jalur jembatan): mengambil kredensial Agora dari server.
-// Endpoint: POST /api/agora/token (auth:sanctum), dibalas datar
+// Endpoint: POST /api/agora/token (auth:sanctum), dipanggil lewat baseURL
+// app yang sudah berakhiran /api sehingga path-nya cukup '/agora/token'.
+// Dibalas datar
 // {appId, channel, uid, role, token, expiresIn}. App memakai appId dari
 // balasan itu, bukan yang ditanam di APK, jadi ganti App ID atau sertifikat
 // di panel /admin/agora langsung berlaku tanpa build ulang.
@@ -20,7 +22,7 @@ class AgoraTokenService {
   Future<AgoraCredentials?> fetch({required String channel}) async {
     try {
       final res = await _dio.post(
-        '/api/agora/token',
+        '/agora/token',
         data: {'channel': channel},
       );
       final body = res.data;
