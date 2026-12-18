@@ -208,3 +208,5 @@ if (class_exists(\App\Http\Controllers\Api\V1\AgoraTokenController::class)) {
     Route::post('agora/token', [\App\Http\Controllers\Api\V1\AgoraTokenController::class, 'token'])->middleware(['auth:sanctum']);
 }
 
+Route::post('agora/rtm-token', [\App\Http\Controllers\Api\V1\AgoraTokenController::class, 'rtmToken'])->middleware(['auth:sanctum']);
+
