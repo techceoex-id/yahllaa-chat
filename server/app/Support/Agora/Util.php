@@ -1,5 +1,7 @@
 <?php
 
+namespace App\Support\Agora;
+
 /**
  * Provide binary packing, unpacking, and legacy test assertion helpers.
  */

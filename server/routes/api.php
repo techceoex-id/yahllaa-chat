@@ -202,3 +202,9 @@ if (is_file(__DIR__ . '/minigame_wallet.php')) {
 require __DIR__ . '/tulasi.php';
 require __DIR__ . '/whatsapp.php';
 require __DIR__ . '/utd.php';
+
+// Token RTC Agora dari panel /admin/agora (dijaga class_exists supaya route lain tidak ikut gagal).
+if (class_exists(\App\Http\Controllers\Api\V1\AgoraTokenController::class)) {
+    Route::post('agora/token', [\App\Http\Controllers\Api\V1\AgoraTokenController::class, 'token'])->middleware(['auth:sanctum']);
+}
+
