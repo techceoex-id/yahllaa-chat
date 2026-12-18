@@ -1,0 +1,11 @@
+{
+    "name": "AgoraRoom",
+    "alias": "agoraroom",
+    "description": "Mesin room Agora: kursi, mute, kick, admin room, dan token Agora per room. Terpisah dari VoiceRooms supaya update voice_rooms tidak menimpanya.",
+    "keywords": [],
+    "priority": 0,
+    "providers": ["Modules\\AgoraRoom\\Providers\\AgoraRoomServiceProvider"],
+    "aliases": {},
+    "files": [],
+    "requires": []
+}
