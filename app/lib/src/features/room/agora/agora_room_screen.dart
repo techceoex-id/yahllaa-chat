@@ -62,7 +62,12 @@ class _AgoraRoomScreenState extends State<AgoraRoomScreen> {
     return <String, dynamic>{};
   }
 
-  String _path(String suffix) => 'agora-room/${widget.roomId}$suffix';
+  /// Alamat dasar app bisa berakhiran /api atau tidak, jadi keduanya dicoba
+  /// sekali lalu yang berhasil diingat.
+  static String _prefix = '';
+
+  String _base(String prefix) =>
+      prefix.isEmpty ? 'agora-room/${widget.roomId}' : '$prefix/agora-room/${widget.roomId}';
 
   void _apply(Map<String, dynamic> data) {
     if (!mounted || data.isEmpty) return;
@@ -96,13 +101,19 @@ class _AgoraRoomScreenState extends State<AgoraRoomScreen> {
   /// sekaligus mengembalikan pesan galat asli supaya mudah didiagnosis.
   Future<Map<String, dynamic>> _post(String suffix,
       [Map<String, dynamic>? body]) async {
-    final result = await _client.post(_path(suffix),
-        data: body ?? const <String, dynamic>{});
-    Map<String, dynamic>? out;
+    final candidates = _prefix.isEmpty ? <String>['', 'api'] : <String>[_prefix];
     Object? err;
-    result.fold((l) => err = l, (r) => out = _unwrap(r.data));
-    if (err != null) throw Exception('$err');
-    return out ?? <String, dynamic>{};
+    for (final prefix in candidates) {
+      final result = await _client.post('${_base(prefix)}$suffix',
+          data: body ?? const <String, dynamic>{});
+      Map<String, dynamic>? out;
+      result.fold((l) => err = l, (r) => out = _unwrap(r.data));
+      if (out != null) {
+        _prefix = prefix;
+        return out;
+      }
+    }
+    throw Exception('$err');
   }
 
   Future<void> _join() async {
