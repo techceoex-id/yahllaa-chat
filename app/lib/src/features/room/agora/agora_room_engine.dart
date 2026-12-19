@@ -52,10 +52,12 @@ class AgoraRoomEngine {
       token: token,
       channelId: channel,
       uid: uid,
-      options: const ChannelMediaOptions(
+      options: ChannelMediaOptions(
         channelProfile: ChannelProfileType.channelProfileLiveBroadcasting,
-        clientRoleType: ClientRoleType.clientRoleBroadcaster,
-        publishMicrophoneTrack: true,
+        clientRoleType: publish
+            ? ClientRoleType.clientRoleBroadcaster
+            : ClientRoleType.clientRoleAudience,
+        publishMicrophoneTrack: publish,
         autoSubscribeAudio: true,
       ),
     );
