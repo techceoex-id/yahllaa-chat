@@ -458,7 +458,7 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
           roomId: int.tryParse('${widget.roomId}') ?? 0,
           userId: int.tryParse('${MyDataModel.getInstance().id}') ?? 0,
           userName: '',
-          roomTitle: roomId,
+          roomTitle: '${widget.roomId}',
         ),
       );
     }
