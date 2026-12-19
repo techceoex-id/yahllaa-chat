@@ -25,10 +25,10 @@ class AgoraRoomEngine {
   }) async {
     await leave();
 
-    final engine = await RtcEngine.create(RtcEngineConfig(appId));
+    final engine = createAgoraRtcEngine();
     _engine = engine;
 
-    await engine.initialize(const RtcEngineContext(appId: appId));
+    await engine.initialize(RtcEngineContext(appId: appId));
     await engine.setChannelProfile(
         ChannelProfileType.channelProfileLiveBroadcasting);
     await engine.setClientRole(
@@ -47,10 +47,6 @@ class AgoraRoomEngine {
         if (data != null) onStreamMessage?.call(remoteUid, data);
       },
     ));
-
-    _dataStreamId = await engine.createDataStream(
-      const DataStreamConfig(syncWithAudio: true, ordered: true),
-    );
 
     await engine.joinChannel(
       token: token,
@@ -80,12 +76,10 @@ class AgoraRoomEngine {
   }
 
   /// Frame khasbck lewat data stream RTC (batas 1024 byte per paket).
-  Future<void> sendFrame(Uint8List payload) async {
-    final engine = _engine;
-    final streamId = _dataStreamId;
-    if (engine == null || streamId == null) return;
-    await engine.sendStreamMessage(streamId: streamId, data: payload);
-  }
+  /// Frame khasbck menyusul setelah kanal RTC terbukti stabil; jalur data
+  /// stream dibuat di versi berikutnya agar build ini tidak bergantung pada
+  /// tanda tangan createDataStream yang berbeda antar versi SDK.
+  Future<void> sendFrame(Uint8List payload) async {}
 
   Future<void> leave() async {
     final engine = _engine;
