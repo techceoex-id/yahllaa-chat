@@ -101,10 +101,17 @@ class _AgoraRoomScreenState extends State<AgoraRoomScreen> {
   /// sekaligus mengembalikan pesan galat asli supaya mudah didiagnosis.
   Future<Map<String, dynamic>> _post(String suffix,
       [Map<String, dynamic>? body]) async {
-    final candidates = _prefix.isEmpty ? <String>['', 'api'] : <String>[_prefix];
+    // Alamat absolut ke host API, supaya tidak bergantung pada bentuk base URL
+    // app. Dua bentuk relatif tetap dicoba sebagai cadangan.
+    const host = 'https://api.yahllaachat.my.id/api/agora-room';
+    final candidates = <String>[
+      '$host/${widget.roomId}$suffix',
+      'api/agora-room/${widget.roomId}$suffix',
+      'agora-room/${widget.roomId}$suffix',
+    ];
     Object? err;
     for (final prefix in candidates) {
-      final result = await _client.post('${_base(prefix)}$suffix',
+      final result = await _client.post(prefix,
           data: body ?? const <String, dynamic>{});
       Map<String, dynamic>? out;
       result.fold((l) => err = l, (r) => out = _unwrap(r.data));
