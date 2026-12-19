@@ -23,7 +23,9 @@ www.yahllaachat.my.id {
 	# halaman unduh APK dan toko: toko memakai versi www
 	redir /unduh /unduh/ 308
 	handle /unduh/toko/* {
-		root * /srv/unduh/www/www-unduh
+		root * /srv/unduh/www/www-unduh/toko
+		uri strip_prefix /unduh/toko
+		try_files {path} /index.html
 		file_server
 	}
 	handle_path /unduh/* {
