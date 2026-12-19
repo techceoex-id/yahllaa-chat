@@ -3,38 +3,123 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Yahllaa Chat</title>
-<meta name="description" content="Yahllaa Chat: aplikasi obrolan dan ruang suara. Unduh APK terbaru di sini.">
-<meta property="og:title" content="Yahllaa Chat">
-<meta property="og:description" content="Aplikasi obrolan dan ruang suara. Unduh APK terbaru.">
-<meta property="og:image" content="https://www.yahllaachat.my.id/unduh/logo.png">
-<link rel="icon" href="/unduh/logo.png">
+<title>Yahllaa Chat | Ngobrol Suara Live Bareng Teman</title>
+<meta name="description" content="Yahllaa Chat: ngobrol suara live bareng teman dari seluruh dunia. Unduh APK terbaru, hubungi developer, atau tanya AI Yahllaa Chat.">
+<meta property="og:title" content="Yahllaa Chat | Ngobrol Suara Live Bareng Teman">
+<meta property="og:description" content="Temukan room voice seru, kenalan dengan orang baru, dan nikmati obrolan suara live.">
+<meta property="og:image" content="https://www.yahllaachat.my.id/icon-512.png">
+<meta name="theme-color" content="#1a0b4a">
+<link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
 <style>
-*{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:#0f131a;color:#e8edf6;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;justify-content:center;padding:40px 16px}
-.c{width:100%;max-width:420px;text-align:center}
-img.l{border-radius:26px;box-shadow:0 10px 30px rgba(224,36,94,.25)}
-h1{font-size:30px;margin:18px 0 6px;letter-spacing:.3px}
-.s{font-size:15px;color:#93a1b5;line-height:1.55;margin:0 0 28px}
-a.b{display:block;margin:10px 0;padding:16px 18px;border-radius:14px;color:#fff;text-decoration:none;font-weight:700;font-size:16px}
-a.p{background:linear-gradient(180deg,#ff5a8a,#e0245e);box-shadow:0 6px 16px rgba(224,36,94,.28)}
-a.k{background:linear-gradient(180deg,#2b3446,#1e2532);box-shadow:0 6px 16px rgba(0,0,0,.3);font-weight:600}
-h2{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:#8b99ad;margin:34px 0 4px;font-weight:700}
-.d{font-size:14px;color:#aab6c8;margin:0 0 6px}
-footer{margin-top:34px;font-size:12px;color:#6f7d92}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f6f5fb;color:#1c1b2e;line-height:1.5}
+a{color:inherit;text-decoration:none}
+.hero{position:relative;overflow:hidden;color:#fff;background:radial-gradient(900px 500px at 80% 20%,#5b2bd6 0%,transparent 60%),radial-gradient(700px 500px at 10% 90%,#2a1a8a 0%,transparent 60%),linear-gradient(160deg,#0d0828,#1a0b4a 55%,#2b1280);padding-bottom:90px;clip-path:ellipse(140% 100% at 50% 0)}
+nav{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:22px;padding:20px 22px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:800;font-size:22px}
+.brand img{border-radius:12px}
+.brand small{display:block;font-size:9px;letter-spacing:2.2px;color:#b9a8ff;font-weight:600}
+.brand b{background:linear-gradient(90deg,#a98bff,#6fa8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.menu{display:flex;gap:26px;margin-left:34px;font-size:15px;font-weight:600;color:#d8d0ff}
+.menu a:hover,.menu a.on{color:#fff}
+.sp{flex:1}
+.btn-s{padding:9px 20px;border-radius:12px;border:1px solid rgba(255,255,255,.35);font-weight:600;font-size:14px}
+.btn-d{padding:10px 20px;border-radius:12px;background:linear-gradient(180deg,#3d8bff,#2563eb);font-weight:700;font-size:14px;box-shadow:0 6px 18px rgba(37,99,235,.45)}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 22px 0;display:grid;grid-template-columns:1.05fr .95fr;gap:30px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:10px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);font-size:13px;font-weight:600}
+.pill i{width:9px;height:9px;border-radius:50%;background:#34d399;box-shadow:0 0 8px #34d399}
+h1{font-size:clamp(44px,7vw,76px);line-height:1.02;font-weight:900;margin:26px 0 16px;letter-spacing:-1px}
+h1 span{background:linear-gradient(90deg,#b08cff,#6fa8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2.sub{font-size:clamp(24px,3.4vw,34px);line-height:1.25;font-weight:700;margin-bottom:16px}
+h2.sub em{font-style:normal;color:#a98bff}
+.lead{font-size:17px;color:#d8d0ff;max-width:470px;margin-bottom:28px}
+.cta{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:520px}
+.cta a{display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px 8px;border-radius:16px;text-align:center;font-weight:800;font-size:16px;border:1px solid rgba(255,255,255,.25);transition:transform .15s}
+.cta a:hover{transform:translateY(-3px)}
+.cta small{font-weight:500;font-size:12px;opacity:.85}
+.cta svg{width:34px;height:34px;margin-bottom:4px}
+.c1{background:linear-gradient(180deg,#34d27b,#16a34a)}
+.c2{background:linear-gradient(180deg,#3d8bff,#1d4ed8)}
+.c3{background:linear-gradient(180deg,#8b5cf6,#5b21b6)}
+.ph{position:relative;display:flex;justify-content:center}
+.ph img{width:min(330px,80%);border-radius:44px;border:8px solid #0b0a1d;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 90px rgba(139,92,246,.45)}
+.gl{position:absolute;padding:12px 16px;border-radius:16px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);backdrop-filter:blur(8px);font-size:13px;font-weight:700}
+.gl small{display:block;font-weight:500;color:#d8d0ff;font-size:11px}
+.g1{left:0;top:18%}.g2{right:0;top:12%}.g3{left:2%;bottom:24%}.g4{right:0;bottom:12%}
+section{max-width:1180px;margin:0 auto;padding:56px 22px 8px;text-align:center}
+section h2{font-size:30px;font-weight:800;color:#1c1b2e}
+section>p{color:#555368;margin:6px 0 28px}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+.card{background:#fff;border:1px solid #e7e4f4;border-radius:16px;padding:24px 16px;box-shadow:0 4px 16px rgba(60,40,140,.06)}
+.card div.i{font-size:34px;margin-bottom:8px}
+.card h3{font-size:16px;margin-bottom:8px}
+.card p{font-size:13px;color:#6a6880}
+.band{max-width:1180px;margin:34px auto 0;padding:0 22px}
+.band>div{display:flex;align-items:center;gap:22px;flex-wrap:wrap;border-radius:18px;padding:26px 30px;color:#fff;background:linear-gradient(100deg,#8b5cf6,#4f46e5 60%,#2563eb)}
+.band h3{font-size:24px}.band p{font-size:14px;opacity:.92}
+.band .t{flex:1;min-width:230px}
+.band a{padding:13px 22px;border-radius:12px;background:#fff;color:#1c1b2e;font-weight:800}
+footer{max-width:1180px;margin:30px auto 0;padding:22px;display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;font-size:13px;color:#6a6880}
+footer nav{display:flex;flex-wrap:wrap;gap:20px;padding:0}
+footer a:hover{color:#5b21b6}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}.menu,.btn-s{display:none}.grid{grid-template-columns:repeat(2,1fr)}.g1,.g2,.g3,.g4{display:none}.cta{grid-template-columns:1fr}.ph{margin-top:10px}}
 </style>
 </head>
 <body>
-<div class="c">
-<img class="l" src="/unduh/logo.png" alt="Yahllaa Chat" width="104" height="104">
-<h1>Yahllaa Chat</h1>
-<p class="s">Ngobrol, bergabung di ruang suara, dan kirim hadiah bersama teman. Unduh aplikasinya di bawah ini.</p>
-<a class="b p" href="/unduh/">Unduh APK</a>
-<h2>Kontak developer</h2>
-<p class="d">EXCEOID, Owner / Technical Lead</p>
-<a class="b k" href="https://wa.me/message/GMO4EY227AZSF1">Chat on WhatsApp</a>
-<a class="b k" href="mailto:developerex100@gmail.com">developerex100@gmail.com</a>
-<footer>&copy; 2026 Yahllaa Chat</footer>
+<header class="hero" id="beranda">
+<nav>
+<a class="brand" href="/"><img src="/icon-192.png" width="46" height="46" alt="Yahllaa Chat"><span><b>Yahllaa Chat</b><small>VOICE &middot; LIVE &middot; CONNECT</small></span></a>
+<div class="menu"><a class="on" href="#beranda">Beranda</a><a href="#fitur">Fitur</a><a href="#ruangan">Ruangan</a><a href="/unduh/">Unduhan</a><a href="#tentang">Tentang</a></div>
+<span class="sp"></span>
+<a class="btn-s" href="/unduh/toko/">Toko Koin</a>
+<a class="btn-d" href="/unduh/">&#11015; Download App</a>
+</nav>
+<div class="wrap">
+<div>
+<span class="pill"><i></i> Room suara live</span>
+<h1>Yahllaa <span>Chat</span></h1>
+<h2 class="sub">Ngobrol <em>Suara Live</em> Bareng Teman dari Seluruh Dunia</h2>
+<p class="lead">Temukan room voice seru, kenalan dengan orang baru, dan nikmati obrolan suara tanpa batas kapan saja, di mana saja.</p>
+<div class="cta">
+<a class="c1" href="/unduh/"><svg viewBox="0 0 24 24" fill="#fff"><path d="M17.6 9.5l1.7-3a.4.4 0 00-.7-.4l-1.7 3a10 10 0 00-8.4 0l-1.7-3a.4.4 0 00-.7.4l1.7 3A9 9 0 003 17h18a9 9 0 00-3.4-7.5zM9 14.5a1 1 0 110-2 1 1 0 010 2zm6 0a1 1 0 110-2 1 1 0 010 2z"/></svg>Unduh APK<small>Versi terbaru</small></a>
+<a class="c2" href="https://wa.me/message/GMO4EY227AZSF1" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="#fff"><path d="M4 5h16a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V7a2 2 0 012-2zm8 7l8-5H4zm0 2L4 9v8h16V9z"/></svg>Kontak Developer<small>Hubungi Kami</small></a>
+<a class="c3" href="https://ai.yahllaachat.my.id" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="#fff"><path d="M4 10h2v4H4zm4-4h2v12H8zm4-3h2v18h-2zm4 3h2v12h-2zm4 4h2v4h-2z"/></svg>AI Yahllaa Chat<small>Tanya AI Sekarang</small></a>
 </div>
+</div>
+<div class="ph">
+<img src="/icon-512.png" alt="Ikon aplikasi Yahllaa Chat" width="330" height="330">
+<div class="gl g1">&#127908; Suara jernih<small>Kualitas HD</small></div>
+<div class="gl g2">&#128156; Kenalan baru<small>Dari berbagai negara</small></div>
+<div class="gl g3">&#127911; Room live<small>Gabung kapan saja</small></div>
+<div class="gl g4">&#128737; Aman &amp; Nyaman<small>Moderasi 24/7</small></div>
+</div>
+</div>
+</header>
+
+<section id="fitur">
+<h2>Kenapa Yahllaa Chat?</h2>
+<p>Fitur lengkap untuk pengalaman ngobrol yang lebih seru dan bermakna.</p>
+<div class="grid">
+<div class="card"><div class="i">&#127908;</div><h3>Voice Room Live</h3><p>Ngobrol rame-rame secara real-time dengan kualitas suara jernih.</p></div>
+<div class="card"><div class="i">&#128101;</div><h3>Teman dari Seluruh Dunia</h3><p>Kenalan dan terhubung dengan orang baru dari berbagai negara.</p></div>
+<div class="card"><div class="i">&#10024;</div><h3>AI Yahllaa Chat</h3><p>Asisten pintar untuk menemani obrolan dan bantu cari room.</p></div>
+<div class="card"><div class="i">&#128737;</div><h3>Aman &amp; Privat</h3><p>Keamanan terjaga dengan moderasi dan kontrol privasi lengkap.</p></div>
+<div class="card"><div class="i">&#9889;</div><h3>Ringan &amp; Cepat</h3><p>Aplikasi ringan, hemat kuota, dan berjalan lancar di semua HP.</p></div>
+</div>
+</section>
+
+<section id="ruangan" style="padding-top:34px"><div class="band" style="padding:0"><div>
+<div class="t"><h3>Siap Ngobrol Lebih Seru?</h3><p>Unduh Yahllaa Chat sekarang dan mulai petualangan suaramu!</p></div>
+<a href="/unduh/">&#11015; Unduh Sekarang &rarr;</a>
+</div></div></section>
+
+<section id="tentang" style="padding-top:26px"><p style="margin:0">Butuh bantuan atau punya pertanyaan? Hubungi developer lewat <a href="https://wa.me/message/GMO4EY227AZSF1" style="color:#5b21b6;font-weight:700">WhatsApp</a> atau <a href="mailto:developerex100@gmail.com" style="color:#5b21b6;font-weight:700">developerex100@gmail.com</a>.</p></section>
+
+<footer>
+<span>&copy; 2026 Yahllaa Chat. All rights reserved.</span>
+<nav><a href="/unduh/toko/">Toko Koin</a><a href="https://ai.yahllaachat.my.id" target="_blank" rel="noopener">AI Yahllaa Chat</a><a href="https://wa.me/message/GMO4EY227AZSF1" target="_blank" rel="noopener">Bantuan</a><a href="mailto:developerex100@gmail.com">Email</a></nav>
+</footer>
 </body>
 </html>
