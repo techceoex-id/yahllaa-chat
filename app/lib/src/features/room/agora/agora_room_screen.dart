@@ -131,6 +131,9 @@ class _AgoraRoomScreenState extends State<AgoraRoomScreen> {
       final rtc = data['rtc'];
       if (rtc is Map) {
         _rtc = Map<String, dynamic>.from(rtc);
+        // Pendengar juga harus mendengar yang di mic, jadi kanal dibuka
+        // sebagai audience tanpa menerbitkan mikrofon.
+        await _startAudio();
       }
       if (mounted) setState(() => _connecting = false);
     } catch (e) {
@@ -155,12 +158,18 @@ class _AgoraRoomScreenState extends State<AgoraRoomScreen> {
 
   Future<void> _takeSeat(int position) async {
     await _send('/seat/take', {'position': position});
-    await _startAudio();
+    if (_engine.ready) {
+      try {
+        await _engine.setPublishing(true);
+      } catch (_) {}
+    } else {
+      await _startAudio(publish: true);
+    }
   }
 
   /// Audio baru dinyalakan saat duduk, bukan saat masuk room. Masuk room
   /// tidak boleh menyentuh mesin native sama sekali.
-  Future<void> _startAudio() async {
+  Future<void> _startAudio({bool publish = false}) async {
     final rtc = _rtc;
     if (rtc == null || _engine.ready) return;
     try {
@@ -169,7 +178,7 @@ class _AgoraRoomScreenState extends State<AgoraRoomScreen> {
         channel: '${rtc['channel']}',
         token: '${rtc['token']}',
         uid: widget.userId,
-        publish: true,
+        publish: publish,
       );
     } catch (e) {
       if (mounted) {
