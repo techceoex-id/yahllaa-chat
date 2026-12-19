@@ -448,20 +448,7 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
   }
 
   @override
-  Widget build(BuildContext mainContext) {
-    if (AgoraRoomFlag.useAgora) {
-      return AppScene(
-        screen: true,
-        child: AgoraRoomScreen(
-          roomId: int.tryParse('${widget.roomId}') ?? 0,
-          userId: int.tryParse('${MyDataModel.getInstance().id}') ?? 0,
-          userName: '',
-          roomTitle: '${widget.roomId}',
-        ),
-      );
-    }
-    return AppScene(screen: true, child: _buildRoom(mainContext));
-  }
+  Widget build(BuildContext mainContext) => AppScene(screen: true, child: _buildRoom(mainContext));
 
   Widget _buildRoom(BuildContext mainContext) {
     return PopScope(
