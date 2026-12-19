@@ -110,7 +110,7 @@ class _AgoraRoomScreenState extends State<AgoraRoomScreen> {
       result.fold((l) => err = l, (r) => out = _unwrap(r.data));
       if (out != null) {
         _prefix = prefix;
-        return out;
+        return out ?? <String, dynamic>{};
       }
     }
     throw Exception('$err');
