@@ -1,6 +1,3 @@
-# Blok host www (taruh di /opt/server/Caddyfile, SETELAH blok {$APP_DOMAIN} ... } dan sebelum blok ai.)
-# Di baris host utama, kembalikan ke semula (hapus ", www.yahllaachat.my.id"):
-#   {$APP_DOMAIN} {
 www.yahllaachat.my.id {
 	encode zstd gzip
 	header {
@@ -9,20 +6,23 @@ www.yahllaachat.my.id {
 		-Server
 	}
 
-	# toko: /Shop dan /shop membuka toko yang sama dengan /unduh/toko/
+	# toko koin: /Shop dan /shop membuka toko yang sama
 	@shop path /Shop /Shop/ /shop /shop/
 	redir @shop /unduh/toko/ 308
 
-	# halaman unduh dan toko dari folder yang sama dengan api
+	# halaman unduh APK dan toko (berkas statis, folder yang sama dengan api)
 	redir /unduh /unduh/ 308
 	handle_path /unduh/* {
 		root * /srv/unduh
 		file_server
 	}
 
-	# kartu developer lewat aplikasi (hanya dua alamat ini)
-	@kartu path /techceoex.id /TechCeoex.ID /wa /storage/images/*
+	# kartu developer: dilayani aplikasi, hanya alamat-alamat ini yang dibuka lewat www
+	@kartu path_regexp kartu (?i)^/(techceoex\.id|techexceo\.id|wa|wa-preview\.jpg)$
 	handle @kartu {
+		reverse_proxy appgo-app:8000
+	}
+	handle /storage/images/avatar_jkuzRo6bd5Dq.jpg {
 		reverse_proxy appgo-app:8000
 	}
 
