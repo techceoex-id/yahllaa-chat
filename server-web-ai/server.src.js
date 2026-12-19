@@ -6,8 +6,8 @@ const SYS=((process.env.SYSTEM_PROMPT||'Kamu AI Yahllaa Chat, asisten resmi apli
 const LOGO=(process.env.LOGO_URL||'https://api.yahllaachat.my.id/unduh/ai-avatar.png').trim();
 const API=(process.env.APP_API||'https://api.yahllaachat.my.id').trim();
 const CTX='https://api.yahllaachat.my.id/ai-context.json';
-const VER=API+'/unduh/version.json';
-const DOWN=API+'/unduh/';
+const VER='https://www.yahllaachat.my.id/unduh/version.json';
+const DOWN='https://www.yahllaachat.my.id/download/';
 const PORT=Number(process.env.PORT||8080);
 const GID_BENAR='663127379394-d23tb5b56hbd9f82lcmjt2eulfortegt.apps.googleusercontent.com';
 let GID=(process.env.GOOGLE_CLIENT_ID||'').trim();if(!GID||GID.indexOf('4hmlint51b94')>=0)GID=GID_BENAR;
@@ -24,9 +24,9 @@ function sesi(req){return buka(kuki(req,'yh_sesi'))}
 const OWNER_NAME=(process.env.OWNER_NAME||'TechCeoEx.ID (EX CEO)').trim();
 const OWNER_WA=(process.env.OWNER_WA||'+6285282656572').trim();
 const OWNER_WA_LINK='https://wa.me/6285282656572';
-const CONTACT_PAGE='https://api.yahllaachat.my.id/techceoex.id';
+const CONTACT_PAGE='https://www.yahllaachat.my.id/techceoex.id';
 const WA_MSG='https://wa.me/message/GMO4EY227AZSF1';
-const STORE_URL='https://api.yahllaachat.my.id/unduh/toko/';
+const STORE_URL='https://www.yahllaachat.my.id/Shop';
 const CHANNEL='https://whatsapp.com/channel/0029VbDuXAl8V0tiXa6erf1s';
 const OWNER_EMAIL=(process.env.OWNER_EMAIL||'developerex100@gmail.com').trim();
 if(!KEY){console.error('LLM_KEY kosong');process.exit(1)}

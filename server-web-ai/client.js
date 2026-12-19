@@ -13,9 +13,9 @@ function acts(d,t){
  (t.match(/https?:\/\/[^\s<>()"']+/g)||[]).forEach(u=>{
   u=u.replace(/[.,;:!?]+$/,"");
   if(/wa\.me|whatsapp\.com/i.test(u))push("wa",u,"Hubungi developer");
-  else if(/\/unduh\/toko/i.test(u))push("st",u,"Toko Koin");
+  else if(/\/(Shop|unduh\/toko)/i.test(u))push("st",u,"Toko Koin");
   else if(/techceoex\.id/i.test(u))push("ct",u,"Kontak Developer");
-  else if(/\.apk(\?|$)/i.test(u)||/\/unduh\/?$/i.test(u))push("dl",u,"Unduh APK");
+  else if(/\.apk(\?|$)/i.test(u)||/\/(unduh|download)\/?$/i.test(u))push("dl",u,"Unduh APK");
   else push("ln",u,"Buka link")});
  if(/(\+?62[\s-]?8[\d\s-]{8,13}\d)/.test(t))push("wa",WA,"Hubungi developer");
  if(!list.length)return;
@@ -37,7 +37,7 @@ OV.innerHTML='<div class="vk"><div class="drag"></div>'+
 '<div class="big"><img src="https://i.ibb.co.com/qYsnKvcy/200.gif" alt="Terverifikasi"></div>'+
 '<h3>Tentang profil terverifikasi</h3>'+
 '<p>Profil ini dapat diverifikasi oleh perusahaan induk Yahllaa Chat berdasarkan aktivitasnya dan dokumen yang diberikan pemiliknya. Lencana terverifikasi ditampilkan di profil ini. Sebagian profil terverifikasi dimiliki oleh tokoh, merek, atau entitas terkemuka, sementara sebagian lainnya berlangganan Verifikasi Yahllaa Chat.</p>'+
-'<a class="hijau" href="https://api.yahllaachat.my.id/techceoex.id" target="_blank" rel="noopener">'+IC.ct+'<span>Kunjungi kontak developer</span></a>'+
+'<a class="hijau" href="https://www.yahllaachat.my.id/techceoex.id" target="_blank" rel="noopener">'+IC.ct+'<span>Kunjungi kontak developer</span></a>'+
 '<a class="lain" href="https://whatsapp.com/channel/0029VbDuXAl8V0tiXa6erf1s" target="_blank" rel="noopener">Buka saluran resmi</a>'+
 '<button class="tutup" type="button">Tutup</button></div>';
 document.body.append(OV);
