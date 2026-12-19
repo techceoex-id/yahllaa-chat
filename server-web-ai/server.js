@@ -8,6 +8,7 @@ const API=(process.env.APP_API||'https://api.yahllaachat.my.id').trim();
 const CTX='https://api.yahllaachat.my.id/ai-context.json';
 const VER='https://www.yahllaachat.my.id/unduh/version.json';
 const DOWN='https://www.yahllaachat.my.id/download/';
+const DOWN_APK='https://www.yahllaachat.my.id/unduh/yahllaa-chat-universal.apk';
 const PORT=Number(process.env.PORT||8080);
 const GID_BENAR='663127379394-d23tb5b56hbd9f82lcmjt2eulfortegt.apps.googleusercontent.com';
 let GID=(process.env.GOOGLE_CLIENT_ID||'').trim();if(!GID||GID.indexOf('4hmlint51b94')>=0)GID=GID_BENAR;
@@ -60,7 +61,7 @@ async function versi(){
  if(Date.now()-vk.at<0)return vk.t;
  try{
   const r=await fetch(VER);const v=await r.json();
-  const t='Versi APK terbaru: '+v.version+' (build '+v.build+'). Unduh di '+DOWN+' (berkas universal: '+DOWN+'yahllaa-chat-universal.apk). Aplikasi memperbarui sendiri lewat menu pembaruan.';
+  const t='Versi APK terbaru: '+v.version+' (build '+v.build+'). Unduh di '+DOWN+' (berkas universal: '+DOWN_APK+'). Aplikasi memperbarui sendiri lewat menu pembaruan.';
   vk={at:Date.now(),t:t};
  }catch(e){console.error('versi:',e.message);vk={at:Date.now(),t:''}}
  return vk.t;
