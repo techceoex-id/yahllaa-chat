@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:general/src/core/network/dio_factory.dart';
+import 'package:general/src/core/network/api_client.dart';
 import 'package:general/src/features/room/agora/agora_room_engine.dart';
 
 /// Layar room suara berbasis Agora. Menggantikan pintu masuk UTD Stream
@@ -28,7 +28,7 @@ class AgoraRoomScreen extends StatefulWidget {
 }
 
 class _AgoraRoomScreenState extends State<AgoraRoomScreen> {
-  final DioFactory _http = DioFactory();
+  final ApiClient _client = ApiClient();
   final AgoraRoomEngine _engine = AgoraRoomEngine();
 
   Map<String, dynamic> _state = <String, dynamic>{};
@@ -92,10 +92,22 @@ class _AgoraRoomScreenState extends State<AgoraRoomScreen> {
     });
   }
 
+  /// Satu pintu permintaan app (token, bahasa, perangkat, penangan 401),
+  /// sekaligus mengembalikan pesan galat asli supaya mudah didiagnosis.
+  Future<Map<String, dynamic>> _post(String suffix,
+      [Map<String, dynamic>? body]) async {
+    final result = await _client.post(_path(suffix),
+        data: body ?? const <String, dynamic>{});
+    Map<String, dynamic>? out;
+    Object? err;
+    result.fold((l) => err = l, (r) => out = _unwrap(r.data));
+    if (err != null) throw Exception('$err');
+    return out ?? <String, dynamic>{};
+  }
+
   Future<void> _join() async {
     try {
-      final res = await _http.post(_path('/join'), data: const <String, dynamic>{});
-      final data = _unwrap(res.data);
+      final data = await _post('/join');
       _apply(data);
       final rtc = data['rtc'];
       if (rtc is Map) {
@@ -111,15 +123,14 @@ class _AgoraRoomScreenState extends State<AgoraRoomScreen> {
     } catch (e) {
       if (mounted) setState(() {
         _connecting = false;
-        _error = 'Gagal menyambung ke room. Coba lagi.';
+        _error = 'Gagal menyambung ke room.\n$e';
       });
     }
   }
 
   Future<void> _send(String suffix, [Map<String, dynamic>? body]) async {
     try {
-      final res = await _http.post(_path(suffix), data: body ?? const <String, dynamic>{});
-      _apply(_unwrap(res.data));
+      _apply(await _post(suffix, body));
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -274,7 +285,7 @@ class _AgoraRoomScreenState extends State<AgoraRoomScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text(_error!, style: const TextStyle(color: Colors.white70)),
+                        Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 12)),
                         const SizedBox(height: 12),
                         ElevatedButton(
                           onPressed: () {
