@@ -51,11 +51,18 @@ h2.sub em{font-style:normal;color:#a98bff}
 section{max-width:1180px;margin:0 auto;padding:56px 22px 8px;text-align:center}
 section h2{font-size:30px;font-weight:800;color:#1c1b2e}
 section>p{color:#555368;margin:6px 0 28px}
-.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
-.card{background:#fff;border:1px solid #e7e4f4;border-radius:16px;padding:24px 16px;box-shadow:0 4px 16px rgba(60,40,140,.06)}
-.card div.i{font-size:34px;margin-bottom:8px}
-.card h3{font-size:16px;margin-bottom:8px}
-.card p{font-size:13px;color:#6a6880}
+.fitur{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;text-align:left}
+.kartu{position:relative;overflow:hidden;background:linear-gradient(160deg,#1d1250,#140b3a);border:1px solid rgba(169,139,255,.22);border-radius:18px;padding:22px 20px 24px;color:#fff;box-shadow:0 10px 28px rgba(26,11,74,.28);transition:transform .18s,border-color .18s}
+.kartu:hover{transform:translateY(-4px);border-color:rgba(255,208,89,.55)}
+.kartu:before{content:"";position:absolute;right:-34px;top:-34px;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,rgba(139,92,246,.45),transparent 70%)}
+.ik{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;margin-bottom:14px;background:linear-gradient(145deg,#8b5cf6,#5b21b6);box-shadow:0 6px 14px rgba(91,33,182,.5)}
+.ik svg{width:25px;height:25px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.kartu:nth-child(2) .ik{background:linear-gradient(145deg,#3d8bff,#1d4ed8)}
+.kartu:nth-child(3) .ik{background:linear-gradient(145deg,#a855f7,#7e22ce)}
+.kartu:nth-child(4) .ik{background:linear-gradient(145deg,#34d27b,#15803d)}
+.kartu:nth-child(5) .ik{background:linear-gradient(145deg,#ffd059,#e08a00)}
+.kartu h3{font-size:17px;font-weight:800;margin-bottom:7px;letter-spacing:.1px}
+.kartu p{font-size:14px;line-height:1.6;color:#cfc6f5}
 .band{max-width:1180px;margin:34px auto 0;padding:0 22px}
 .band>div{display:flex;align-items:center;gap:22px;flex-wrap:wrap;border-radius:18px;padding:26px 30px;color:#fff;background:linear-gradient(100deg,#8b5cf6,#4f46e5 60%,#2563eb)}
 .band h3{font-size:24px}.band p{font-size:14px;opacity:.92}
@@ -64,7 +71,7 @@ section>p{color:#555368;margin:6px 0 28px}
 footer{max-width:1180px;margin:30px auto 0;padding:22px;display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;font-size:13px;color:#6a6880}
 footer nav{display:flex;flex-wrap:wrap;gap:20px;padding:0}
 footer a:hover{color:#5b21b6}
-@media(max-width:900px){.wrap{grid-template-columns:1fr}.menu,.btn-s{display:none}.grid{grid-template-columns:repeat(2,1fr)}.g1,.g2,.g3,.g4{display:none}.cta{grid-template-columns:1fr}.ph{margin-top:10px}}
+@media(max-width:900px){.fitur{grid-template-columns:1fr}.kartu{padding:20px 18px}.wrap{grid-template-columns:1fr}.menu,.btn-s{display:none}.g1,.g2,.g3,.g4{display:none}.cta{grid-template-columns:1fr}.ph{margin-top:10px}}
 </style>
 </head>
 <body>
@@ -99,14 +106,14 @@ footer a:hover{color:#5b21b6}
 </header>
 
 <section id="fitur">
-<h2>Kenapa Yahllaa Chat?</h2>
-<p>Fitur lengkap untuk pengalaman ngobrol yang lebih seru dan bermakna.</p>
-<div class="grid">
-<div class="card"><div class="i">&#127908;</div><h3>Voice Room Live</h3><p>Ngobrol rame-rame secara real-time dengan kualitas suara jernih.</p></div>
-<div class="card"><div class="i">&#128101;</div><h3>Teman dari Seluruh Dunia</h3><p>Kenalan dan terhubung dengan orang baru dari berbagai negara.</p></div>
-<div class="card"><div class="i">&#10024;</div><h3>AI Yahllaa Chat</h3><p>Asisten pintar untuk menemani obrolan dan bantu cari room.</p></div>
-<div class="card"><div class="i">&#128737;</div><h3>Aman &amp; Privat</h3><p>Keamanan terjaga dengan moderasi dan kontrol privasi lengkap.</p></div>
-<div class="card"><div class="i">&#9889;</div><h3>Ringan &amp; Cepat</h3><p>Aplikasi ringan, hemat kuota, dan berjalan lancar di semua HP.</p></div>
+<h2>Isi aplikasinya</h2>
+<p>Yang sudah jalan di Yahllaa Chat sekarang.</p>
+<div class="fitur">
+<div class="kartu"><div class="ik"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></div><h3>Room suara live</h3><p>Masuk room, duduk di kursi, nyalakan mic, langsung ngobrol. Suaranya lewat Agora, jadi tidak putus-putus kayak dulu.</p></div>
+<div class="kartu"><div class="ik"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.4"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15.5 14.3c3 0 5.5 2 5.5 5.2"/></svg></div><h3>Kenal orang baru</h3><p>Ada room yang rame setiap saat. Tinggal masuk, dengar dulu, kalau cocok duduk dan ikut ngobrol.</p></div>
+<div class="kartu"><div class="ik"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg></div><h3>AI Yahllaa Chat</h3><p>Bingung mau masuk room yang mana? Tanya AI-nya. Bisa juga buat iseng ngobrol kalau lagi sepi.</p></div>
+<div class="kartu"><div class="ik"><svg viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3.1 8.2-7.5 9.5-4.4-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M8.8 12.2l2.2 2.2 4.3-4.4"/></svg></div><h3>Ada yang jaga</h3><p>Owner dan admin room bisa mute, keluarkan, dan angkat admin. Pengganggu bisa langsung ditendang.</p></div>
+<div class="kartu"><div class="ik"><svg viewBox="0 0 24 24"><path d="M13 2L5 13.5h6L10 22l9-12.5h-6z"/></svg></div><h3>Ringan di HP</h3><p>Ukuran aplikasi kita jaga supaya tetap kecil, dan jalan di HP biasa tanpa harus spek tinggi.</p></div>
 </div>
 </section>
 
