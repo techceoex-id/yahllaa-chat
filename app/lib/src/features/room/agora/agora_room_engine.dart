@@ -25,10 +25,10 @@ class AgoraRoomEngine {
   }) async {
     await leave();
 
-    final engine = await RtcEngine.create(RtcEngineConfig(appId));
+    final engine = createAgoraRtcEngine();
     _engine = engine;
 
-    await engine.initialize(const RtcEngineContext(appId: appId));
+    await engine.initialize(RtcEngineContext(appId: appId));
     await engine.setChannelProfile(
         ChannelProfileType.channelProfileLiveBroadcasting);
     await engine.setClientRole(
