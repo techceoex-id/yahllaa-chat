@@ -1,0 +1,35 @@
+# Blok host www (taruh di /opt/server/Caddyfile, SETELAH blok {$APP_DOMAIN} ... } dan sebelum blok ai.)
+# Di baris host utama, kembalikan ke semula (hapus ", www.yahllaachat.my.id"):
+#   {$APP_DOMAIN} {
+www.yahllaachat.my.id {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
+
+	# toko: /Shop dan /shop membuka toko yang sama dengan /unduh/toko/
+	@shop path /Shop /Shop/ /shop /shop/
+	redir @shop /unduh/toko/ 308
+
+	# halaman unduh dan toko dari folder yang sama dengan api
+	redir /unduh /unduh/ 308
+	handle_path /unduh/* {
+		root * /srv/unduh
+		file_server
+	}
+
+	# kartu developer lewat aplikasi (hanya dua alamat ini)
+	@kartu path /techceoex.id /TechCeoex.ID /wa /storage/images/*
+	handle @kartu {
+		reverse_proxy appgo-app:8000
+	}
+
+	# halaman depan statis
+	handle {
+		root * /srv/landing
+		try_files {path} /index.html
+		file_server
+	}
+}
