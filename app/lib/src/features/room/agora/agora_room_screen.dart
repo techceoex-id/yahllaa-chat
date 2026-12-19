@@ -42,6 +42,7 @@ class _AgoraRoomScreenState extends State<AgoraRoomScreen> {
   bool _admin = false;
   int _seatCount = 9;
   String? _error;
+  Map<String, dynamic>? _rtc;
 
   @override
   void initState() {
@@ -129,13 +130,7 @@ class _AgoraRoomScreenState extends State<AgoraRoomScreen> {
       _apply(data);
       final rtc = data['rtc'];
       if (rtc is Map) {
-        await _engine.start(
-          appId: '${rtc['app_id']}',
-          channel: '${rtc['channel']}',
-          token: '${rtc['token']}',
-          uid: widget.userId,
-          publish: _seated && !_muted,
-        );
+        _rtc = Map<String, dynamic>.from(rtc);
       }
       if (mounted) setState(() => _connecting = false);
     } catch (e) {
@@ -160,13 +155,36 @@ class _AgoraRoomScreenState extends State<AgoraRoomScreen> {
 
   Future<void> _takeSeat(int position) async {
     await _send('/seat/take', {'position': position});
-    await _engine.setPublishing(true);
-    await _engine.setMuted(false);
+    await _startAudio();
+  }
+
+  /// Audio baru dinyalakan saat duduk, bukan saat masuk room. Masuk room
+  /// tidak boleh menyentuh mesin native sama sekali.
+  Future<void> _startAudio() async {
+    final rtc = _rtc;
+    if (rtc == null || _engine.ready) return;
+    try {
+      await _engine.start(
+        appId: '${rtc['app_id']}',
+        channel: '${rtc['channel']}',
+        token: '${rtc['token']}',
+        uid: widget.userId,
+        publish: true,
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Audio gagal: $e')),
+        );
+      }
+    }
   }
 
   Future<void> _leaveSeat() async {
     await _send('/seat/leave');
-    await _engine.setPublishing(false);
+    try {
+      await _engine.leave();
+    } catch (_) {}
   }
 
   Future<void> _toggleMute() async {
