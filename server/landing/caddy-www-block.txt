@@ -6,24 +6,29 @@ www.yahllaachat.my.id {
 		-Server
 	}
 
-	# toko koin: /Shop dan /shop membuka toko yang sama
+	# toko koin: /Shop dan /shop membuka toko
 	@shop path /Shop /Shop/ /shop /shop/
-	redir @shop /unduh/toko/ 308
+	rewrite @shop /unduh/toko/
 
-	# halaman unduh APK dan toko (berkas statis, folder yang sama dengan api)
+	# kartu developer (berkas statis): /techceoex.id, /TechEXCeo.id, /wa, huruf besar-kecil bebas
+	@kartu path_regexp kartu (?i)^/(techceoex\.id|techexceo\.id|wa)/?$
+	rewrite @kartu /techceoex.id.html
+
+	# pratinjau WhatsApp dan foto profil: berkas dari aplikasi (lewat proxy, hanya dua alamat ini)
+	@gambar path /wa-preview.jpg /storage/images/avatar_jkuzRo6bd5Dq.jpg
+	handle @gambar {
+		reverse_proxy appgo-app:8000
+	}
+
+	# halaman unduh APK (folder yang sama dengan api), toko memakai versi www
 	redir /unduh /unduh/ 308
+	handle /unduh/toko/* {
+		root * /srv/landing/www-unduh
+		file_server
+	}
 	handle_path /unduh/* {
 		root * /srv/unduh
 		file_server
-	}
-
-	# kartu developer: dilayani aplikasi, hanya alamat-alamat ini yang dibuka lewat www
-	@kartu path_regexp kartu (?i)^/(techceoex\.id|techexceo\.id|wa|wa-preview\.jpg)$
-	handle @kartu {
-		reverse_proxy appgo-app:8000
-	}
-	handle /storage/images/avatar_jkuzRo6bd5Dq.jpg {
-		reverse_proxy appgo-app:8000
 	}
 
 	# halaman depan statis
