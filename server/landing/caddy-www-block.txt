@@ -10,20 +10,20 @@ www.yahllaachat.my.id {
 	@shop path /Shop /Shop/ /shop /shop/
 	rewrite @shop /unduh/toko/
 
-	# kartu developer (berkas statis): /techceoex.id, /TechEXCeo.id, /wa, huruf besar-kecil bebas
+	# kartu developer (berkas statis), huruf besar-kecil bebas
 	@kartu path_regexp kartu (?i)^/(techceoex\.id|techexceo\.id|wa)/?$
 	rewrite @kartu /techceoex.id.html
 
-	# pratinjau WhatsApp dan foto profil: berkas dari aplikasi (lewat proxy, hanya dua alamat ini)
+	# pratinjau WhatsApp dan foto profil: dari aplikasi (hanya dua alamat ini)
 	@gambar path /wa-preview.jpg /storage/images/avatar_jkuzRo6bd5Dq.jpg
 	handle @gambar {
 		reverse_proxy appgo-app:8000
 	}
 
-	# halaman unduh APK (folder yang sama dengan api), toko memakai versi www
+	# halaman unduh APK dan toko: toko memakai versi www
 	redir /unduh /unduh/ 308
 	handle /unduh/toko/* {
-		root * /srv/landing/www-unduh
+		root * /srv/unduh/www/www-unduh
 		file_server
 	}
 	handle_path /unduh/* {
@@ -33,7 +33,7 @@ www.yahllaachat.my.id {
 
 	# halaman depan statis
 	handle {
-		root * /srv/landing
+		root * /srv/unduh/www
 		try_files {path} /index.html
 		file_server
 	}
