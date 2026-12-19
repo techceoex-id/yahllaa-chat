@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Download Yahllaa Chat</title>
+<meta name="description" content="Download the latest Yahllaa Chat APK for Android.">
+<meta property="og:title" content="Download Yahllaa Chat">
+<meta property="og:description" content="Download the latest Yahllaa Chat APK for Android.">
+<meta property="og:image" content="https://www.yahllaachat.my.id/icon-512.png">
+<meta property="og:url" content="https://www.yahllaachat.my.id/download/">
+<link rel="icon" href="/favicon.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0f131a;color:#e8edf6;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;justify-content:center;padding:28px 16px 40px}
+.c{width:100%;max-width:420px;text-align:center}
+img.l{border-radius:22px}
+h1{font-size:26px;margin:14px 0 6px;letter-spacing:.3px}
+.v{font-size:17px;font-weight:700;margin:2px 0;color:#fff}
+.t{font-size:13px;color:#93a1b5;margin:2px 0 22px}
+a.b{display:block;margin:10px 0;padding:15px 18px;border-radius:14px;background:linear-gradient(180deg,#ff5a8a,#e0245e);color:#fff;text-decoration:none;font-weight:700;font-size:16px;box-shadow:0 6px 16px rgba(224,36,94,.28)}
+a.s{background:linear-gradient(180deg,#2b3446,#1e2532);box-shadow:0 6px 16px rgba(0,0,0,.3);font-weight:600}
+.n{font-size:12px;color:#8b99ad;line-height:1.5;margin:18px 0 24px}
+.back{display:inline-block;margin-top:26px;font-size:13px;color:#93a1b5;text-decoration:none}
+.back:hover{color:#fff}
+</style>
+</head>
+<body>
+<div class="c">
+<img class="l" src="/icon-192.png" alt="Yahllaa Chat" width="92" height="92">
+<h1>Yahllaa Chat</h1>
+<p class="v" id="v">Latest version</p>
+<p class="t" id="t">&nbsp;</p>
+<a class="b" id="u" href="/unduh/yahllaa-chat-universal.apk">Download APK (all phones)</a>
+<a class="b s" href="/unduh/yahllaa-chat-arm64.apk">64-bit APK only (smaller size)</a>
+<a class="b s" href="/unduh/yahllaa-chat-armv7.apk">32-bit APK only</a>
+<p class="n">Install it right over the old app. Your account and data stay.</p>
+<a class="back" href="/">&larr; Back to home</a>
+</div>
+<script>
+fetch('/unduh/version.json',{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
+document.getElementById('v').textContent='Version '+d.version+' \u00b7 build '+d.build;
+}).catch(function(){});
+</script>
+</body>
+</html>

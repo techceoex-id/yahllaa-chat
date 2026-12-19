@@ -20,8 +20,20 @@ www.yahllaachat.my.id {
 		reverse_proxy appgo-app:8000
 	}
 
-	# halaman unduh APK dan toko: toko memakai versi www
-	redir /unduh /unduh/ 308
+	# halaman download (Inggris): /download/ dan /download tanpa garis miring
+	redir /download /download/ 308
+	handle /download/* {
+		root * /srv/unduh/www/download
+		uri strip_prefix /download
+		try_files {path} /index.html
+		file_server
+	}
+
+	# alamat lama /unduh/ dan /unduh dialihkan permanen ke /download/
+	@unduhlama path /unduh /unduh/
+	redir @unduhlama /download/ 301
+
+	# toko memakai versi www, berkas APK dan version.json tetap dari /srv/unduh
 	handle /unduh/toko/* {
 		root * /srv/unduh/www/www-unduh/toko
 		uri strip_prefix /unduh/toko
