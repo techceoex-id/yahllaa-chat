@@ -5,6 +5,8 @@ import 'package:general/src/features/room/presentation/room_screen.dart';
 import 'package:general/src/features/room/room_routes.dart';
 import 'package:general/src/features/room/room_params.dart';
 import 'dart:async';
+import 'package:general/src/features/room/agora/agora_room_flag.dart';
+import 'package:general/src/features/room/agora/agora_room_screen.dart';
 import 'dart:developer';
 import 'package:general/src/core/index.dart';
 import 'package:general/src/features/room/room_trace.dart';
@@ -353,7 +355,23 @@ class RoomStateManager {
         }
       }
 
-      _navigateToRoomScreen(request);
+      // Layar Agora dibuka sebagai halaman sendiri SEBELUM layar room lama,
+      // supaya inisialisasi kit UTD tidak berjalan setengah jadi.
+      if (AgoraRoomFlag.useAgora && !request.isLiveRoom) {
+        Navigator.push(
+          ctx,
+          MaterialPageRoute(
+            builder: (_) => AgoraRoomScreen(
+              roomId: int.tryParse('${request.roomData.id}') ?? 0,
+              userId: int.tryParse('${MyDataModel.getInstance().id}') ?? 0,
+              userName: '',
+              roomTitle: request.roomData.name,
+            ),
+          ),
+        );
+      } else {
+        _navigateToRoomScreen(request);
+      }
       JoinTimeline.mark('navigate');
 
       onRoomEntered(request.roomId ?? 0, request.isLiveRoom);
