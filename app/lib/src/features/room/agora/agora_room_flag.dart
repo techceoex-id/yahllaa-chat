@@ -5,4 +5,7 @@ class AgoraRoomFlag {
   AgoraRoomFlag._();
 
   static bool useAgora = false;
+
+  /// Suara lewat Agora di bawah layar kit UTD; tampilan tidak berubah.
+  static bool useAgoraAudio = true;
 }
