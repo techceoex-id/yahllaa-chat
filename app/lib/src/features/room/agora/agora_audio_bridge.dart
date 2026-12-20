@@ -46,6 +46,10 @@ class AgoraAudioBridge {
 
   Future<void> start() async {
     try {
+      // Izin mikrofon diminta SEBELUM mesin native dibuat: membuat engine
+      // tanpa izin ini yang menjatuhkan app saat room dibuka.
+      final mic = await PermissionRequest.ask(Permission.microphone);
+      if (!mic.isGranted) return;
       final data = await _post('/join');
       final rtc = data['rtc'];
       if (rtc is Map) {
