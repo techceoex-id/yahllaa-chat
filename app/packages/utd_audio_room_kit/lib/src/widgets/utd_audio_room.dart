@@ -37,6 +37,11 @@ import 'sheets/seat_action_sheet.dart';
 const bool kDrawBodyWithoutMedia = true;
 
 class UTDAudioRoom extends StatefulWidget {
+  /// PATCH yahllaa: daftar kursi dari API room app sendiri. Saat berisi,
+  /// isinya menggantikan kursi yang datang dari server media UTD.
+  static final ValueNotifier<List<SeatState>?> externalSeats =
+      ValueNotifier<List<SeatState>?>(null);
+
   final String appId;
 
   final String userId;
@@ -221,11 +226,6 @@ class _UTDAudioRoomState extends State<UTDAudioRoom> {
   // instead of leaving the connecting skeleton up forever.
   Object? _connectError;
   VoidCallback? _seatChangedListener;
-
-  /// PATCH yahllaa: daftar kursi dari API room app sendiri. Saat berisi,
-  /// isinya menggantikan kursi yang datang dari server media UTD.
-  static final ValueNotifier<List<SeatState>?> externalSeats =
-      ValueNotifier<List<SeatState>?>(null);
 
   /// The room body (seats/chat/controls) is shown from token receipt onward;
   /// live features light up when [_connected] flips.
