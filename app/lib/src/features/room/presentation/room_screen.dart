@@ -361,19 +361,22 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
     _engine.startConnecting();
 
     if (AgoraRoomFlag.useAgoraAudio) {
-      // Urutan: layar siap, efek masuk selesai, baru suara disambungkan.
-      // Mesin native tidak boleh dibuat saat layar dan animasi masih berjalan.
+      // Seperti UTD: room menunggu tersambung, baru efek masuk dan isi room
+      // muncul. Mesin dibuat setelah frame pertama, bukan saat layar dibangun.
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        Future<void>.delayed(const Duration(seconds: 3), () async {
-          if (!mounted) return;
-          try {
-            _agoraAudio = AgoraAudioBridge(
-              roomId: int.tryParse('${widget.roomId}') ?? 0,
-              userId: int.tryParse('${MyDataModel.getInstance().id}') ?? 0,
-            );
-            await _agoraAudio!.start();
-          } catch (_) {}
-        });
+        if (!mounted) return;
+        try {
+          _agoraAudio = AgoraAudioBridge(
+            roomId: int.tryParse('${widget.roomId}') ?? 0,
+            userId: int.tryParse('${MyDataModel.getInstance().id}') ?? 0,
+            onReady: () {
+              if (!mounted) return;
+              _engine.connected();
+              _engine.bodyReady();
+            },
+          );
+          _agoraAudio!.start();
+        } catch (_) {}
       });
     }
 
@@ -793,9 +796,8 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
               // The room says so itself, inside the room (RoomEngineOverlay: a message in the translation, the room's seats and bar, a try-again
               // button), instead of one toast that is gone and leaves a skeleton.
               if (AgoraRoomFlag.useAgoraAudio) {
-                // Audio ditangani Agora: kit dianggap tersambung supaya pesan
-                // "Can't connect to the audio right now" tidak muncul.
-                _engine.connected();
+                // Kit gagal bukan urusan kita: audio ditangani Agora. Status
+                // tetap menunggu sampai kanal Agora benar-benar tersambung.
                 return;
               }
               _engine.failed();
@@ -901,8 +903,7 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
             modes: buildRoomModes(),
                 ),
               ),
-              if (!AgoraRoomFlag.useAgoraAudio)
-                RoomEngineOverlay(
+              RoomEngineOverlay(
                 state: _engine,
                 mode: _entryMode(),
                 topOffset: _headerBottom,
