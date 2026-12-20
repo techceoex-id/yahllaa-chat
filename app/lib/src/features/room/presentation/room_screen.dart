@@ -1,5 +1,3 @@
-import 'package:general/src/features/room/agora/agora_audio_bridge.dart';
-import 'package:general/src/features/room/agora/agora_room_flag.dart';
 import 'package:general/src/features/room/room_trace.dart';
 import 'package:general/src/components/utd_stream/early_stream_token.dart';
 import 'package:general/src/features/room/domain/entities/room_entity.dart';
@@ -123,9 +121,6 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
 
   /// Where the engine connection is. The room is on screen whatever it says (see [RoomEngineOverlay]).
   final RoomEngineState _engine = RoomEngineState();
-
-  /// Suara lewat Agora di bawah layar ini; tampilan tidak berubah.
-  AgoraAudioBridge? _agoraAudio;
 
   /// The kit's connection state, one line per change in the release log (`[ROOM_CONN]`).
   RoomConnectionTrace? _connTrace;
@@ -324,7 +319,6 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
       await controller.mediaController.applyBluetoothAudioRouting();
       // …and re-apply whenever a headset connects/disconnects.
       _audioDevicesSub?.cancel();
-    _agoraAudio?.dispose();
       _audioDevicesSub = session.devicesStream.listen((_) {
         controller.mediaController.applyBluetoothAudioRouting();
       });
