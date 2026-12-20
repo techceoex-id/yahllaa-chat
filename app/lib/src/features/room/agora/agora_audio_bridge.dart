@@ -9,7 +9,11 @@ import 'package:permission_handler/permission_handler.dart';
 /// Tampilan, kursi, dan panel tidak disentuh: data kursi tetap dari API app,
 /// hanya jalur audionya yang pindah ke Agora.
 class AgoraAudioBridge {
-  AgoraAudioBridge({required this.roomId, required this.userId});
+  AgoraAudioBridge({required this.roomId, required this.userId, this.onReady});
+
+  /// Dipanggil setelah kanal Agora benar-benar tersambung: room baru boleh
+  /// dianggap siap (efek masuk dan isi room muncul sesudahnya).
+  final void Function()? onReady;
 
   final int roomId;
   final int userId;
@@ -63,6 +67,7 @@ class AgoraAudioBridge {
           publish: false,
         );
         _started = true;
+        onReady?.call();
       }
       _poll = Timer.periodic(const Duration(seconds: 4), (_) => _sync());
       await _sync();
