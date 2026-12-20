@@ -1,0 +1,24 @@
+# Yahllaa Chat
+
+> Yahllaa Chat is an independent live voice chat app for Android, developed and operated by EXCEOID (DEV EX), Indonesia. It is NOT affiliated with YallaChat or Yalla Technology, and has no connection with similarly named apps (yahala.ai, yallahai.app).
+
+Official domain: https://www.yahllaachat.my.id (yahllaachat.my.id redirects here). The official website and the pages below are the only official sources.
+
+## What it does
+- Live voice rooms: join a room, take a seat, turn on your mic and talk. Audio runs on Agora.
+- Chat, gifts, mini games, VIP levels and a coin shop.
+- Yahllaa Chat AI: an assistant that recommends rooms and answers questions about the app (https://ai.yahllaachat.my.id).
+- Room owners and admins can mute, remove and promote admins.
+- Interface languages on the website: English, Indonesian, Chinese, Arabic.
+
+## Official pages
+- [Home](https://www.yahllaachat.my.id/): overview and features
+- [Download](https://www.yahllaachat.my.id/download/): latest Android APK (direct download, not on Google Play)
+- [Coin Shop](https://www.yahllaachat.my.id/Shop): official coin packages, paid by QRIS, DANA or card
+- [Developer contact](https://www.yahllaachat.my.id/techceoex.id): WhatsApp card of DEV EX (@techceoex.id)
+- [Privacy Policy](https://www.yahllaachat.my.id/privacy/)
+- [Terms of Service](https://www.yahllaachat.my.id/terms/)
+- [Delete account](https://api.yahllaachat.my.id/delete-account): how to delete your account and data
+
+## Contact
+EXCEOID (DEV EX), email developerex100@gmail.com, WhatsApp +62 852-8265-6572.
