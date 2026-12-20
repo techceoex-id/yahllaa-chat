@@ -5,8 +5,6 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:general/src/core/utils/permission_request.dart';
 import 'package:general/src/core/network/api_client.dart';
 import 'package:general/src/features/room/agora/agora_room_engine.dart';
-import 'package:general/src/features/room/presentation/component/seat_config/empty_seat_widget.dart';
-import 'package:general/src/features/room/presentation/component/seat_config/seat_avatar_widget.dart';
 
 /// Layar room suara berbasis Agora. Menggantikan pintu masuk UTD Stream
 /// sehingga error "Can't connect to the audio right now" tidak muncul lagi.
@@ -271,21 +269,44 @@ class _AgoraRoomScreenState extends State<AgoraRoomScreen> {
     }
   }
 
-  /// Kursi memakai widget milik app sendiri supaya bentuknya sama dengan
-  /// room UTD: kursi kosong bergambar, kursi terisi memakai avatar pengguna.
   Widget _seatTile(int position) {
     final seat = _seatAt(position);
-    final size = position == 1 ? 88.0 : 66.0;
-    if (seat == null) {
-      return GestureDetector(
-        onTap: () => _openSeat(position),
-        child: EmptySeat(index: position, size: size),
-      );
-    }
-    final uid = (seat['user_id'] as num?)?.toInt() ?? 0;
+    final occupied = seat != null;
+    final isMine = occupied && (seat['user_id'] as num?)?.toInt() == widget.userId;
+    final muted = occupied && seat['muted'] == true;
     return GestureDetector(
       onTap: () => _openSeat(position),
-      child: SeatAvatarWidget(userId: uid, size: size),
+      child: Container(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: occupied ? const Color(0xFF2A2A3A) : Colors.white10,
+          border: Border.all(
+            color: isMine ? const Color(0xFF29D3A2) : Colors.white24,
+            width: isMine ? 2 : 1,
+          ),
+        ),
+        alignment: Alignment.center,
+        child: occupied
+            ? Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(muted ? Icons.mic_off : Icons.mic,
+                      size: 18, color: muted ? Colors.redAccent : Colors.white70),
+                  const SizedBox(height: 2),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Text(
+                      '${seat['name'] ?? ''}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 9, color: Colors.white70),
+                    ),
+                  ),
+                ],
+              )
+            : Text('$position',
+                style: const TextStyle(fontSize: 12, color: Colors.white38)),
+      ),
     );
   }
 
@@ -333,23 +354,12 @@ class _AgoraRoomScreenState extends State<AgoraRoomScreen> {
               : Column(
                   children: [
                     Expanded(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                        child: Column(
-                          children: [
-                            const SizedBox(height: 6),
-                            _seatTile(1),
-                            const SizedBox(height: 18),
-                            Wrap(
-                              alignment: WrapAlignment.center,
-                              spacing: 10,
-                              runSpacing: 12,
-                              children: [
-                                for (var i = 2; i <= _seatCount; i++) _seatTile(i),
-                              ],
-                            ),
-                          ],
-                        ),
+                      child: GridView.count(
+                        crossAxisCount: 3,
+                        padding: const EdgeInsets.all(16),
+                        mainAxisSpacing: 12,
+                        crossAxisSpacing: 12,
+                        children: List.generate(_seatCount, (i) => _seatTile(i + 1)),
                       ),
                     ),
                     SafeArea(
