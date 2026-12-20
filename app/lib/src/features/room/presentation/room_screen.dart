@@ -796,8 +796,9 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
               // The room says so itself, inside the room (RoomEngineOverlay: a message in the translation, the room's seats and bar, a try-again
               // button), instead of one toast that is gone and leaves a skeleton.
               if (AgoraRoomFlag.useAgoraAudio) {
-                // Kit gagal bukan urusan kita: audio ditangani Agora. Status
-                // tetap menunggu sampai kanal Agora benar-benar tersambung.
+                // Audio ditangani Agora: kit dianggap tersambung supaya pesan
+                // "Can't connect to the audio right now" tidak muncul.
+                _engine.connected();
                 return;
               }
               _engine.failed();
