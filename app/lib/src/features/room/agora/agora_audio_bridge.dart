@@ -83,6 +83,28 @@ class AgoraAudioBridge {
     }
   }
 
+  /// Duduk di kursi lewat API app. Mesin Agora baru dibuat di sini, bukan
+  /// saat masuk room, karena pembuatan mesin itulah yang menjatuhkan app.
+  Future<void> takeSeat(int position) async {
+    try {
+      await _post('/seat/take', {'position': position});
+      if (await _ensureEngine(publish: true)) {
+        _publishing = true;
+        await _sync();
+      }
+    } catch (_) {}
+  }
+
+  Future<void> leaveSeat() async {
+    try {
+      await _post('/seat/leave');
+      if (_started) {
+        await _engine.setPublishing(false);
+        _publishing = false;
+      }
+    } catch (_) {}
+  }
+
   Future<void> _sync() async {
     if (_disposed) return;
     if (!_started) return;
