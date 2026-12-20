@@ -373,10 +373,20 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
               if (!mounted) return;
               _engine.connected();
               _engine.bodyReady();
+              // Isi room sudah tampil: baru chat dan efek masuk dijalankan.
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                Future<void>.delayed(const Duration(milliseconds: 600), _startRtmOnce);
+              });
             },
           );
           _agoraAudio!.start();
         } catch (_) {}
+        Future<void>.delayed(const Duration(seconds: 8), () {
+          if (!mounted) return;
+          _engine.connected();
+          _engine.bodyReady();
+          _startRtmOnce();
+        });
       });
     }
 
@@ -403,10 +413,21 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
     );
   }
 
+  bool _rtmStarted = false;
+
   void _deferRtmStart() {
+    // Dengan suara Agora: chat dan efek masuk menunggu room selesai dimuat
+    // (kanal tersambung), baru dimulai lewat [_startRtmOnce].
+    if (AgoraRoomFlag.useAgoraAudio) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _startRtm();
     });
+  }
+
+  void _startRtmOnce() {
+    if (_rtmStarted || !mounted) return;
+    _rtmStarted = true;
+    _startRtm();
   }
 
   void _startRtm() {
@@ -799,7 +820,6 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
                 // Audio ditangani Agora: kit dianggap tersambung DAN body-nya
                 // siap, supaya kursi, bar bawah, dan kolom chat ikut dimuat
                 // dan pesan "Can't connect to the audio right now" hilang.
-                _engine.bodyReady();
                 _engine.connected();
                 return;
               }
