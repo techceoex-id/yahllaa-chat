@@ -361,32 +361,15 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
     _engine.startConnecting();
 
     if (AgoraRoomFlag.useAgoraAudio) {
-      // Seperti UTD: room menunggu tersambung, baru efek masuk dan isi room
-      // muncul. Mesin dibuat setelah frame pertama, bukan saat layar dibangun.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         try {
           _agoraAudio = AgoraAudioBridge(
             roomId: int.tryParse('${widget.roomId}') ?? 0,
             userId: int.tryParse('${MyDataModel.getInstance().id}') ?? 0,
-            onReady: () {
-              if (!mounted) return;
-              _engine.connected();
-              _engine.bodyReady();
-              // Isi room sudah tampil: baru chat dan efek masuk dijalankan.
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                Future<void>.delayed(const Duration(milliseconds: 600), _startRtmOnce);
-              });
-            },
           );
           _agoraAudio!.start();
         } catch (_) {}
-        Future<void>.delayed(const Duration(seconds: 8), () {
-          if (!mounted) return;
-          _engine.connected();
-          _engine.bodyReady();
-          _startRtmOnce();
-        });
       });
     }
 
@@ -413,21 +396,10 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
     );
   }
 
-  bool _rtmStarted = false;
-
   void _deferRtmStart() {
-    // Dengan suara Agora: chat dan efek masuk menunggu room selesai dimuat
-    // (kanal tersambung), baru dimulai lewat [_startRtmOnce].
-    if (AgoraRoomFlag.useAgoraAudio) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _startRtm();
     });
-  }
-
-  void _startRtmOnce() {
-    if (_rtmStarted || !mounted) return;
-    _rtmStarted = true;
-    _startRtm();
   }
 
   void _startRtm() {
@@ -817,10 +789,9 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
               // The room says so itself, inside the room (RoomEngineOverlay: a message in the translation, the room's seats and bar, a try-again
               // button), instead of one toast that is gone and leaves a skeleton.
               if (AgoraRoomFlag.useAgoraAudio) {
-                // Audio ditangani Agora: kit dianggap tersambung DAN body-nya
-                // siap, supaya kursi, bar bawah, dan kolom chat ikut dimuat
-                // dan pesan "Can't connect to the audio right now" hilang.
-                _engine.connected();
+                // Kit memang tidak tersambung (UTD berbayar). Biarkan statusnya
+                // gagal supaya kursi dan bar bawah tetap digambar kit; yang
+                // disembunyikan hanya pesan galatnya.
                 return;
               }
               _engine.failed();
@@ -926,7 +897,8 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
             modes: buildRoomModes(),
                 ),
               ),
-              RoomEngineOverlay(
+              if (!AgoraRoomFlag.useAgoraAudio)
+                RoomEngineOverlay(
                 state: _engine,
                 mode: _entryMode(),
                 topOffset: _headerBottom,
