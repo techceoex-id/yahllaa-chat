@@ -361,17 +361,19 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
     _engine.startConnecting();
 
     if (AgoraRoomFlag.useAgoraAudio) {
-      // Setelah frame pertama: mesin native tidak boleh dibuat saat layar
-      // masih dibangun.
+      // Urutan: layar siap, efek masuk selesai, baru suara disambungkan.
+      // Mesin native tidak boleh dibuat saat layar dan animasi masih berjalan.
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        try {
-          _agoraAudio = AgoraAudioBridge(
-            roomId: int.tryParse('${widget.roomId}') ?? 0,
-            userId: int.tryParse('${MyDataModel.getInstance().id}') ?? 0,
-          );
-          _agoraAudio!.start();
-        } catch (_) {}
+        Future<void>.delayed(const Duration(seconds: 3), () async {
+          if (!mounted) return;
+          try {
+            _agoraAudio = AgoraAudioBridge(
+              roomId: int.tryParse('${widget.roomId}') ?? 0,
+              userId: int.tryParse('${MyDataModel.getInstance().id}') ?? 0,
+            );
+            await _agoraAudio!.start();
+          } catch (_) {}
+        });
       });
     }
 
