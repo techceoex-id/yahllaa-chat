@@ -66,6 +66,22 @@ class AgoraAudioBridge {
     }
   }
 
+  /// Duduk di kursi lewat API app, lalu mic Agora menyala pada putaran poll
+  /// berikutnya. Tampilan kursi tetap milik kit.
+  Future<void> takeSeat(int position) async {
+    try {
+      await _post('/seat/take', {'position': position});
+      await _sync();
+    } catch (_) {}
+  }
+
+  Future<void> leaveSeat() async {
+    try {
+      await _post('/seat/leave');
+      await _sync();
+    } catch (_) {}
+  }
+
   Future<void> _sync() async {
     if (_disposed || !_started) return;
     try {
