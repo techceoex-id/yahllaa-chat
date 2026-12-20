@@ -23,6 +23,7 @@ class AgoraAudioBridge {
   bool _publishing = false;
   bool _muted = false;
   bool _disposed = false;
+  int _retry = 0;
 
   String get _host => 'https://api.yahllaachat.my.id/api/agora-room/$roomId';
 
@@ -66,7 +67,12 @@ class AgoraAudioBridge {
       _poll = Timer.periodic(const Duration(seconds: 4), (_) => _sync());
       await _sync();
     } catch (_) {
-      // Audio gagal disiapkan: room tetap terbuka seperti biasa.
+      // Audio gagal disiapkan: room tetap terbuka; coba lagi sampai 3 kali.
+      if (!_disposed && _retry < 3) {
+        _retry++;
+        await Future<void>.delayed(Duration(seconds: 4 * _retry));
+        if (!_disposed) await start();
+      }
     }
   }
 
