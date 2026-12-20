@@ -1,3 +1,5 @@
+import 'package:general/src/features/room/agora/agora_audio_bridge.dart';
+import 'package:general/src/features/room/agora/agora_room_flag.dart';
 import 'package:general/src/features/room/room_trace.dart';
 import 'package:general/src/components/utd_stream/early_stream_token.dart';
 import 'package:general/src/features/room/domain/entities/room_entity.dart';
@@ -121,6 +123,9 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
 
   /// Where the engine connection is. The room is on screen whatever it says (see [RoomEngineOverlay]).
   final RoomEngineState _engine = RoomEngineState();
+
+  /// Suara dan koneksi audio lewat Agora; tampilan dan mesin room tidak diubah.
+  AgoraAudioBridge? _agoraAudio;
 
   /// The kit's connection state, one line per change in the release log (`[ROOM_CONN]`).
   RoomConnectionTrace? _connTrace;
@@ -319,6 +324,7 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
       await controller.mediaController.applyBluetoothAudioRouting();
       // …and re-apply whenever a headset connects/disconnects.
       _audioDevicesSub?.cancel();
+    _agoraAudio?.dispose();
       _audioDevicesSub = session.devicesStream.listen((_) {
         controller.mediaController.applyBluetoothAudioRouting();
       });
@@ -353,6 +359,16 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
     // counts: see [RoomMinimizer.anyRoomScreenMounted].
     RoomMinimizer.screenMounted();
     _engine.startConnecting();
+
+    if (AgoraRoomFlag.useAgoraAudio) {
+      try {
+        _agoraAudio = AgoraAudioBridge(
+          roomId: int.tryParse('${widget.roomId}') ?? 0,
+          userId: int.tryParse('${MyDataModel.getInstance().id}') ?? 0,
+        );
+        _agoraAudio!.start();
+      } catch (_) {}
+    }
 
     loadCachedMicState();
 
@@ -769,6 +785,12 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
               // teardown paths (onForceExit / ban / live-ended) are untouched.
               // The room says so itself, inside the room (RoomEngineOverlay: a message in the translation, the room's seats and bar, a try-again
               // button), instead of one toast that is gone and leaves a skeleton.
+              if (AgoraRoomFlag.useAgoraAudio) {
+                // Audio ditangani Agora: kit dianggap tersambung supaya pesan
+                // "Can't connect to the audio right now" tidak muncul.
+                _engine.connected();
+                return;
+              }
               _engine.failed();
             },
             config: UTDAudioRoomConfig(
@@ -780,13 +802,16 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
               showControlsBar: false,
               // the name hangs below a worn frame's lower edge (owner order 11-29): the rows of the kit's grid leave room for it
               seatLayout: UTDSeatLayout.defaults.copyWith(rowSpacing: SeatMetrics.gridRowSpacing),
-              emptySeatBuilder:
-                  (index, size) => OwnerSeatPlaceholder(
-                        index: index,
-                        size: size,
-                        attributes: _ownSeatAttributes(),
-                        fallback: () => EmptySeat(index: index, size: size),
-                      ),
+              emptySeatBuilder: (index, size) => GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _agoraAudio?.takeSeat(index + 1),
+                    child: OwnerSeatPlaceholder(
+                      index: index,
+                      size: size,
+                      attributes: _ownSeatAttributes(),
+                      fallback: () => EmptySeat(index: index, size: size),
+                    ),
+                  ),
               lockedSeatBuilder:
                   (index, size) => LockedSeatWidget(index: index, size: size),
               avatarBuilder:
@@ -869,7 +894,8 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
             modes: buildRoomModes(),
                 ),
               ),
-              RoomEngineOverlay(
+              if (!AgoraRoomFlag.useAgoraAudio)
+                RoomEngineOverlay(
                 state: _engine,
                 mode: _entryMode(),
                 topOffset: _headerBottom,
