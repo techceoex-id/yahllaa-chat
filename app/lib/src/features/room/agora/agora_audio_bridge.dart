@@ -50,55 +50,42 @@ class AgoraAudioBridge {
   }
 
   Future<void> start() async {
+    // DIAGNOSTIK: saat masuk room hanya token yang diambil. Mesin native
+    // tidak dibuat sama sekali, supaya jelas apakah mesin yang menjatuhkan app.
     try {
-      // Izin mikrofon diminta SEBELUM mesin native dibuat: membuat engine
-      // tanpa izin ini yang menjatuhkan app saat room dibuka.
-      final mic = await PermissionRequest.ask(Permission.microphone);
-      if (!mic.isGranted) return;
       final data = await _post('/join');
       final rtc = data['rtc'];
-      if (rtc is Map) {
-        _rtc = Map<String, dynamic>.from(rtc);
-        await _engine.start(
-          appId: '${_rtc!['app_id']}',
-          channel: '${_rtc!['channel']}',
-          token: '${_rtc!['token']}',
-          uid: userId,
-          publish: false,
-        );
-        _started = true;
-        onReady?.call();
-      }
+      if (rtc is Map) _rtc = Map<String, dynamic>.from(rtc);
       _poll = Timer.periodic(const Duration(seconds: 4), (_) => _sync());
-      await _sync();
+    } catch (_) {}
+  }
+
+  /// Mesin dibuat hanya saat benar-benar dibutuhkan (duduk di kursi).
+  Future<bool> _ensureEngine({required bool publish}) async {
+    if (_started) return true;
+    final rtc = _rtc;
+    if (rtc == null) return false;
+    final mic = await PermissionRequest.ask(Permission.microphone);
+    if (!mic.isGranted) return false;
+    try {
+      await _engine.start(
+        appId: '${rtc['app_id']}',
+        channel: '${rtc['channel']}',
+        token: '${rtc['token']}',
+        uid: userId,
+        publish: publish,
+      );
+      _started = true;
+      onReady?.call();
+      return true;
     } catch (_) {
-      // Audio gagal disiapkan: room tetap terbuka; coba lagi sampai 3 kali.
-      if (!_disposed && _retry < 3) {
-        _retry++;
-        await Future<void>.delayed(Duration(seconds: 4 * _retry));
-        if (!_disposed) await start();
-      }
+      return false;
     }
   }
 
-  /// Duduk di kursi lewat API app, lalu mic Agora menyala pada putaran poll
-  /// berikutnya. Tampilan kursi tetap milik kit.
-  Future<void> takeSeat(int position) async {
-    try {
-      await _post('/seat/take', {'position': position});
-      await _sync();
-    } catch (_) {}
-  }
-
-  Future<void> leaveSeat() async {
-    try {
-      await _post('/seat/leave');
-      await _sync();
-    } catch (_) {}
-  }
-
   Future<void> _sync() async {
-    if (_disposed || !_started) return;
+    if (_disposed) return;
+    if (!_started) return;
     try {
       final data = await _post('/state');
       final me = data['me'];
