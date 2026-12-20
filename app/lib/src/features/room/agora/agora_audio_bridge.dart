@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:general/src/core/network/api_client.dart';
 import 'package:general/src/core/utils/permission_request.dart';
 import 'package:general/src/features/room/agora/agora_room_engine.dart';
@@ -105,17 +107,34 @@ class AgoraAudioBridge {
     } catch (_) {}
   }
 
+  /// Kursi room dari API app, untuk digambar kit UTD (pengganti data peserta
+  /// server media UTD yang tidak pernah tersambung).
+  final ValueNotifier<List<Map<String, dynamic>>?> seats =
+      ValueNotifier<List<Map<String, dynamic>>?>(null);
+
   Future<void> _sync() async {
     if (_disposed) return;
-    if (!_started) return;
+    Map<String, dynamic>? data;
     try {
-      final data = await _post('/state');
+      data = await _post('/state');
+    } catch (_) {
+      return;
+    }
+    final raw = data['seats'];
+    if (raw is List) {
+      seats.value = raw
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList(growable: false);
+    }
+    if (!_started) return;
+    {
       final me = data['me'];
       final seated = me is Map && me['seated'] == true;
-      final seats = data['seats'];
+      final seatList = data['seats'];
       bool muted = false;
-      if (seats is List) {
-        for (final s in seats) {
+      if (seatList is List) {
+        for (final s in seatList) {
           if (s is Map && (s['user_id'] as num?)?.toInt() == userId) {
             muted = s['muted'] == true;
           }
@@ -134,11 +153,12 @@ class AgoraAudioBridge {
       } else if (seated && _publishing) {
         await _engine.setMuted(muted);
       }
-    } catch (_) {}
+    }
   }
 
   Future<void> dispose() async {
     _disposed = true;
+    seats.dispose();
     _poll?.cancel();
     _poll = null;
     try {

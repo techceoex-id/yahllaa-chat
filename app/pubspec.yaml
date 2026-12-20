@@ -215,7 +215,11 @@ dependencies:
   # UTD Stream audio kit 3.14.0 (published on pub.dev): the room list warm-up (warmForRoomList) and the `nameColorName` getter are in it.
   # utd_media_client (the RTC engine of UTD Stream) resolves transitively from pub.dev.
   # Imported directly by the room; the live kit (its own feature) is imported `as live`.
-  utd_audio_room_kit: ^4.2.1
+  # Kit UTD dipakai dari sumbernya sendiri (packages/utd_audio_room_kit):
+  # tampilan tetap kode UTD, hanya syarat koneksi media UTD yang dilewati
+  # karena suara room lewat Agora.
+  utd_audio_room_kit:
+    path: packages/utd_audio_room_kit
   # Agora suara saja: jalur audio room dan kanal frame khasbck lewat data
   # stream RTC. Tanpa agora_rtm supaya APK tetap ringan (RTM 9,1 MB arm64).
   agora_rtc_engine: ^6.6.4

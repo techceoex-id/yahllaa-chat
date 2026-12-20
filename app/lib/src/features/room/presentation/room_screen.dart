@@ -324,6 +324,7 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
       await controller.mediaController.applyBluetoothAudioRouting();
       // …and re-apply whenever a headset connects/disconnects.
       _audioDevicesSub?.cancel();
+    _agoraAudio?.seats.removeListener(_pushAgoraSeats);
     _agoraAudio?.dispose();
       _audioDevicesSub = session.devicesStream.listen((_) {
         controller.mediaController.applyBluetoothAudioRouting();
@@ -369,6 +370,7 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
             userId: int.tryParse('${MyDataModel.getInstance().id}') ?? 0,
           );
           _agoraAudio!.start();
+          _agoraAudio!.seats.addListener(_pushAgoraSeats);
         } catch (_) {}
       });
     }
@@ -393,6 +395,50 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
       isLocked: widget.isLocked,
       roomId: widget.roomId,
       context: context,
+    );
+  }
+
+  /// Kursi room dari API app digambar oleh kit UTD: suara lewat Agora, jadi
+  /// daftar penghuni tidak lagi datang dari server media UTD.
+  void _pushAgoraSeats() {
+    final raw = _agoraAudio?.seats.value;
+    if (raw == null) return;
+    final list = <SeatState>[];
+    for (final s in raw) {
+      final pos = (s['position'] as num?)?.toInt() ?? 0;
+      if (pos <= 0) continue;
+      final uid = (s['user_id'] as num?)?.toInt() ?? 0;
+      list.add(
+        SeatState(
+          index: pos - 1,
+          occupantUserId: uid > 0 ? '$uid' : null,
+          isMuted: s['muted'] == true,
+          attributes: uid > 0
+              ? <String, String>{
+                  'name': '${s['name'] ?? ''}',
+                  'avatar': '${s['avatar'] ?? ''}',
+                }
+              : const <String, String>{},
+        ),
+      );
+    }
+    list.sort((a, b) => a.index.compareTo(b.index));
+    UTDAudioRoom.externalSeats.value = list;
+  }
+
+  /// Ketuk kursi: kosong = langsung duduk dan mic Agora menyala; terisi =
+  /// panel kursi yang sudah ada (profil, mute, turunkan, kick, admin).
+  Future<void> _agoraSeatTap(int index, dynamic seat) async {
+    if (seat.occupantUserId == null) {
+      await _agoraAudio?.takeSeat(index + 1);
+      return;
+    }
+    final navContext = SafeNavigator.context;
+    if (navContext == null) return;
+    showSeatOptionsSheet(
+      navContext,
+      index,
+      UTDParticipant(id: '${seat.occupantUserId}', name: ''),
     );
   }
 
@@ -883,6 +929,10 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
               ),
             ),
             onSeatTap: (index, seat) {
+              if (AgoraRoomFlag.useAgoraAudio) {
+                _agoraSeatTap(index, seat);
+                return;
+              }
               if (index == 0 && !widget.isHost && seat.isEmpty) {
                 return;
               }
