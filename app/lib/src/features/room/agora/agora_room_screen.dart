@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:general/src/core/utils/permission_request.dart';
 import 'package:general/src/core/network/api_client.dart';
 import 'package:general/src/features/room/agora/agora_room_engine.dart';
 
@@ -43,6 +45,7 @@ class _AgoraRoomScreenState extends State<AgoraRoomScreen> {
   int _seatCount = 9;
   String? _error;
   Map<String, dynamic>? _rtc;
+  String _audioNote = '';
 
   @override
   void initState() {
@@ -131,9 +134,6 @@ class _AgoraRoomScreenState extends State<AgoraRoomScreen> {
       final rtc = data['rtc'];
       if (rtc is Map) {
         _rtc = Map<String, dynamic>.from(rtc);
-        // Pendengar juga harus mendengar yang di mic, jadi kanal dibuka
-        // sebagai audience tanpa menerbitkan mikrofon.
-        await _startAudio();
       }
       if (mounted) setState(() => _connecting = false);
     } catch (e) {
@@ -172,6 +172,11 @@ class _AgoraRoomScreenState extends State<AgoraRoomScreen> {
   Future<void> _startAudio({bool publish = false}) async {
     final rtc = _rtc;
     if (rtc == null || _engine.ready) return;
+    final mic = await PermissionRequest.ask(Permission.microphone);
+    if (!mic.isGranted) {
+      if (mounted) setState(() => _audioNote = 'Izin mikrofon ditolak.');
+      return;
+    }
     try {
       await _engine.start(
         appId: '${rtc['app_id']}',
@@ -364,10 +369,17 @@ class _AgoraRoomScreenState extends State<AgoraRoomScreen> {
                         child: Row(
                           children: [
                             Text(
-                              _seated ? (widget.userName) : 'Belum di kursi',
+                              _audioNote.isEmpty
+                                  ? (_seated ? widget.userName : 'Belum di kursi')
+                                  : _audioNote,
                               style: const TextStyle(color: Colors.white70),
                             ),
                             const Spacer(),
+                            if (!_engine.ready)
+                              TextButton(
+                                onPressed: () => _startAudio(),
+                                child: const Text('Nyalakan suara'),
+                              ),
                             if (_seated)
                               IconButton(
                                 onPressed: _toggleMute,
