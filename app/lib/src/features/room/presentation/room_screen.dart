@@ -361,13 +361,18 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
     _engine.startConnecting();
 
     if (AgoraRoomFlag.useAgoraAudio) {
-      try {
-        _agoraAudio = AgoraAudioBridge(
-          roomId: int.tryParse('${widget.roomId}') ?? 0,
-          userId: int.tryParse('${MyDataModel.getInstance().id}') ?? 0,
-        );
-        _agoraAudio!.start();
-      } catch (_) {}
+      // Setelah frame pertama: mesin native tidak boleh dibuat saat layar
+      // masih dibangun.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        try {
+          _agoraAudio = AgoraAudioBridge(
+            roomId: int.tryParse('${widget.roomId}') ?? 0,
+            userId: int.tryParse('${MyDataModel.getInstance().id}') ?? 0,
+          );
+          _agoraAudio!.start();
+        } catch (_) {}
+      });
     }
 
     loadCachedMicState();
