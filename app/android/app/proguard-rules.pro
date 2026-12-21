@@ -69,3 +69,14 @@
     public static **[] values();
     public static ** valueOf(java.lang.String);
 }
+
+# Agora RTC: SDK ini memuat kelas dan metode native lewat JNI. Tanpa aturan
+# simpan, R8 memangkasnya dan aplikasi tertutup tepat saat mesin Agora dibuat
+# (naik mic). Jangan dihapus.
+-keep class io.agora.** { *; }
+-keep class com.agora.** { *; }
+-keep class com.cloudwebrtc.webrtc.** { *; }
+-dontwarn io.agora.**
+-keepclasseswithmembernames class * {
+    native <methods>;
+}
