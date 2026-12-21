@@ -87,12 +87,41 @@ class AgoraAudioBridge {
 
   /// Duduk di kursi lewat API app. Mesin Agora baru dibuat di sini, bukan
   /// saat masuk room, karena pembuatan mesin itulah yang menjatuhkan app.
+  bool _seatBusy = false;
+  bool? _lastMuted;
+
   Future<void> takeSeat(int position) async {
+    // Ketukan beruntun (atau pindah kursi saat polling jalan) tidak boleh
+    // menumpuk panggilan ke mesin native: satu per satu saja.
+    if (_seatBusy) return;
+    _seatBusy = true;
     try {
+      final alreadyOn = _publishing && _started;
       await _post('/seat/take', {'position': position});
-      if (await _ensureEngine(publish: true)) {
+      if (alreadyOn) {
+        // Pindah kursi: kanal dan mic Agora tetap jalan, hanya kursi di API
+        // yang berubah. Mesin tidak disentuh sama sekali.
+        await _refreshSeatsOnly();
+      } else if (await _ensureEngine(publish: true)) {
         _publishing = true;
         await _sync();
+      }
+    } catch (_) {
+    } finally {
+      _seatBusy = false;
+    }
+  }
+
+  /// Muat ulang daftar kursi dari API tanpa menyentuh mesin audio.
+  Future<void> _refreshSeatsOnly() async {
+    try {
+      final data = await _post('/state');
+      final raw = data['seats'];
+      if (raw is List) {
+        seats.value = raw
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList(growable: false);
       }
     } catch (_) {}
   }
@@ -127,7 +156,7 @@ class AgoraAudioBridge {
           .map((e) => Map<String, dynamic>.from(e))
           .toList(growable: false);
     }
-    if (!_started) return;
+    if (!_started || _seatBusy) return;
     {
       final me = data['me'];
       final seated = me is Map && me['seated'] == true;
@@ -141,18 +170,22 @@ class AgoraAudioBridge {
         }
       }
       _muted = muted;
-      if (seated && !_publishing) {
-        final mic = await PermissionRequest.ask(Permission.microphone);
-        if (!mic.isGranted) return;
-        await _engine.setPublishing(true);
-        await _engine.setMuted(muted);
-        _publishing = true;
-      } else if (!seated && _publishing) {
-        await _engine.setPublishing(false);
-        _publishing = false;
-      } else if (seated && _publishing) {
-        await _engine.setMuted(muted);
-      }
+      try {
+        if (seated && !_publishing) {
+          final mic = await PermissionRequest.ask(Permission.microphone);
+          if (!mic.isGranted) return;
+          await _engine.setPublishing(true);
+          await _engine.setMuted(muted);
+          _publishing = true;
+        } else if (!seated && _publishing) {
+          await _engine.setPublishing(false);
+          _publishing = false;
+        } else if (seated && _publishing && muted != _lastMuted) {
+          // Hanya bila status mute benar-benar berubah, bukan tiap 4 detik.
+          await _engine.setMuted(muted);
+        }
+        _lastMuted = muted;
+      } catch (_) {}
     }
   }
 
