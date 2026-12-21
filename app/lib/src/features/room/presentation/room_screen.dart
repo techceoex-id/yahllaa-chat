@@ -792,6 +792,12 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
               );
               RoomData.instance.wireRoleSync(controller);
               controller.onForceExit = () async {
+                // Suara lewat Agora: kegagalan sesi media UTD bukan alasan
+                // mengeluarkan user dari room. Jangan pernah terpental.
+                if (AgoraRoomFlag.useAgoraAudio) {
+                  roomTrace('ROOM_CONN', 'forceExit diabaikan (Agora)');
+                  return;
+                }
                 final ctx = navKey.currentContext;
                 if (ctx == null) return;
                 AppToast.error(ctx, StringManager.unableToConnect.tr());
