@@ -126,6 +126,21 @@ class AgoraAudioBridge {
     } catch (_) {}
   }
 
+
+  /// Dipakai tombol mic: bisukan atau nyalakan suara sendiri. Hanya bila
+  /// sudah duduk di kursi dan mesin sudah jalan; tidak membuat mesin baru.
+  bool get canSpeak => _started && _publishing;
+  bool get isMicOn => _started && _publishing && !(_muted);
+
+  Future<void> setMicOn(bool on) async {
+    if (!_started || !_publishing) return;
+    _muted = !on;
+    _lastMuted = !on;
+    try {
+      await _engine.setMuted(!on);
+    } catch (_) {}
+  }
+
   Future<void> leaveSeat() async {
     try {
       await _post('/seat/leave');

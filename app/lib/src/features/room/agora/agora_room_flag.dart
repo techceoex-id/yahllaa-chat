@@ -8,4 +8,8 @@ class AgoraRoomFlag {
 
   /// Suara lewat Agora di bawah layar kit UTD; tampilan tidak berubah.
   static bool useAgoraAudio = true;
+
+  /// Diisi layar room: menyalakan atau membisukan mic lewat satu-satunya
+  /// mesin Agora room. Null bila layar room belum/ sudah tidak aktif.
+  static Future<void> Function(bool on)? micHook;
 }

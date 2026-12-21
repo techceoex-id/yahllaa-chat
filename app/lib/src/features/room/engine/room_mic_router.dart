@@ -4,6 +4,7 @@
 // semuanya lewat sini supaya kit tetap tahu status mic (kursi, izin server,
 // admin mute) dan suara dikirim lewat Agora bila tersedia.
 import 'package:general/src/features/room/engine/agora_mic_bridge.dart';
+import 'package:general/src/features/room/agora/agora_room_flag.dart';
 import 'package:utd_audio_room_kit/utd_audio_room_kit.dart';
 
 abstract final class RoomMicRouter {
@@ -11,6 +12,15 @@ abstract final class RoomMicRouter {
     required UTDMediaController media,
     required bool on,
   }) async {
+    // Mode Agora: suara hanya lewat jembatan room (satu mesin). Kit UTD tidak
+    // tersambung dan mesin Agora kedua dulu menjatuhkan app, jadi tidak
+    // disentuh sama sekali.
+    final hook = AgoraRoomFlag.micHook;
+    if (AgoraRoomFlag.useAgoraAudio && hook != null) {
+      await hook(on);
+      return;
+    }
+
     Object? kitError;
     StackTrace? kitStack;
 

@@ -1,3 +1,4 @@
+import 'package:general/src/features/room/agora/agora_room_flag.dart';
 import 'package:general/src/features/room/room_controls_looks.dart';
 import 'package:general/src/features/room/engine/room_mic_router.dart';
 import 'package:general/src/features/room/room_assets.dart';
@@ -26,10 +27,10 @@ class MicrophoneButton extends StatelessWidget {
         return ValueListenableBuilder<bool>(
           valueListenable: media.isMicEnabled,
           builder: (BuildContext context, bool micOn, Widget? child) {
-            final isOn = canPublish && micOn;
+            final isOn = (canPublish || AgoraRoomFlag.useAgoraAudio) && micOn;
             return InkWell(
               onTap: () async {
-                if (!canPublish) return;
+                if (!canPublish && !AgoraRoomFlag.useAgoraAudio) return;
                 debugPrint(
                     '[MicrophoneButton] tapped — current state: $isOn, target: ${!isOn}');
                 final targetState = !isOn;

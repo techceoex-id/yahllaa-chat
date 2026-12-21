@@ -324,6 +324,7 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
       await controller.mediaController.applyBluetoothAudioRouting();
       // …and re-apply whenever a headset connects/disconnects.
       _audioDevicesSub?.cancel();
+    AgoraRoomFlag.micHook = null;
     _agoraAudio?.seats.removeListener(_pushAgoraSeats);
     _agoraAudio?.dispose();
       _audioDevicesSub = session.devicesStream.listen((_) {
@@ -371,6 +372,17 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
           );
           _agoraAudio!.start();
           _agoraAudio!.seats.addListener(_pushAgoraSeats);
+          AgoraRoomFlag.micHook = (on) async {
+            final b = _agoraAudio;
+            if (b == null) return;
+            if (!b.canSpeak) {
+              // Belum duduk: tombol mic tidak membuat mesin, cukup abaikan.
+              return;
+            }
+            await b.setMicOn(on);
+            // Ikon tombol mic membaca status kit; samakan dengan kenyataan.
+            RoomData.instance.utdController?.mediaController.isMicEnabled.value = on;
+          };
         } catch (_) {}
       });
     }
