@@ -28,53 +28,88 @@ class AgoraRoomEngine {
     final engine = createAgoraRtcEngine();
     _engine = engine;
 
-    await engine.initialize(RtcEngineContext(appId: appId));
-    await engine.setChannelProfile(
-        ChannelProfileType.channelProfileLiveBroadcasting);
-    await engine.setClientRole(
-        role: publish
-            ? ClientRoleType.clientRoleBroadcaster
-            : ClientRoleType.clientRoleAudience);
-    await engine.enableAudio();
-
-    engine.registerEventHandler(RtcEngineEventHandler(
-      onJoinChannelSuccess: (connection, elapsed) {},
-      onUserJoined: (connection, remoteUid, elapsed) =>
-          onUserJoined?.call(remoteUid),
-      onUserOffline: (connection, remoteUid, reason) =>
-          onUserOffline?.call(remoteUid),
-      onStreamMessage: (connection, remoteUid, streamId, data, length, sentTs) {
-        if (data != null) onStreamMessage?.call(remoteUid, data);
-      },
-    ));
-
-    await engine.joinChannel(
-      token: token,
-      channelId: channel,
-      uid: uid,
-      options: ChannelMediaOptions(
+    try {
+      await engine.initialize(RtcEngineContext(
+        appId: appId,
         channelProfile: ChannelProfileType.channelProfileLiveBroadcasting,
-        clientRoleType: publish
-            ? ClientRoleType.clientRoleBroadcaster
-            : ClientRoleType.clientRoleAudience,
-        publishMicrophoneTrack: publish,
-        autoSubscribeAudio: true,
-      ),
-    );
+        audioScenario: AudioScenarioType.audioScenarioGameStreaming,
+      ));
+
+      // Pemasang kejadian lebih dulu, supaya galat native tertangkap di sini
+      // dan tidak lolos sebagai crash.
+      engine.registerEventHandler(RtcEngineEventHandler(
+        onError: (err, msg) {},
+        onJoinChannelSuccess: (connection, elapsed) {},
+        onUserJoined: (connection, remoteUid, elapsed) =>
+            onUserJoined?.call(remoteUid),
+        onUserOffline: (connection, remoteUid, reason) =>
+            onUserOffline?.call(remoteUid),
+        onStreamMessage:
+            (connection, remoteUid, streamId, data, length, sentTs) {
+          if (data != null) onStreamMessage?.call(remoteUid, data);
+        },
+      ));
+
+      await engine.enableAudio();
+      await engine.setAudioProfile(
+        profile: AudioProfileType.audioProfileDefault,
+        scenario: AudioScenarioType.audioScenarioGameStreaming,
+      );
+      // Mulai sebagai penonton; naik mic lalu dilakukan setelah kanal
+      // benar-benar tersambung, bukan bersamaan dengan join.
+      await engine.setClientRole(role: ClientRoleType.clientRoleAudience);
+
+      await engine.joinChannel(
+        token: token,
+        channelId: channel,
+        uid: uid,
+        options: const ChannelMediaOptions(
+          channelProfile: ChannelProfileType.channelProfileLiveBroadcasting,
+          clientRoleType: ClientRoleType.clientRoleAudience,
+          publishMicrophoneTrack: false,
+          autoSubscribeAudio: true,
+        ),
+      );
+
+      if (publish) {
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+        await engine.updateChannelMediaOptions(const ChannelMediaOptions(
+          clientRoleType: ClientRoleType.clientRoleBroadcaster,
+          publishMicrophoneTrack: true,
+        ));
+        await engine.enableLocalAudio(true);
+        await engine.muteLocalAudioStream(false);
+      }
+    } catch (e) {
+      _engine = null;
+      try {
+        await engine.release();
+      } catch (_) {}
+      rethrow;
+    }
   }
 
   Future<void> setPublishing(bool publish) async {
     final engine = _engine;
     if (engine == null) return;
-    await engine.setClientRole(
-        role: publish
+    try {
+      await engine.updateChannelMediaOptions(ChannelMediaOptions(
+        clientRoleType: publish
             ? ClientRoleType.clientRoleBroadcaster
-            : ClientRoleType.clientRoleAudience);
-    await engine.muteLocalAudioStream(!publish);
+            : ClientRoleType.clientRoleAudience,
+        publishMicrophoneTrack: publish,
+      ));
+      if (publish) {
+        await engine.enableLocalAudio(true);
+        await engine.muteLocalAudioStream(false);
+      }
+    } catch (_) {}
   }
 
   Future<void> setMuted(bool muted) async {
-    await _engine?.muteLocalAudioStream(muted);
+    try {
+      await _engine?.muteLocalAudioStream(muted);
+    } catch (_) {}
   }
 
   /// Frame khasbck lewat data stream RTC (batas 1024 byte per paket).
