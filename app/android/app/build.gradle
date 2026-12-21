@@ -99,8 +99,8 @@ android {
             // Without them the build still has to produce an installable APK, so it
             // falls back to the debug key instead of failing at :app:packageRelease.
             signingConfig keystorePropertiesFile.exists() ? signingConfigs.release : signingConfigs.debug
-            minifyEnabled true
-            shrinkResources true
+            minifyEnabled false
+            shrinkResources false
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
     }
