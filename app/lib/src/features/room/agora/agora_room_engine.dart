@@ -84,7 +84,7 @@ class AgoraRoomEngine {
     final engine = _engine;
     final streamId = _dataStreamId;
     if (engine == null || streamId == null) return;
-    await engine.sendStreamMessage(streamId: streamId, data: payload);
+    await engine.sendStreamMessage(streamId: streamId, data: payload, length: payload.length);
   }
 
   Future<void> leave() async {
