@@ -62,7 +62,8 @@ class _AgoraRoomScreenState extends State<AgoraRoomScreen> {
     return <String, dynamic>{};
   }
 
-  String _path(String suffix) => 'agora-room/${widget.roomId}$suffix';
+  String _path(String suffix) =>
+      'https://api.yahllaachat.my.id/api/agora-room/${widget.roomId}$suffix';
 
   void _apply(Map<String, dynamic> data) {
     if (!mounted || data.isEmpty) return;
