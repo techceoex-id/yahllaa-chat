@@ -111,7 +111,7 @@ class _AgoraRoomScreenState extends State<AgoraRoomScreen> {
     } catch (e) {
       if (mounted) setState(() {
         _connecting = false;
-        _error = 'Gagal menyambung ke room. Coba lagi.';
+        _error = 'Gagal menyambung ke room.\n$e';
       });
     }
   }
