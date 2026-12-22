@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:general/src/core/network/dio_factory.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:general/src/core/utils/permission_request.dart';
+import 'package:general/src/core/network/api_client.dart';
 import 'package:general/src/features/room/agora/agora_room_engine.dart';
 
 /// Layar room suara berbasis Agora. Menggantikan pintu masuk UTD Stream
@@ -28,7 +30,7 @@ class AgoraRoomScreen extends StatefulWidget {
 }
 
 class _AgoraRoomScreenState extends State<AgoraRoomScreen> {
-  final DioFactory _http = DioFactory();
+  final ApiClient _client = ApiClient();
   final AgoraRoomEngine _engine = AgoraRoomEngine();
 
   Map<String, dynamic> _state = <String, dynamic>{};
@@ -42,6 +44,8 @@ class _AgoraRoomScreenState extends State<AgoraRoomScreen> {
   bool _admin = false;
   int _seatCount = 9;
   String? _error;
+  Map<String, dynamic>? _rtc;
+  String _audioNote = '';
 
   @override
   void initState() {
@@ -62,8 +66,12 @@ class _AgoraRoomScreenState extends State<AgoraRoomScreen> {
     return <String, dynamic>{};
   }
 
-  String _path(String suffix) =>
-      'https://api.yahllaachat.my.id/api/agora-room/${widget.roomId}$suffix';
+  /// Alamat dasar app bisa berakhiran /api atau tidak, jadi keduanya dicoba
+  /// sekali lalu yang berhasil diingat.
+  static String _prefix = '';
+
+  String _base(String prefix) =>
+      prefix.isEmpty ? 'agora-room/${widget.roomId}' : '$prefix/agora-room/${widget.roomId}';
 
   void _apply(Map<String, dynamic> data) {
     if (!mounted || data.isEmpty) return;
@@ -93,20 +101,39 @@ class _AgoraRoomScreenState extends State<AgoraRoomScreen> {
     });
   }
 
+  /// Satu pintu permintaan app (token, bahasa, perangkat, penangan 401),
+  /// sekaligus mengembalikan pesan galat asli supaya mudah didiagnosis.
+  Future<Map<String, dynamic>> _post(String suffix,
+      [Map<String, dynamic>? body]) async {
+    // Alamat absolut ke host API, supaya tidak bergantung pada bentuk base URL
+    // app. Dua bentuk relatif tetap dicoba sebagai cadangan.
+    const host = 'https://api.yahllaachat.my.id/api/agora-room';
+    final candidates = <String>[
+      '$host/${widget.roomId}$suffix',
+      'api/agora-room/${widget.roomId}$suffix',
+      'agora-room/${widget.roomId}$suffix',
+    ];
+    Object? err;
+    for (final prefix in candidates) {
+      final result = await _client.post(prefix,
+          data: body ?? const <String, dynamic>{});
+      Map<String, dynamic>? out;
+      result.fold((l) => err = l, (r) => out = _unwrap(r.data));
+      if (out != null) {
+        _prefix = prefix;
+        return out ?? <String, dynamic>{};
+      }
+    }
+    throw Exception('$err');
+  }
+
   Future<void> _join() async {
     try {
-      final res = await _http.post(_path('/join'), data: const <String, dynamic>{});
-      final data = _unwrap(res.data);
+      final data = await _post('/join');
       _apply(data);
       final rtc = data['rtc'];
       if (rtc is Map) {
-        await _engine.start(
-          appId: '${rtc['app_id']}',
-          channel: '${rtc['channel']}',
-          token: '${rtc['token']}',
-          uid: widget.userId,
-          publish: _seated && !_muted,
-        );
+        _rtc = Map<String, dynamic>.from(rtc);
       }
       if (mounted) setState(() => _connecting = false);
     } catch (e) {
@@ -119,8 +146,7 @@ class _AgoraRoomScreenState extends State<AgoraRoomScreen> {
 
   Future<void> _send(String suffix, [Map<String, dynamic>? body]) async {
     try {
-      final res = await _http.post(_path(suffix), data: body ?? const <String, dynamic>{});
-      _apply(_unwrap(res.data));
+      _apply(await _post(suffix, body));
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -132,13 +158,47 @@ class _AgoraRoomScreenState extends State<AgoraRoomScreen> {
 
   Future<void> _takeSeat(int position) async {
     await _send('/seat/take', {'position': position});
-    await _engine.setPublishing(true);
-    await _engine.setMuted(false);
+    if (_engine.ready) {
+      try {
+        await _engine.setPublishing(true);
+      } catch (_) {}
+    } else {
+      await _startAudio(publish: true);
+    }
+  }
+
+  /// Audio baru dinyalakan saat duduk, bukan saat masuk room. Masuk room
+  /// tidak boleh menyentuh mesin native sama sekali.
+  Future<void> _startAudio({bool publish = false}) async {
+    final rtc = _rtc;
+    if (rtc == null || _engine.ready) return;
+    final mic = await PermissionRequest.ask(Permission.microphone);
+    if (!mic.isGranted) {
+      if (mounted) setState(() => _audioNote = 'Izin mikrofon ditolak.');
+      return;
+    }
+    try {
+      await _engine.start(
+        appId: '${rtc['app_id']}',
+        channel: '${rtc['channel']}',
+        token: '${rtc['token']}',
+        uid: widget.userId,
+        publish: publish,
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Audio gagal: $e')),
+        );
+      }
+    }
   }
 
   Future<void> _leaveSeat() async {
     await _send('/seat/leave');
-    await _engine.setPublishing(false);
+    try {
+      await _engine.leave();
+    } catch (_) {}
   }
 
   Future<void> _toggleMute() async {
@@ -275,7 +335,7 @@ class _AgoraRoomScreenState extends State<AgoraRoomScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text(_error!, style: const TextStyle(color: Colors.white70)),
+                        Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 12)),
                         const SizedBox(height: 12),
                         ElevatedButton(
                           onPressed: () {
@@ -309,10 +369,17 @@ class _AgoraRoomScreenState extends State<AgoraRoomScreen> {
                         child: Row(
                           children: [
                             Text(
-                              _seated ? (widget.userName) : 'Belum di kursi',
+                              _audioNote.isEmpty
+                                  ? (_seated ? widget.userName : 'Belum di kursi')
+                                  : _audioNote,
                               style: const TextStyle(color: Colors.white70),
                             ),
                             const Spacer(),
+                            if (!_engine.ready)
+                              TextButton(
+                                onPressed: () => _startAudio(),
+                                child: const Text('Nyalakan suara'),
+                              ),
                             if (_seated)
                               IconButton(
                                 onPressed: _toggleMute,
