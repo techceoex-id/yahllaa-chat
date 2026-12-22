@@ -52,6 +52,9 @@ class AgoraRoomEngine {
       const DataStreamConfig(syncWithAudio: true, ordered: true),
     );
 
+    if (!publish) {
+      await engine.muteLocalAudioStream(true);
+    }
     await engine.joinChannel(
       token: token,
       channelId: channel,
