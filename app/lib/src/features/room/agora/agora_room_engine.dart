@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 /// Pembungkus tipis mesin Agora untuk room suara saja.
 /// Dipisah dari layar supaya layar UTD dan layar Agora bisa hidup
@@ -24,6 +25,16 @@ class AgoraRoomEngine {
     void Function(int uid, Uint8List payload)? onStreamMessage,
   }) async {
     await leave();
+
+    // Android mematikan proses bila Agora memakai mikrofon tanpa izin.
+    final mic = await Permission.microphone.request();
+    if (!mic.isGranted) {
+      throw StateError(
+          'Izin mikrofon belum diberikan. Aktifkan izin Mic untuk aplikasi ini lalu coba lagi.');
+    }
+    if (appId.trim().isEmpty || token.trim().isEmpty) {
+      throw StateError('Kredensial Agora kosong dari server.');
+    }
 
     final engine = createAgoraRtcEngine();
     _engine = engine;
