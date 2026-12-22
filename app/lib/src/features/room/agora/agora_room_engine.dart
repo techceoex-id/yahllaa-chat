@@ -35,6 +35,16 @@ class AgoraRoomEngine {
       throw StateError(
           'Izin mikrofon belum diberikan. Aktifkan izin Mic untuk aplikasi ini lalu coba lagi.');
     }
+    // Agora memeriksa perangkat Bluetooth saat initialize. Bila izinnya
+    // dideklarasikan di manifest tetapi belum diminta, Android melempar
+    // SecurityException dan proses mati. Hasilnya tidak memblokir room.
+    try {
+      await [
+        Permission.bluetoothConnect,
+        Permission.bluetoothScan,
+      ].request();
+    } catch (_) {}
+    await _diag('bluetooth_ok');
     await _diag('permission_ok');
     if (appId.trim().isEmpty || token.trim().isEmpty) {
       throw StateError('Kredensial Agora kosong dari server.');
