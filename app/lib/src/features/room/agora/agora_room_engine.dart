@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
@@ -25,6 +27,7 @@ class AgoraRoomEngine {
     void Function(int uid, Uint8List payload)? onStreamMessage,
   }) async {
     await leave();
+    await _diag('start');
 
     // Android mematikan proses bila Agora memakai mikrofon tanpa izin.
     final mic = await Permission.microphone.request();
@@ -32,21 +35,22 @@ class AgoraRoomEngine {
       throw StateError(
           'Izin mikrofon belum diberikan. Aktifkan izin Mic untuk aplikasi ini lalu coba lagi.');
     }
+    await _diag('permission_ok');
     if (appId.trim().isEmpty || token.trim().isEmpty) {
       throw StateError('Kredensial Agora kosong dari server.');
     }
 
     final engine = createAgoraRtcEngine();
     _engine = engine;
+    await _diag('engine_created');
 
     await engine.initialize(RtcEngineContext(appId: appId));
+    await _diag('initialized');
     await engine.setChannelProfile(
         ChannelProfileType.channelProfileLiveBroadcasting);
-    await engine.setClientRole(
-        role: publish
-            ? ClientRoleType.clientRoleBroadcaster
-            : ClientRoleType.clientRoleAudience);
+    await _diag('profile');
     await engine.enableAudio();
+    await _diag('audio_enabled');
 
     engine.registerEventHandler(RtcEngineEventHandler(
       onJoinChannelSuccess: (connection, elapsed) {},
@@ -59,26 +63,30 @@ class AgoraRoomEngine {
       },
     ));
 
-    _dataStreamId = await engine.createDataStream(
-      const DataStreamConfig(syncWithAudio: true, ordered: true),
-    );
+    // Masuk sebagai pendengar dulu: peran ini paling ringan dan aman.
+    // Peran penyiar baru diambil setelah benar-benar duduk.
+    await engine.setClientRole(role: ClientRoleType.clientRoleAudience);
+    await _diag('role_audience');
+    await engine.muteLocalAudioStream(true);
 
-    if (!publish) {
-      await engine.muteLocalAudioStream(true);
-    }
     await engine.joinChannel(
       token: token,
       channelId: channel,
       uid: uid,
-      options: ChannelMediaOptions(
+      options: const ChannelMediaOptions(
         channelProfile: ChannelProfileType.channelProfileLiveBroadcasting,
-        clientRoleType: publish
-            ? ClientRoleType.clientRoleBroadcaster
-            : ClientRoleType.clientRoleAudience,
-        publishMicrophoneTrack: publish,
+        clientRoleType: ClientRoleType.clientRoleAudience,
+        publishMicrophoneTrack: false,
         autoSubscribeAudio: true,
       ),
     );
+    await _diag('joined');
+
+    if (publish) {
+      await engine.setClientRole(role: ClientRoleType.clientRoleBroadcaster);
+      await engine.muteLocalAudioStream(false);
+      await _diag('published');
+    }
   }
 
   Future<void> setPublishing(bool publish) async {
@@ -110,5 +118,20 @@ class AgoraRoomEngine {
     if (engine == null) return;
     await engine.leaveChannel();
     await engine.release();
+  }
+
+  /// Penanda langkah ke server: bila aplikasi mati di tengah jalan, catatan
+  /// terakhir menunjukkan panggilan mana penyebabnya.
+  static Future<void> _diag(String step) async {
+    try {
+      final client = HttpClient();
+      final req = await client
+          .postUrl(Uri.parse('https://api.yahllaachat.my.id/api/agora-diag'));
+      req.headers.contentType = ContentType.json;
+      req.write(jsonEncode({'step': step}));
+      final res = await req.close();
+      await res.drain<void>();
+      client.close();
+    } catch (_) {}
   }
 }
