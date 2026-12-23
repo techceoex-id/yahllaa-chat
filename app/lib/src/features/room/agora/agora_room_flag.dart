@@ -1,8 +1,8 @@
-/// Saklar peralihan layar room. Selama masa uji, true memakai layar Agora;
-/// false mengembalikan layar kit UTD seperti semula (satu baris, tanpa
-/// menyentuh berkas lain).
+/// Saklar peralihan layar room. false memakai layar room asli UTD Stream
+/// (modul voice room dari kit utd_audio_room_kit) dengan suara lewat Agora.
+/// true memakai layar Agora sederhana (cadangan).
 class AgoraRoomFlag {
   AgoraRoomFlag._();
 
-  static bool useAgora = true;
+  static bool useAgora = false;
 }
