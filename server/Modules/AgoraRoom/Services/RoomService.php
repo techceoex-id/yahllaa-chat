@@ -2,6 +2,7 @@
 
 namespace Modules\AgoraRoom\Services;
 
+use App\Services\RealtimeGate;
 use App\Support\Agora\RtcTokenBuilder2;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -105,6 +106,34 @@ class RoomService
         ])->all();
     }
 
+    /**
+     * Kabari semua peserta room lewat Pusher (channel private-room.{id}) bahwa
+     * kursi/admin berubah, supaya UI UTD tidak perlu menunggu polling.
+     */
+    private function push(object $room, string $event, array $extra = []): void
+    {
+        try {
+            $roomId = (int) $room->id;
+            RealtimeGate::trigger(
+                'private-room.'.$roomId,
+                'agora.room',
+                array_merge([
+                    'event' => $event,
+                    'room_id' => $roomId,
+                    'seats' => $this->seats($roomId),
+                    'admins' => DB::table('room_administrators')
+                        ->where('room_id', $roomId)
+                        ->pluck('user_id')
+                        ->map(fn ($v) => (int) $v)
+                        ->all(),
+                    'at' => now()->toIso8601String(),
+                ], $extra)
+            );
+        } catch (\Throwable $e) {
+            // Realtime tidak boleh menggagalkan aksi kursi/admin.
+        }
+    }
+
     public function state(object $room, int $userId): array
     {
         return [
@@ -155,12 +184,16 @@ class RoomService
             }
         });
 
+        $this->push($room, 'seat.take', ['position' => $position, 'user_id' => $userId]);
+
         return $this->state($room, $userId);
     }
 
     public function leave(object $room, int $userId): array
     {
         DB::table('room_microphones')->where('room_id', $room->id)->where('user_id', $userId)->delete();
+
+        $this->push($room, 'seat.leave', ['user_id' => $userId]);
 
         return $this->state($room, $userId);
     }
@@ -188,6 +221,8 @@ class RoomService
         DB::table('room_microphones')->where('id', $seat->id)->update([
             'status' => $muted ? 2 : 1, 'updated_at' => now(),
         ]);
+
+        $this->push($room, 'seat.mute', ['user_id' => $targetId, 'muted' => $muted, 'by' => $actorId]);
 
         return $this->state($room, $actorId);
     }
@@ -217,6 +252,8 @@ class RoomService
             'updated_at' => now(),
         ]);
 
+        $this->push($room, 'member.kick', ['user_id' => $targetId, 'seconds' => $seconds, 'by' => $actorId]);
+
         return array_merge($this->state($room, $actorId), ['kicked' => $targetId, 'until_seconds' => $seconds]);
     }
 
@@ -240,6 +277,8 @@ class RoomService
             'updated_at' => now(),
         ]);
 
+        $this->push($room, 'admin.add', ['user_id' => $targetId, 'by' => $actorId]);
+
         return $this->state($room, $actorId);
     }
 
@@ -250,6 +289,8 @@ class RoomService
         }
 
         DB::table('room_administrators')->where('room_id', $room->id)->where('user_id', $targetId)->delete();
+
+        $this->push($room, 'admin.remove', ['user_id' => $targetId, 'by' => $actorId]);
 
         return $this->state($room, $actorId);
     }
