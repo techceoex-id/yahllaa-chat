@@ -20,15 +20,19 @@ class AgoraRoomEngine {
     required String token,
     required int uid,
     required bool publish,
+    /// Pendengar tidak perlu izin mikrofon: hanya pemancar yang memintanya.
+    bool askMicPermission = true,
     void Function(int uid)? onUserJoined,
     void Function(int uid)? onUserOffline,
     void Function(int uid, Uint8List payload)? onStreamMessage,
   }) async {
     await leave();
 
-    final mic = await Permission.microphone.request();
-    if (!mic.isGranted) {
-      throw StateError('Izin mikrofon belum diberikan. Aktifkan izin Mic untuk aplikasi ini lalu coba lagi.');
+    if (askMicPermission || publish) {
+      final mic = await Permission.microphone.request();
+      if (!mic.isGranted) {
+        throw StateError('Izin mikrofon belum diberikan. Aktifkan izin Mic untuk aplikasi ini lalu coba lagi.');
+      }
     }
 
     final engine = createAgoraRtcEngine();
