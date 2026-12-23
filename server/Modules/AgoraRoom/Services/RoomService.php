@@ -302,9 +302,10 @@ class RoomService
             throw new HttpException(503, 'Agora belum diaktifkan di panel.');
         }
 
-        $seat = $this->seatOf((int) $room->id, $userId);
-        $muted = $seat && (int) $seat->status === 2;
-        $role = ($seat && ! $muted) ? RtcTokenBuilder2::ROLE_PUBLISHER : RtcTokenBuilder2::ROLE_SUBSCRIBER;
+        // Token selalu publisher: semua penghuni masuk sebagai pendengar, dan
+        // mikrofon baru dipancarkan lewat updateChannelMediaOptions saat duduk
+        // di kursi (token subscriber tidak bisa dinaikkan jadi publisher).
+        $role = RtcTokenBuilder2::ROLE_PUBLISHER;
         $channel = 'room_' . $room->id;
         $expire = 3600;
 
