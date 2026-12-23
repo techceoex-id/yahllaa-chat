@@ -1,5 +1,7 @@
 import 'package:general/src/features/room/agora/agora_hybrid_room_screen.dart';
 import 'package:general/src/features/room/agora/agora_room_flag.dart';
+import 'package:general/src/features/room/agora/agora_room_audio.dart';
+import 'package:general/src/features/room/engine/agora_mic_bridge.dart';
 import 'package:general/src/features/room/room_trace.dart';
 import 'package:general/src/components/utd_stream/early_stream_token.dart';
 import 'package:general/src/features/room/domain/entities/room_entity.dart';
@@ -396,6 +398,9 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    // Tutup sesi audio Agora saat room ditutup.
+    AgoraMicBridge.instance.stop();
+    AgoraRoomAudio.instance.leave();
     // The entry ended (refused, wrong password, closed, or the user went back) before the screen asked for the token it had been started
     // for: forget it, so a second entry from a link or a push does not take a stale one.
     if (!_tokenAsked) EarlyStreamToken.discard(widget.roomId);
@@ -733,6 +738,14 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
                 ),
               );
               RoomData.instance.utdController = controller;
+              // Suara room lewat Agora: semua penghuni masuk kanal sebagai
+              // pendengar; mic baru dipancarkan saat duduk dan mic dinyalakan
+              // (lihat RoomMicRouter/AgoraMicBridge). Tampilan tetap asli UTD.
+              if (AgoraRoomFlag.useAgora) {
+                // Layar Agora penuh menangani audionya sendiri.
+              } else {
+                AgoraRoomAudio.instance.enter(int.tryParse(widget.roomId) ?? 0);
+              }
               // A kick says its minutes, a ban says it is a ban (the kit's dialog says only "until <time>").
               RoomBanNotice.install(controller);
               _watchSeatGrid(controller);
