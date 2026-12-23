@@ -23,3 +23,9 @@ Broadcast::channel('user.{id}', function ($user, $id) {
 Broadcast::channel('status-user.{id}', function ($user, $id) {
     return (int) $user->id === (int) $id && ! RealtimeGate::banned((int) $user->id);
 });
+
+// Room suara (modul AgoraRoom): setiap user yang masuk (tidak diblokir) boleh
+// mendengar perubahan kursi/admin di private-room.{id}.
+Broadcast::channel('room.{id}', function ($user, $id) {
+    return ! RealtimeGate::banned((int) $user->id);
+});
