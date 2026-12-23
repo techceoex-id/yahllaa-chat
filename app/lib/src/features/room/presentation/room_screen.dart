@@ -1,4 +1,4 @@
-import 'package:general/src/features/room/agora/agora_room_screen.dart';
+import 'package:general/src/features/room/agora/agora_hybrid_room_screen.dart';
 import 'package:general/src/features/room/agora/agora_room_flag.dart';
 import 'package:general/src/features/room/room_trace.dart';
 import 'package:general/src/components/utd_stream/early_stream_token.dart';
@@ -454,7 +454,7 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
     if (AgoraRoomFlag.useAgora) {
       return AppScene(
         screen: true,
-        child: AgoraRoomScreen(
+        child: AgoraHybridRoomScreen(
           roomId: int.tryParse(widget.roomId) ?? 0,
           userId: MyDataModel.getInstance().id ?? 0,
           userName: '',
