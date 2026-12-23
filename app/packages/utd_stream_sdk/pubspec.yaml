@@ -1,0 +1,70 @@
+name: utd_stream_sdk
+description: >-
+  Headless real-time audio/video SDK for Flutter (audio call, video call,
+  live stream, audio room) as logic-only sessions with no UI — build your own
+  interface.
+version: 0.11.1
+homepage: https://utdsoftware.com/
+topics:
+  - webrtc
+  - voice-chat
+  - video-call
+  - live-streaming
+
+# Pure-Dart Flutter package (no platform channels of its own). Platform support
+# is declared explicitly so pub.dev reports it directly instead of inferring it
+# from the dependency tree. These are the platforms utd_media_client + the SDK's
+# media/device paths support and that the SDK is tested against.
+platforms:
+  android:
+  ios:
+  macos:
+  web:
+
+environment:
+  # Floor raised to match device_info_plus ^12 (Dart >=3.7 / Flutter >=3.29),
+  # the binding constraint in the resolved dependency tree.
+  sdk: ">=3.7.0 <4.0.0"
+  flutter: ">=3.29.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Real-time audio/video engine (core RTC transport; pulls in flutter_webrtc).
+  # PINNED to the 2.14 line (2.14.0 adds UtdmForegroundService.armLeave / disarmLeave, the native leave on task removal; 2.13.0 added CameraCaptureOptions.frameRateMode; the adapter below was read again against it): the PK publish (lib/src/pk/pk_media_backend.dart) leans on an INTERNAL member and constructor of the media client (`markDetached`, `LocalVideoTrack(...)`). A newer
+  # minor can remove them and break the compile of every app. An upgrade of utd_media_client needs a review of that adapter first (and a measurement on a device).
+  utd_media_client: ">=2.14.0 <2.15.0"
+
+  # Direct access to WebRTC's Bluetooth-preferring audio routing (Helper.*).
+  # Already in the tree transitively via utd_media_client; pinned explicitly.
+  flutter_webrtc: ^1.4.0
+
+  # The network coming back during a recovery (already in the tree through utd_media_client; same constraint).
+  connectivity_plus: ^7.0.0
+
+  # HTTP client for the engine REST API.
+  dio: ^5.4.0
+
+  # WebSocket transport for the realtime signalling plane (presence, chat,
+  # incoming-call push). The signal token is minted by the host's backend.
+  web_socket_channel: ^3.0.0
+
+  # Persist a stable device_id for the engine's single-active-session
+  # (newest-wins) enforcement.
+  shared_preferences: ^2.2.0
+
+  # Auto-collect device facts (model/os/os_version) for the dashboard's
+  # per-participant view; app version for the same.
+  # device_info_plus is capped at 12.x by utd_media_client ^2.7.0 (transitively),
+  # and package_info_plus is held at 8.x by the shared win32 constraint until
+  # utd_media_client upgrades — so both stay at their proven versions.
+  device_info_plus: ^12.0.0
+  package_info_plus: ^8.0.0
+
+dev_dependencies:
+  flutter_lints: ^4.0.0
+  flutter_test:
+    sdk: flutter
+  # Deterministic timer control for the reconnection-handler tests.
+  fake_async: ^1.3.1

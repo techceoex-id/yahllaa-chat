@@ -1,0 +1,18 @@
+stage_update_sender_not_checked@core/utd_room.dart|s/if (reservedFrameRefusal(map, sender, allow: _ownCommandOf) != null) return;/ /
+on_full_sync_does_not_read_roster@session/utd_live_stream_session.dart|s/room.onFullSync = refreshStage;/room.onFullSync = null;/
+on_light_sync_does_not_read_roster@session/utd_live_stream_session.dart|s/room.onLightSync = refreshStage;/room.onLightSync = null;/
+roster_seeded_at_every_connect@session/utd_live_stream_session.dart|s/if (!_seeded \&\& room.connectionState.value/if (room.connectionState.value/
+roster_not_read_after_invite@session/utd_live_stream_session.dart|/await api.addToStage(roomName, identity);/{n;s/await refreshStage();/ /}
+roster_not_read_after_remove@session/utd_live_stream_session.dart|/await api.removeFromStage(roomName, identity);/{n;s/await refreshStage();/ /}
+roster_error_not_reported@session/utd_live_stream_session.dart|s/handler?.onError?.call(e);/ /
+stage_update_ignored@session/utd_live_stream_session.dart|s/onStageUpdate: _applyStage,/onStageUpdate: (_) {},/
+stage_request_ignored@session/utd_live_stream_session.dart|s/onStageRequest: (id) => handler?.onStageRequest?.call(id),/onStageRequest: (id) {},/
+leave_stage_does_not_call_engine@session/utd_live_stream_session.dart|s/await api.leaveStage(roomName);/ /
+conflict_lost@api/utd_api_client.dart|s/if (status == 409) return UTDErrorCode.conflict;/ /
+engine_code_lost@api/utd_api_client.dart|s/return UTDStreamException(message, statusCode: status, code: code, engineCode: engineCode);/return UTDStreamException(message, statusCode: status, code: code);/
+forbidden_is_a_ban@api/utd_api_client.dart|s/return message.toLowerCase().contains('banned')/return true/
+server_error_lost@api/utd_api_client.dart|s/if (status >= 500) return UTDErrorCode.server;/ /
+members_page_not_sent@api/utd_api.dart|s/query: {if (page != null) 'page': page, if (perPage != null) 'per_page': perPage},/query: {if (perPage != null) 'per_page': perPage},/
+members_per_page_not_sent@api/utd_api.dart|s/query: {if (page != null) 'page': page, if (perPage != null) 'per_page': perPage},/query: {if (page != null) 'page': page},/
+members_total_is_the_page@models/member.dart|s/total: intFromJson(j\['total'\]) ?? members.length,/total: members.length,/
+members_has_next_wrong@models/member.dart|s/bool get hasNext => page < totalPages;/bool get hasNext => false;/

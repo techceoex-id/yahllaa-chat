@@ -1,0 +1,87 @@
+mic_without_permission|s/if (_micWanted \&\& _allowApplied \&\& !_publishing/if (_micWanted \&\& !_publishing/
+empty_allow_skipped|s/^\( *\)await primary.setTrackAllowFrom(List<String>.of(plan.allowFrom));/\1if (plan.allowFrom.isNotEmpty) await primary.setTrackAllowFrom(List<String>.of(plan.allowFrom));/
+unpublish_failure_keeps_room|/_emit(CityVoiceClosedForSafety(name, e));/{n;s/await _leave(name);/ /}
+autosubscribe_always_on|s/autoSubscribe: openPlan/autoSubscribe: true/
+removal_keeps_track|s/!plan.allowFrom.toSet().containsAll(_appliedAllow!)/false/
+closed_plan_keeps_rooms|s/^        await _leave(name);$/ /
+token_less_plan_acted_on|s/if (!first.primary || first.token.isEmpty) return false;/if (!first.primary) return false;/
+not_primary_acted_on|s/if (!first.primary || first.token.isEmpty) return false;/if (first.token.isEmpty) return false;/
+open_without_zone|s/if (_actionable(plan) \&\& _isBuildingPlan(plan) \&\& !_inPlace(plan.rooms.first.name)) {/if (false) {/
+street_plan_in_building|s/if (_zone != null \&\& _actionable(plan) \&\& !_isBuildingPlan(plan)) {/if (false) {/
+stale_connection_kept|s/^        if (stale()) {$/        if (false) {/
+leaving_keeps_mic|s/^        if (leaving) {$/        if (false) {/; s/if (_primaryBuilding \&\& (_primary == null || !_inPlace(_primary!))) {/if (false) {/
+reconnect_keeps_mic|s/if (e is CityReconnecting) unawaited(/if (false) unawaited(/
+publish_flag_ignored|s/_primaryMayPublish = wanted\[primaryName\]?.publish ?? false;/_primaryMayPublish = true;/
+restart_keeps_state|s/^          if (name == _primary) {$/          if (false) {/
+open_uses_allow_list|s/await primary.setTrackOpenToAll();/await primary.setTrackAllowFrom(const []);/
+curve_wrong|s/return (20 - metres) \/ 18;/return (20 - metres) \/ 20;/
+unavailable_told_always|s/if (!_unavailableTold) {/if (true) {/
+entering_keeps_street_rooms|s/if (!_inPlace(name)) await _leave(name);/ /
+entering_keeps_mic|s/^        if (entering) {$/        if (false) {/
+rooms_not_updated_token|s/await room.updateToken(r.token);/ /
+subscribe_not_applied|s/await room.setSubscriptions(want);/ /
+allow_failure_swallowed|s/^        rethrow;$/        return;/
+not_actionable_keeps_mic|s/if (!_actionable(plan)) {/if (false) {/
+publish_revoked_keeps_mic|s/if (!_primaryMayPublish \&\& _publishing) await _unpublish();/ /
+open_actionable_with_lists|s/ || first.subscribe.isNotEmpty || p.allowFrom.isNotEmpty//
+newest_plan_not_preferred|s/if (p == null || !identical(p, plan)) {/if (p == null) {/
+empty_url_acted_on|s/if (p.url.isEmpty || p.rooms.isEmpty) return false;/if (p.rooms.isEmpty) return false;/
+room_lost_keeps_mic_state|s/^      if (name == _primary) {$/      if (false) {/
+no_rejoin_after_loss|s/^      if (plan != null \&\& !_stopped) {$/      if (plan != null \&\& !_stopped \&\& false) {/
+stop_keeps_rooms|s/^          await _leave(name);$/ /
+unknown_position_audible|s/final v = e == null ? 0.0 :/final v = e == null ? 1.0 :/
+speaking_out_of_range|s/if ((_primaryOpen \&\& e.key == _primary) || (_subs\[e.key\]?.contains(id) ?? false)) id,/id,/
+old_primary_mic_kept|s/if (_primary != null \&\& _primary != primaryName \&\& _publishing) {/if (false) {/
+connected_does_not_unstop|/if (e is CityConnected) {/,/^      }/s/unawaited(_enqueue(() async => _stopped = false));/ /
+volume_range_wrong|s/if (metres >= 20) return 0;/if (metres >= 40) return 0;/
+list_plan_without_zone|s/if (_actionable(plan) \&\& _isBuildingPlan(plan) \&\& !_inPlace(plan.rooms.first.name)) {/if (_actionable(plan) \&\& plan.rooms.first.open \&\& !_inPlace(plan.rooms.first.name)) {/
+mode_change_updates_only|s/if (buildingPlan \&\& _rooms.containsKey(primaryName) \&\& _autoSub\[primaryName\] != openPlan) {/if (false) {/
+mode_not_recorded|s/_autoSub\[r.name\] = openPlan \&\& r.name == primaryName;/_autoSub[r.name] = false;/
+building_with_other_rooms_acted_on|s/if (isBuildingRoomName(first.name) \&\& p.rooms.length != 1) return false;/ /
+apply_guard_building_removed|s/if (buildingPlan \&\& !_inPlace(primaryName)) return;/ /
+stop_before_microphone_removed|s/if (stale()) return; \/\/ before the microphone.*$/ /
+instance_ignored_in_place|s/return !_instanceKnown || r.instance == _instance;/return true;/
+set_instance_keeps_old_rooms|s/if (r != null \&\& r.instance != _instance) await _leave(name);/ /
+city_not_compared_in_place|s/if (_city != null \&\& r.city != _city) return false;/ /
+travel_keeps_the_rooms|/_city = e.city;/{n;s/unawaited(leaveAll());/ /}
+unavailable_notice_ignored|s/if (e is CityVoiceUnavailableNotice) unawaited(closeForUnavailable());/ /
+zone_event_ignored|s/if (e is CityZoneChanged) unawaited(setZone(e.building, room: e.room));/ /
+instance_event_ignored|s/if (e is CityInstanceChanged) unawaited(setInstance(e.instance));/ /
+allow_failure_keeps_track|s/await _unpublish(); \/\/ never leave the track open/ \/\/ never leave the track open/
+voice_url_unchecked|s/final why = urlPolicy.checkMedia(plan.url, joinUrl: _client?.joinWsUrl);/final String? why = null;/
+voice_join_url_ignored|s/checkMedia(plan.url, joinUrl: _client?.joinWsUrl)/checkMedia(plan.url)/
+voice_refused_plan_still_applied|/is refused: \$why/{n;s/return _closeEverything(plan);/ /}
+travel_url_unchecked@client.dart|s/final why = urlPolicy.checkShard(ev.wsUrl, joinUrl: _joinWsUrl);/final String? why = null;/
+travel_join_url_ignored@client.dart|s/checkShard(ev.wsUrl, joinUrl: _joinWsUrl)/checkShard(ev.wsUrl)/
+travel_refusal_not_told@client.dart|s/_emit(CityUntrustedAddress('travel', ev.wsUrl, why));/ /
+travel_move_not_refused@client.dart|s/if (!m.done.isCompleted) m.done.complete(const CityMoveRefused(CityBuildingRefusal.untrustedAddress));/ /
+join_url_not_remembered@client.dart|s/_joinWsUrl = joined.wsUrl;/ /
+policy_plain_ws_allowed@url_policy.dart|s/_check(url, joinUrl, const {'wss'})/_check(url, joinUrl, const {'wss', 'ws'})/
+policy_media_http_allowed@url_policy.dart|s/const {'wss', 'https'}/const {'wss', 'https', 'ws', 'http'}/
+policy_userinfo_allowed@url_policy.dart|s/if (u.userInfo.isNotEmpty) return '[^']*';/ /
+policy_wildcard_loose_suffix@url_policy.dart|s/host.endsWith(p.substring(1)) \&\& host.length > p.length - 1/host.endsWith(p.substring(2))/
+policy_same_domain_off@url_policy.dart|s/if (base != null \&\& _sameDomain(host, base)) return null;/ /
+policy_loopback_always@url_policy.dart|s/if (_loopback.contains(host) \&\& allowInsecureLoopback) {/if (_loopback.contains(host)) {/
+driver_autosubscribe_always@voice/media_client_driver.dart|s/mc.ConnectOptions(autoSubscribe: autoSubscribe)/mc.ConnectOptions(autoSubscribe: true)/
+driver_allow_list_open_to_all@voice/media_client_driver.dart|s/allParticipantsAllowed: false, identities: List/allParticipantsAllowed: true, identities: List/
+driver_open_to_all_is_closed@voice/media_client_driver.dart|s/port.setTrackPermissions(allParticipantsAllowed: true, identities: const \[\])/port.setTrackPermissions(allParticipantsAllowed: false, identities: const [])/
+driver_restart_failure_not_closed@voice/media_client_driver.dart|/it may be re-published with the default permission/,/_closed.add(null)/s/_closed.add(null);/;/
+driver_restart_keeps_the_track@voice/media_client_driver.dart|/Future<void> _removeMicrophone() async {/,/^  }/s/await lp.removePublished(sid);/ /
+driver_permission_connected_unchecked@voice/media_client_driver.dart|s/if (!lp.connected) throw StateError('the media room is not connected: the track permission was not sent');/ /
+driver_permission_not_sent@voice/media_client_driver.dart|s/lp.sendPermissions(allParticipantsAllowed: allParticipantsAllowed, identities: identities);/ /
+driver_not_joined_is_silent@voice/media_client_driver.dart|s/final lp = _local() ?? (throw StateError('the media room is not joined: the track permission cannot be set'));/final lp = _local(); if (lp == null) return;/
+driver_unpublish_skipped@voice/media_client_driver.dart|/Future<void> setMicrophoneEnabled(bool enabled) async {/,/^  }/s/await lp.removePublished(sid);/ /
+driver_mic_connected_unchecked@voice/media_client_driver.dart|s/if (!lp.connected) throw StateError('the media room is not connected: the microphone is not opened');/ /
+wire_open_anywhere@wire.dart|s/if (room.open \&\& (rooms.length != 1 .*) {/if (false) {/
+policy_parent_domain_accepted@url_policy.dart|s/return host.endsWith('.\$base');/return host.endsWith('.' + base.substring(base.indexOf('.') + 1));/
+windows_bit_not_said@client.dart|s/ | (windows ? WireCaps.windows : 0)//
+windows_always_said@client.dart|s/(windows ? WireCaps.windows : 0)/WireCaps.windows/
+via_window_tests_the_wrong_bit@world.dart|s/(flags & EntityFlags.viaWindow) != 0/(flags \& 1) != 0/
+via_window_any_flag@world.dart|s/(flags & EntityFlags.viaWindow) != 0/flags != 0/
+via_window_never@world.dart|s/(flags & EntityFlags.viaWindow) != 0;/false;/
+delta_without_flags_bit_loses_the_flag@world.dart|s/? e.state.flags : last.flags,/? e.state.flags : 0,/
+delta_flags_not_applied@world.dart|s/m & DeltaMask.flags != 0 ? e.state.flags : last.flags,/last.flags,/
+sampled_entity_loses_the_flag@world.dart|s/flags: b.flags,/flags: 0,/
+copy_with_drops_the_flags@world.dart|s/flags: flags ?? this.flags,/flags: flags ?? 0,/
+caps_bit_is_not_64@wire.dart|s/static const int windows = 1 << 6;/static const int windows = 1 << 5;/
+flag_is_not_bit_1@wire.dart|s/static const int viaWindow = 1 << 1;/static const int viaWindow = 1 << 0;/

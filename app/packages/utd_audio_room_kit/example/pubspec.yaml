@@ -1,0 +1,14 @@
+name: utd_audio_room_kit_example
+description: A voice room that uses every slot of utd_audio_room_kit.
+publish_to: none
+version: 1.0.0
+
+environment:
+  sdk: '>=3.7.0 <4.0.0'
+  flutter: '>=3.29.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  utd_audio_room_kit:
+    path: ..

@@ -1,0 +1,30 @@
+host_only_off_for_everybody@pk/pk_controller.dart|s/if (_isLocalHost()) return true;/return true;/
+invite_not_gated@pk/pk_controller.dart|s/if (!_hostOnly('invite')) return null;/ /
+random_match_not_gated@pk/pk_controller.dart|s/if (!_hostOnly('requestRandomMatch')) return null;/ /
+cancel_match_not_gated@pk/pk_controller.dart|s/if (!_hostOnly('cancelRandomMatch')) return;/ /
+host_only_refusal_silent@pk/pk_controller.dart|/bool _hostOnly(String action) {/,/^  }/s/utdIntegrationError(/_log(() => /
+stale_battle_never_stale@pk/pk_controller.dart|s/return b.status.isTerminal;/return false;/
+stale_guard_ignores_the_publisher@pk/pk_controller.dart|s/final live = _cross?.battleId ?? battle.value?.battleId;/final live = battle.value?.battleId;/
+teardown_for_any_battle@pk/pk_controller.dart|s/if (live != null \&\& b.battleId != live) return;/ /
+teardown_without_a_battle@pk/pk_controller.dart|s/if (b == null || !b.status.isTerminal) return;/if (b == null) { unawaited(_stopDualPublish()); return; } if (!b.status.isTerminal) return;/
+non_terminal_tears_down@pk/pk_controller.dart|s/if (b == null || !b.status.isTerminal) return;/if (b == null) return;/
+participant_frames_believed@core/utd_room.dart|s/if (reservedFrameRefusal(map, sender, allow: _ownCommandOf) != null) return;/ /
+cancel_failure_swallowed@pk/pk_controller.dart|s/utdIntegrationError('UTDPkController.cancelRandomMatch() failed/_log(() => 'UTDPkController.cancelRandomMatch() failed/
+cancel_status_rule_ignored@pk/pk_controller.dart|s/if (res\['status'\] == 'cancelled') {/if (true) {/
+battle_not_read_after_full_sync@session/utd_live_stream_session.dart|/room.onFullSync = () async {/,/};/s/await _battles?.refreshFromRoomState();/ /
+battle_not_read_after_light_sync@session/utd_live_stream_session.dart|/room.onLightSync = () async {/,/};/s/await _battles?.refreshFromRoomState();/ /
+battles_not_started_on_connect@session/utd_live_stream_session.dart|s/if (_battles != null \&\& room.connectionState.value == UTDConnectionState.connected) _startBattles();/ /
+battle_not_read_on_join@pk/pk_controller.dart|s/final res = await _api.roomState(roomName: room);/final res = <String, dynamic>{};/
+refresh_does_not_resume_the_publish@pk/pk_controller.dart|s/await _maybeStartDualPublish(b, cross: _crossOf(raw));/ /
+invitation_for_anybody@pk/pk_controller.dart|s/if (b != null \&\& b.sideOf(_localId) == 'b') {/if (b != null) {/
+match_timeout_when_not_matching@pk/pk_controller.dart|s/if (matchState.value == UTDPkMatchState.matching) {/if (true) {/
+viewer_publishes@pk/pk_controller.dart|s/if (!b.isHost(_localId)) return;/ /
+publish_twice@pk/pk_controller.dart|s/if (publisher.isActive || _startingDual) return;/ /
+token_not_fetched_when_missed@pk/pk_controller.dart|s/cross ??= await _fetchCrossToken(b.battleId);/ /
+non_active_battle_publishes@pk/pk_controller.dart|s/if (b.status != UTDPkStatus.active) return;/ /
+stop_keeps_the_publish@pk/pk_controller.dart|/Future<void> stop() async {/,/^  }/s/await _stopDualPublish();/ /
+accept_does_not_clear_the_invite@pk/pk_controller.dart|/Future<UTDPkBattle?> acceptInvite() async {/,/^  }/s/incomingInvite.value = null;/ /
+random_match_error_keeps_matching@pk/pk_controller.dart|s/if (!_disposed) matchState.value = UTDPkMatchState.idle;/ /
+end_when_not_active@pk/pk_controller.dart|s/if (b == null || b.status != UTDPkStatus.active) return;/if (b == null) return;/
+cancel_invite_when_not_inviting@pk/pk_controller.dart|s/if (b == null || b.status != UTDPkStatus.inviting) return;/if (b == null) return;/
+room_name_not_encoded@pk/pk_api.dart|s/return _client.get('\/api\/v1\/pk\/room\/\${Uri.encodeComponent(roomName)}');/return _client.get('\/api\/v1\/pk\/room\/' + roomName);/
