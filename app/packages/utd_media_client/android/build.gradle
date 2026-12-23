@@ -1,0 +1,92 @@
+group = "io.utd.media.plugin"
+version = "1.0-SNAPSHOT"
+
+buildscript {
+    ext.kotlin_version = "1.8.22"
+    repositories {
+        google()
+        mavenCentral()
+    }
+
+    dependencies {
+        classpath("com.android.tools.build:gradle:8.1.0")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version")
+    }
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+// The UTD audio library (libutdstream_rtc) instead of the stock one. A plugin's `allprojects {}` only reaches the plugin itself, so the
+// repository and the substitution are declared on the ROOT project: they reach the app and every other plugin. flutter_webrtc brings the
+// stock `io.github.webrtc-sdk:android` AAR (the same `org.webrtc` classes, the stock native library); the substitution leaves ONE copy,
+// ours. The repository is asked for our group only, and only it is asked for that group (`exclusiveContent`). An app whose settings ignore project repositories (`PREFER_SETTINGS`) adds the one line
+// documented in the README ("The UTD audio library") to its own settings instead.
+def utdRtcVersion = '144.7559.01-utd.20261201T074214Z'
+rootProject.allprojects {
+    repositories {
+        // exclusiveContent: `io.utdstream` comes from OUR repository and from nowhere else, and our repository serves nothing else. A plain
+        // `content { includeGroup }` still lets google() / mavenCentral() answer first for that group, which is a supply-chain hole.
+        exclusiveContent {
+            forRepository { maven { url 'https://maven.udt-stream.com/' } }
+            filter { includeGroup 'io.utdstream' }
+        }
+    }
+    configurations.all {
+        resolutionStrategy.dependencySubstitution {
+            substitute module('io.github.webrtc-sdk:android') using module("io.utdstream:rtc:${utdRtcVersion}") because 'the UTD audio library (libutdstream_rtc)'
+        }
+    }
+}
+
+apply plugin: "com.android.library"
+apply plugin: "kotlin-android"
+
+android {
+    if (project.android.hasProperty("namespace")) {
+        namespace = "io.utd.media.plugin"
+    }
+
+    compileSdk = 36
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
+    }
+
+    kotlinOptions {
+        jvmTarget = JavaVersion.VERSION_1_8
+    }
+
+    sourceSets {
+        main.java.srcDirs += "src/main/kotlin"
+        test.java.srcDirs += "src/test/kotlin"
+    }
+
+    defaultConfig {
+        minSdk = 21
+    }
+
+    dependencies {
+        testImplementation("org.jetbrains.kotlin:kotlin-test")
+        testImplementation("org.mockito:mockito-core:5.0.0")
+        implementation "io.utdstream:rtc:${utdRtcVersion}"
+        implementation 'io.utdstream:noise:2.0.0'
+    }
+
+    testOptions {
+        unitTests.all {
+            useJUnitPlatform()
+
+            testLogging {
+               events "passed", "skipped", "failed", "standardOut", "standardError"
+               outputs.upToDateWhen {false}
+               showStandardStreams = true
+            }
+        }
+    }
+}

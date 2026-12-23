@@ -230,6 +230,8 @@ dependencies:
   # <<< features deps <<<
 
 dependency_overrides:
+  utd_media_client:
+    path: packages/utd_media_client
   # Kit UTD disalin lokal supaya lapisan mesin bisa diarahkan ke Agora.
   utd_stream_sdk:
     path: packages/utd_stream_sdk
