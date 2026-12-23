@@ -16,7 +16,7 @@ import '../core/token_refresh.dart';
 /// All seat & speaker endpoints live under `/api/v1/rooms/:name/...`
 class UTDApiClient {
   /// Default base URL for in-room engine operations (seats, speakers, bans, roles).
-  static const String defaultBaseUrl = 'https://engine.udt-stream.com';
+  static const String defaultBaseUrl = 'https://api.yahllaachat.my.id';
 
   /// For tests and for the kit's own development only: a host (`http://127.0.0.1:3200`) that replaces the engine host of [UTDRoomController.initApi]
   /// in a DEBUG build. A release build ignores it completely (the bearer and the app id never go to a host an app chose). A value that is not a
