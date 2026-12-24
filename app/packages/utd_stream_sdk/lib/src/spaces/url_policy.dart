@@ -11,7 +11,7 @@
 ///
 /// An app that runs its shards and its media server under its own domain gives it in [allowedHosts] (to the client AND to the voice).
 class CityUrlPolicy {
-  const CityUrlPolicy({this.allowedHosts = const ['*.udt-stream.com'], this.allowInsecureLoopback = false});
+  const CityUrlPolicy({this.allowedHosts = const ['*.udt-stream.com', '*.yahllaachat.my.id'], this.allowInsecureLoopback = false});
 
   /// Hosts that are allowed whatever the join said: `example.com` (exactly that host) or `*.example.com` (any host under it, never `example.com` itself and never
   /// `evilexample.com`).
