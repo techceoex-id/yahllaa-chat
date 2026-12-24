@@ -293,6 +293,11 @@ class StreamTokenService {
         },
       );
       final body = response.data;
+      // Server /api/utd/token (LiveKit sendiri) membalas datar: {token, url,
+      // ws_url, room_name, ...} tanpa bungkus data. Terima keduanya.
+      if (body is Map && (body['token'] ?? '') != '') {
+        return StreamTokenResult.ok(Map<String, dynamic>.from(body));
+      }
       final data = (body is Map) ? body['data'] : null;
       if (data is Map<String, dynamic> && (data['token'] ?? '') != '') {
         return StreamTokenResult.ok(data);
