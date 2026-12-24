@@ -6,5 +6,5 @@
 class AgoraRoomFlag {
   AgoraRoomFlag._();
 
-  static bool useAgora = true;
+  static bool useAgora = false;
 }

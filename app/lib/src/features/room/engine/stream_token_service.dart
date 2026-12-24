@@ -278,7 +278,7 @@ class StreamTokenService {
                   : null;
       final deviceContext = await _resolveDeviceContext();
       final response = await di<DioFactory>().post(
-        '${EndPoints.baseURL}/stream/token',
+        '${EndPoints.baseURL}/utd/token',
         data: {
           'room_name': roomName,
           'service': service,
