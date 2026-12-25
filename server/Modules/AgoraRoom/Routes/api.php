@@ -98,7 +98,10 @@ Route::middleware(['api', 'auth:sanctum'])->post('api/utd/token', function (\Ill
     }
     $now = time();
     $payload = [
-        'iss' => $key, 'sub' => $uid.'-'.substr(md5(uniqid('', true)), 0, 6), 'nbf' => $now - 10, 'exp' => $now + 3600,
+        // Identitas LiveKit = id user (tanpa sufiks acak): daftar Online User, kursi,
+        // dan profil mencocokkan peserta dengan id user. Sesi ganda tetap dijaga
+        // LiveKit (identitas sama → sesi lama diputus).
+        'iss' => $key, 'sub' => (string) $uid, 'nbf' => $now - 10, 'exp' => $now + 3600,
         'name' => $name, // uniq_conn
         'video' => ['room' => $room, 'roomJoin' => true, 'canPublish' => true, 'canSubscribe' => true],
         'metadata' => json_encode(['user_id' => $uid, 'name' => $name]),
@@ -140,13 +143,14 @@ Route::middleware(['api'])->prefix('api/v1/rooms')->group(function () {
             ->get(['m.position', 'm.user_id', 'm.status', 'u.name']);
         $byPos = [];
         foreach ($rows as $r) { $byPos[(int) $r->position] = $r; }
+        $locked = (array) \Illuminate\Support\Facades\Cache::get('agora_room_locked_' . $roomId, []);
         $seats = [];
         for ($i = 0; $i < $count; $i++) {
             $r = $byPos[$i] ?? null;
             $seats[] = [
                 'seat_index' => $i,
                 'occupant_identity' => $r ? (string) $r->user_id : null,
-                'locked' => 0,
+                'locked' => in_array($i, $locked, true) ? 1 : 0,
                 'reserved_for' => null,
                 'muted' => $r ? ((int) $r->status === 2) : false,
                 'attributes' => $r ? ['name' => (string) ($r->name ?? '')] : [],
@@ -182,7 +186,7 @@ Route::middleware(['api'])->prefix('api/v1/rooms')->group(function () {
             ]);
             $jwt .= '.' . rtrim(strtr(base64_encode(hash_hmac('sha256', $jwt, $sec, true)), '+/', '-_'), '=');
             \Illuminate\Support\Facades\Http::withHeaders(['Authorization' => 'Bearer ' . $jwt])
-                ->acceptJson()->timeout(3)
+                ->acceptJson()->timeout(1)->connectTimeout(1)
                 ->post($base . '/twirp/livekit.RoomService/SendData', [
                     'room' => $roomName,
                     'data' => base64_encode(json_encode($payload)),
@@ -206,6 +210,8 @@ Route::middleware(['api'])->prefix('api/v1/rooms')->group(function () {
 
     Route::post('{room}/seats/{seat}/take', function (\Illuminate\Http\Request $r, $room, $seat) use ($snapshot, $mutated) {
         $roomId = (int) $room; $pos = (int) $seat; $uid = (int) explode('-', (string) ($r->input('identity') ?: ($r->user()->id ?? 0)))[0];
+        $lockedSeats = (array) \Illuminate\Support\Facades\Cache::get('agora_room_locked_' . $roomId, []);
+        if (in_array($pos, $lockedSeats, true)) { return response()->json(['message' => 'Kursi itu dikunci.'], 409); }
         $db = \Illuminate\Support\Facades\DB::table('room_microphones');
         $holder = (clone $db)->where('room_id', $roomId)->where('position', $pos)->first();
         if ($holder && (int) $holder->user_id !== $uid) { return response()->json(['message' => 'Kursi itu sudah dipakai.'], 409); }
@@ -250,7 +256,32 @@ Route::middleware(['api'])->prefix('api/v1/rooms')->group(function () {
         return $mutated((int) $room, $snapshot);
     });
 
-    foreach (['lock', 'unlock', 'lock-all', 'unlock-all', 'reassert', 'setup'] as $noop) {
+    // Kunci kursi: status disimpan di cache per room (posisi 0-based).
+    $setLocked = function (int $roomId, callable $fn) use ($snapshot, $mutated) {
+        $key = 'agora_room_locked_' . $roomId;
+        $locked = (array) \Illuminate\Support\Facades\Cache::get($key, []);
+        $locked = array_values(array_unique(array_map('intval', $fn($locked))));
+        \Illuminate\Support\Facades\Cache::put($key, $locked, 86400);
+        return $mutated($roomId, $snapshot);
+    };
+    Route::post('{room}/seats/{seat}/lock', function ($room, $seat) use ($setLocked) {
+        return $setLocked((int) $room, fn ($l) => array_merge($l, [(int) $seat]));
+    });
+    Route::post('{room}/seats/{seat}/unlock', function ($room, $seat) use ($setLocked) {
+        return $setLocked((int) $room, fn ($l) => array_values(array_filter($l, fn ($p) => $p !== (int) $seat)));
+    });
+    Route::post('{room}/seats/lock-all', function ($room) use ($setLocked, $snapshot) {
+        $count = (int) ($snapshot((int) $room)->getData(true)['seat_count'] ?? 0);
+        return $setLocked((int) $room, function ($l) use ($count) {
+            $all = [];
+            for ($i = 1; $i < $count; $i++) { $all[] = $i; }
+            return $all;
+        });
+    });
+    Route::post('{room}/seats/unlock-all', function ($room) use ($setLocked) {
+        return $setLocked((int) $room, fn ($l) => []);
+    });
+    foreach (['reassert', 'setup'] as $noop) {
         Route::post('{room}/seats/' . $noop, function ($room) use ($snapshot) { return $snapshot((int) $room); });
         Route::post('{room}/seats/{seat}/' . $noop, function ($room) use ($snapshot) { return $snapshot((int) $room); });
     }
