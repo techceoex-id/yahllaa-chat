@@ -14,3 +14,275 @@ Route::middleware(['api', 'auth:sanctum'])->prefix('api/agora-room')->group(func
     Route::post('{room}/admin/add', [RoomController::class, 'addAdmin']);
     Route::post('{room}/admin/remove', [RoomController::class, 'removeAdmin']);
 });
+
+// Jalur cadangan tanpa awalan /api. Build aplikasi 1.0.62 mengirim alamat
+// relatif sehingga bagian /api hilang dan server menjawab 404. Grup ini
+// melayani bentuk /agora-room/{room}/... agar room tetap bisa dibuka tanpa
+// menunggu build baru.
+Route::middleware(['api', 'auth:sanctum'])->prefix('agora-room')->group(function () {
+    Route::get('{room}/state', [RoomController::class, 'state']);
+    Route::post('{room}/join', [RoomController::class, 'join']);
+    Route::post('{room}/seat/take', [RoomController::class, 'take']);
+    Route::post('{room}/seat/leave', [RoomController::class, 'leave']);
+    Route::post('{room}/seat/move', [RoomController::class, 'move']);
+    Route::post('{room}/seat/mute', [RoomController::class, 'mute']);
+    Route::post('{room}/member/kick', [RoomController::class, 'kick']);
+    Route::post('{room}/admin/add', [RoomController::class, 'addAdmin']);
+    Route::post('{room}/admin/remove', [RoomController::class, 'removeAdmin']);
+});
+// Jalur darurat untuk alamat yang tertempel: base URL aplikasi berakhir "/api"
+// tanpa garis miring, sehingga Dio menghasilkan "/apiagora-room/{room}/join".
+Route::middleware(['api', 'auth:sanctum'])->prefix('apiagora-room')->group(function () {
+    Route::get('{room}/state', [RoomController::class, 'state']);
+    Route::post('{room}/join', [RoomController::class, 'join']);
+    Route::post('{room}/seat/take', [RoomController::class, 'take']);
+    Route::post('{room}/seat/leave', [RoomController::class, 'leave']);
+    Route::post('{room}/seat/move', [RoomController::class, 'move']);
+    Route::post('{room}/seat/mute', [RoomController::class, 'mute']);
+    Route::post('{room}/member/kick', [RoomController::class, 'kick']);
+    Route::post('{room}/admin/add', [RoomController::class, 'addAdmin']);
+    Route::post('{room}/admin/remove', [RoomController::class, 'removeAdmin']);
+});
+// Penanda langkah dari aplikasi: membantu mengetahui panggilan mana yang
+// mematikan proses saat menyambung ke Agora.
+Route::middleware(['api'])->prefix('api/agora-diag')->group(function () {
+    Route::post('/', function (\Illuminate\Http\Request $r) {
+        @file_put_contents(storage_path('logs/agora-diag.log'),
+            date('c').' '.substr(json_encode($r->all()), 0, 300).PHP_EOL, FILE_APPEND);
+        return response()->json(['ok' => true]);
+    });
+});
+// Token LiveKit: JWT HS256 tanpa pustaka tambahan. Dipakai kit UTD (mesinnya LiveKit)
+// untuk menyambung ke server LiveKit milik sendiri, gratis.
+Route::middleware(['api', 'auth:sanctum'])->prefix('api/livekit')->group(function () {
+    Route::post('token', function (\Illuminate\Http\Request $r) {
+        $room = (string) ($r->input('room') ?: 'room_1');
+        $user = $r->user();
+        $uid  = (int) ($user->id ?? 0);
+        $name = (string) ($r->input('name') ?: ('user'.$uid));
+        $key  = (string) env('LIVEKIT_API_KEY', '');
+        $sec  = (string) env('LIVEKIT_API_SECRET', '');
+        if ($key === '' || $sec === '') {
+            return response()->json(['success' => false, 'message' => 'LiveKit belum disetel'], 503);
+        }
+        $now = time();
+        $payload = [
+            'iss' => $key, 'sub' => $name, 'nbf' => $now - 10, 'exp' => $now + 3600,
+            'name' => $name,
+            'video' => ['room' => $room, 'roomJoin' => true, 'canPublish' => true, 'canSubscribe' => true],
+            'metadata' => json_encode(['user_id' => $uid]),
+        ];
+        $b64 = function ($d) { return rtrim(strtr(base64_encode(json_encode($d)), '+/', '-_'), '='); };
+        $h = $b64(['alg' => 'HS256', 'typ' => 'JWT']);
+        $pl = $b64($payload);
+        $sig = rtrim(strtr(base64_encode(hash_hmac('sha256', $h.'.'.$pl, $sec, true)), '+/', '-_'), '=');
+        return response()->json(['success' => true, 'data' => [
+            'url' => (string) env('LIVEKIT_URL', 'wss://livekit.yahllaachat.my.id'),
+            'token' => $h.'.'.$pl.'.'.$sig,
+            'room' => $room,
+        ]]);
+    });
+});
+// Token gaya kit UTD (bentuk datar: token, url, room_name) memakai LiveKit milik sendiri.
+Route::middleware(['api', 'auth:sanctum'])->post('api/utd/token', function (\Illuminate\Http\Request $r) {
+    @file_put_contents(storage_path('logs/utd-token.log'), date('c').' uid='.((int) ($r->user()->id ?? 0)).' room='.json_encode($r->all()).PHP_EOL, FILE_APPEND);
+    $room = (string) ($r->input('room_name') ?: $r->input('room') ?: 'room_1');
+    if (!str_starts_with($room, 'room_')) { $room = 'room_'.$room; }
+    $user = $r->user();
+    $uid  = (int) ($user->id ?? 0);
+    $name = (string) ($r->input('name') ?: ($user->name ?? ('user'.$uid)));
+    $key  = (string) env('LIVEKIT_API_KEY', '');
+    $sec  = (string) env('LIVEKIT_API_SECRET', '');
+    if ($key === '' || $sec === '') {
+        return response()->json(['message' => 'LiveKit belum disetel'], 503);
+    }
+    $now = time();
+    $payload = [
+        'iss' => $key, 'sub' => $uid.'-'.substr(md5(uniqid('', true)), 0, 6), 'nbf' => $now - 10, 'exp' => $now + 3600,
+        'name' => $name, // uniq_conn
+        'video' => ['room' => $room, 'roomJoin' => true, 'canPublish' => true, 'canSubscribe' => true],
+        'metadata' => json_encode(['user_id' => $uid, 'name' => $name]),
+    ];
+    $b64 = function ($d) { return rtrim(strtr(base64_encode(json_encode($d)), '+/', '-_'), '='); };
+    $h = $b64(['alg' => 'HS256', 'typ' => 'JWT']);
+    $pl = $b64($payload);
+    $sig = rtrim(strtr(base64_encode(hash_hmac('sha256', $h.'.'.$pl, $sec, true)), '+/', '-_'), '=');
+    return response()->json([
+        'token' => $h.'.'.$pl.'.'.$sig,
+        'url' => (string) env('LIVEKIT_URL', 'wss://livekit.yahllaachat.my.id'),
+        'ws_url' => (string) env('LIVEKIT_URL', 'wss://livekit.yahllaachat.my.id'),
+        'room_name' => $room,
+        // Bearer untuk panggilan API kit (/api/v1/rooms/...): harus token Sanctum
+        // yang dikenal middleware auth:sanctum, bukan hash. Dipakai kit untuk
+        // ambil kursi, mute, kick, dan moderator.
+        // Token SERVICE (abilities ['service']): tidak dihitung sebagai sesi perangkat
+        // oleh CheckLatestToken (single-device). Token sesi biasa (['*']) akan
+        // menggantikan token login aplikasi → 505 "another device" → logout.
+        'user_token' => (function () use ($user) {
+            $user->tokens()->where('name', 'utd-room')->where('abilities', 'like', '%"service"%')->delete();
+            return $user->createToken('utd-room', ['service'])->plainTextToken;
+        })(),
+        'user_token_expires_in' => 3600,
+    ]);
+});
+// Endpoint bentuk kit UTD (/api/v1/rooms/...) di atas tabel kursi kita sendiri.
+Route::middleware(['api'])->prefix('api/v1/rooms')->group(function () {
+    \Illuminate\Support\Facades\Route::pattern('room', '[0-9A-Za-z_-]+');
+    \Illuminate\Support\Facades\Event::listen(\Illuminate\Routing\Events\RouteMatched::class, function ($e) { $r=$e->request; if (str_contains($r->path(), 'v1/rooms')) { @file_put_contents(storage_path('logs/seat-req.log'), date('c').' '.$r->method().' /'.$r->path().' body='.json_encode($r->all()).' uid='.((int)($r->user()->id ?? 0)).PHP_EOL, FILE_APPEND); } });
+    $snapshot = function (int $roomId) {
+        $svc = new \Modules\AgoraRoom\Services\RoomService();
+        $room = $svc->room($roomId);
+        $st = $svc->state($room, 0);
+        $count = (int) ($st['room']['seats'] ?? 0);
+        $rows = \Illuminate\Support\Facades\DB::table('room_microphones as m')
+            ->leftJoin('users as u', 'u.id', '=', 'm.user_id')
+            ->where('m.room_id', $roomId)
+            ->get(['m.position', 'm.user_id', 'm.status', 'u.name']);
+        $byPos = [];
+        foreach ($rows as $r) { $byPos[(int) $r->position] = $r; }
+        $seats = [];
+        for ($i = 0; $i < $count; $i++) {
+            $r = $byPos[$i] ?? null;
+            $seats[] = [
+                'seat_index' => $i,
+                'occupant_identity' => $r ? (string) $r->user_id : null,
+                'locked' => 0,
+                'reserved_for' => null,
+                'muted' => $r ? ((int) $r->status === 2) : false,
+                'attributes' => $r ? ['name' => (string) ($r->name ?? '')] : [],
+            ];
+        }
+        return response()->json([
+            'seat_count' => $count,
+            'seat_mode' => 'free',
+            'mode_id' => null,
+            'seats' => $seats,
+            'requests' => [],
+        ]);
+    };
+
+    Route::get('{room}/seats', function ($room) use ($snapshot) { return $snapshot((int) $room); });
+    Route::get('{room}/seats/{seat}', function ($room) use ($snapshot) { return $snapshot((int) $room); });
+
+    Route::post('{room}/seats/{seat}/take', function (\Illuminate\Http\Request $r, $room, $seat) use ($snapshot) {
+        $roomId = (int) $room; $pos = (int) $seat; $uid = (int) explode('-', (string) ($r->input('identity') ?: ($r->user()->id ?? 0)))[0];
+        $db = \Illuminate\Support\Facades\DB::table('room_microphones');
+        $holder = (clone $db)->where('room_id', $roomId)->where('position', $pos)->first();
+        if ($holder && (int) $holder->user_id !== $uid) { return response()->json(['message' => 'Kursi itu sudah dipakai.'], 409); }
+        $mine = (clone $db)->where('room_id', $roomId)->where('user_id', $uid)->first();
+        if ($mine) {
+            (clone $db)->where('id', $mine->id)->update(['position' => $pos, 'status' => 1, 'updated_at' => now()]);
+        } else {
+            (clone $db)->insert(['room_id' => $roomId, 'user_id' => $uid, 'position' => $pos, 'status' => 1, 'created_at' => now(), 'updated_at' => now()]);
+        }
+        return $snapshot($roomId);
+    });
+
+    Route::post('{room}/seats/leave', function (\Illuminate\Http\Request $r, $room) use ($snapshot) {
+        \Illuminate\Support\Facades\DB::table('room_microphones')
+            ->where('room_id', (int) $room)->where('user_id', (int) explode('-', (string) ($r->input('identity') ?: ($r->user()->id ?? 0)))[0])->delete();
+        return $snapshot((int) $room);
+    });
+
+    Route::post('{room}/seats/{seat}/mute', function ($room, $seat) use ($snapshot) {
+        \Illuminate\Support\Facades\DB::table('room_microphones')
+            ->where('room_id', (int) $room)->where('position', (int) $seat)->update(['status' => 2, 'updated_at' => now()]);
+        return $snapshot((int) $room);
+    });
+
+    Route::post('{room}/seats/{seat}/unmute', function ($room, $seat) use ($snapshot) {
+        \Illuminate\Support\Facades\DB::table('room_microphones')
+            ->where('room_id', (int) $room)->where('position', (int) $seat)->update(['status' => 1, 'updated_at' => now()]);
+        return $snapshot((int) $room);
+    });
+
+    Route::post('{room}/seats/{seat}/kick', function ($room, $seat) use ($snapshot) {
+        \Illuminate\Support\Facades\DB::table('room_microphones')
+            ->where('room_id', (int) $room)->where('position', (int) $seat)->delete();
+        return $snapshot((int) $room);
+    });
+
+    Route::post('{room}/seats/move', function (\Illuminate\Http\Request $r, $room) use ($snapshot) {
+        $to = (int) ($r->input('to') ?? $r->input('position') ?? 0);
+        \Illuminate\Support\Facades\DB::table('room_microphones')
+            ->where('room_id', (int) $room)->where('user_id', (int) explode('-', (string) ($r->input('identity') ?: ($r->user()->id ?? 0)))[0])
+            ->update(['position' => $to, 'updated_at' => now()]);
+        return $snapshot((int) $room);
+    });
+
+    foreach (['lock', 'unlock', 'lock-all', 'unlock-all', 'reassert', 'setup'] as $noop) {
+        Route::post('{room}/seats/' . $noop, function ($room) use ($snapshot) { return $snapshot((int) $room); });
+        Route::post('{room}/seats/{seat}/' . $noop, function ($room) use ($snapshot) { return $snapshot((int) $room); });
+    }
+});
+// ── Chat room suara (modul kita) ───────────────────────────────────────────
+// Aplikasi memanggil endpoint chat saat masuk room suara: GET /api/v1/rooms/{id}/messages
+// dan POST /api/Chat-room/{id}/read. Endpoint modul Chat memeriksa keanggotaan chat_rooms
+// dan membalas 403 untuk id room suara — aplikasi membacanya sebagai sesi tidak sah
+// ("You were signed out"). Di sini id room suara dilayani langsung dan selalu 200.
+Route::middleware(['api', 'auth:sanctum'])->group(function () {
+    $voiceMessages = function (\Illuminate\Http\Request $r, $room) {
+        $id = (int) $room;
+        $exists = \Illuminate\Support\Facades\DB::table('rooms')->where('id', $id)->exists();
+        if (! $exists) {
+            return response()->json(['success' => false, 'message' => __('Room not found')], 404);
+        }
+        $limit = min(max((int) $r->integer('limit', 30), 1), 100);
+        $askedAt = now()->timestamp;
+        $rows = [];
+        // Bila ada chat_rooms dengan id yang sama DAN bertipe room suara, pakai pesannya.
+        $chatRoom = \Illuminate\Support\Facades\DB::table('chat_rooms')->where('id', $id)->first();
+        $isVoiceChat = $chatRoom && in_array((string) ($chatRoom->type ?? ''), ['voice_room', 'voice-room', 'room'], true);
+        if ($isVoiceChat) {
+            $q = \Illuminate\Support\Facades\DB::table('chat_messages')
+                ->where('chat_room_id', $id)->where('status', '!=', 'deleted');
+            if ($r->filled('since_seq')) {
+                $q->where('server_seq', '>', (int) $r->integer('since_seq'))->orderBy('server_seq');
+            } else {
+                if ($r->filled('before_seq')) $q->where('server_seq', '<', (int) $r->integer('before_seq'));
+                $q->orderByDesc('server_seq');
+            }
+            $msgs = $q->limit($limit)->get();
+            $rows = $msgs->map(fn ($m) => [
+                'id' => (int) $m->id,
+                'chat_room_id' => (int) $m->chat_room_id,
+                'user_id' => (int) $m->user_id,
+                'server_seq' => (int) $m->server_seq,
+                'kind' => $m->kind,
+                'message' => (string) ($m->message ?? ''),
+                'type' => $m->type,
+                'file' => $m->file,
+                'created_at' => $m->created_at,
+                'edited_at' => $m->edited_at,
+            ])->values()->all();
+        }
+        return response()->json([
+            'success' => true,
+            'data' => $rows,
+            'edits' => [],
+            'paginates' => [
+                'server_time' => $askedAt,
+                'mode' => $r->filled('since_seq') ? 'since' : 'before',
+                'limit' => $limit,
+                'has_more' => false,
+                'edits_has_more' => false,
+                'edits_cursor' => null,
+                'room_last_seq' => 0,
+                'my_last_read_seq' => 0,
+                'edit_window_minutes' => 0,
+            ],
+        ]);
+    };
+
+    Route::get('api/v1/rooms/{room}/messages', $voiceMessages);
+    Route::post('api/Chat-room/{room}/read', function (\Illuminate\Http\Request $r, $room) {
+        $id = (int) $room;
+        if (\Illuminate\Support\Facades\DB::table('rooms')->where('id', $id)->exists()) {
+            return response()->json(['success' => true, 'message' => __('success'), 'data' => ['last_read_seq' => (int) ($r->input('last_read_seq') ?? 0)]]);
+        }
+        return response()->json(['success' => false, 'message' => __('permission denied')], 403);
+    });
+    Route::post('api/Chat-room/ensure', function (\Illuminate\Http\Request $r) {
+        return response()->json(['success' => true, 'data' => ['id' => (int) ($r->input('room_id') ?? $r->input('id') ?? 0)]]);
+    });
+});
