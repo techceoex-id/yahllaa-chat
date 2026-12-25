@@ -153,7 +153,24 @@ Route::middleware(['api'])->prefix('api/v1/rooms')->group(function () {
                 'locked' => in_array($i, $locked, true) ? 1 : 0,
                 'reserved_for' => null,
                 'muted' => $r ? ((int) $r->status === 2) : false,
-                'attributes' => $r ? ['name' => (string) ($r->name ?? '')] : [],
+                'attributes' => $r ? (function () use ($r) {
+                    $attrs = ['name' => (string) ($r->name ?? '')];
+                    // Warna nama (VIP center / name color) dan atribut tampilan lain
+                    // yang sama seperti yang dikirim token engine: tanpa ini kursi
+                    // hanya punya 'name' sehingga nama tampil tanpa warna.
+                    try {
+                        $u = \App\Models\User::find((int) $r->user_id);
+                        if ($u) {
+                            $extra = \App\Support\IdentityAttributes::forToken((int) $r->user_id);
+                            foreach (['ncolor', 'fr', 'frt'] as $k) {
+                                if (! empty($extra[$k])) { $attrs[$k] = (string) $extra[$k]; }
+                            }
+                        }
+                    } catch (\Throwable $e) {
+                        // atribut tambahan tidak boleh menggagalkan snapshot kursi
+                    }
+                    return $attrs;
+                })() : [],
             ];
         }
         $revKey = 'agora_room_seat_rev_' . $roomId;
