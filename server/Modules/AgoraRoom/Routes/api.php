@@ -152,19 +152,59 @@ Route::middleware(['api'])->prefix('api/v1/rooms')->group(function () {
                 'attributes' => $r ? ['name' => (string) ($r->name ?? '')] : [],
             ];
         }
-        return response()->json([
+        $revKey = 'agora_room_seat_rev_' . $roomId;
+        $rev = (int) \Illuminate\Support\Facades\Cache::increment($revKey);
+        if ($rev <= 0) { $rev = 1; \Illuminate\Support\Facades\Cache::put($revKey, 1, 86400); }
+        $grid = [
             'seat_count' => $count,
             'seat_mode' => 'free',
             'mode_id' => null,
             'seats' => $seats,
             'requests' => [],
-        ]);
+            'rev' => $rev,
+        ];
+        return response()->json($grid);
+    };
+
+    // Kirim pesan data LiveKit (mis. _seat_update) ke semua penghuni room.
+    $pushLiveKit = function (int $roomId, array $payload): void {
+        try {
+            $key = (string) env('LIVEKIT_API_KEY', '');
+            $sec = (string) env('LIVEKIT_API_SECRET', '');
+            $base = rtrim((string) env('LIVEKIT_INTERNAL_URL', 'http://livekit:7880'), '/');
+            if ($key === '' || $sec === '') return;
+            $roomName = 'room_' . $roomId;
+            $b64 = fn ($d) => rtrim(strtr(base64_encode(json_encode($d)), '+/', '-_'), '=');
+            $now = time();
+            $jwt = $b64(['alg' => 'HS256', 'typ' => 'JWT']) . '.' . $b64([
+                'iss' => $key, 'sub' => $key, 'nbf' => $now - 10, 'exp' => $now + 300,
+                'video' => ['roomAdmin' => true, 'room' => $roomName],
+            ]);
+            $jwt .= '.' . rtrim(strtr(base64_encode(hash_hmac('sha256', $jwt, $sec, true)), '+/', '-_'), '=');
+            \Illuminate\Support\Facades\Http::withHeaders(['Authorization' => 'Bearer ' . $jwt])
+                ->acceptJson()->timeout(3)
+                ->post($base . '/twirp/livekit.RoomService/SendData', [
+                    'room' => $roomName,
+                    'data' => base64_encode(json_encode($payload)),
+                    'kind' => 'RELIABLE',
+                ]);
+        } catch (\Throwable $e) {
+            // realtime tidak boleh menggagalkan aksi kursi
+        }
+    };
+
+    // Respons mutasi: sertakan 'state' (grid) supaya kit langsung menerapkan
+    // kursi baru, lalu broadcast _seat_update ke semua peserta.
+    $mutated = function (int $roomId, $snapshot) use ($pushLiveKit) {
+        $grid = $snapshot($roomId)->getData(true);
+        $pushLiveKit($roomId, array_merge(['type' => '_seat_update'], $grid));
+        return response()->json(array_merge($grid, ['state' => $grid]));
     };
 
     Route::get('{room}/seats', function ($room) use ($snapshot) { return $snapshot((int) $room); });
     Route::get('{room}/seats/{seat}', function ($room) use ($snapshot) { return $snapshot((int) $room); });
 
-    Route::post('{room}/seats/{seat}/take', function (\Illuminate\Http\Request $r, $room, $seat) use ($snapshot) {
+    Route::post('{room}/seats/{seat}/take', function (\Illuminate\Http\Request $r, $room, $seat) use ($snapshot, $mutated) {
         $roomId = (int) $room; $pos = (int) $seat; $uid = (int) explode('-', (string) ($r->input('identity') ?: ($r->user()->id ?? 0)))[0];
         $db = \Illuminate\Support\Facades\DB::table('room_microphones');
         $holder = (clone $db)->where('room_id', $roomId)->where('position', $pos)->first();
@@ -175,39 +215,39 @@ Route::middleware(['api'])->prefix('api/v1/rooms')->group(function () {
         } else {
             (clone $db)->insert(['room_id' => $roomId, 'user_id' => $uid, 'position' => $pos, 'status' => 1, 'created_at' => now(), 'updated_at' => now()]);
         }
-        return $snapshot($roomId);
+        return $mutated($roomId, $snapshot);
     });
 
-    Route::post('{room}/seats/leave', function (\Illuminate\Http\Request $r, $room) use ($snapshot) {
+    Route::post('{room}/seats/leave', function (\Illuminate\Http\Request $r, $room) use ($snapshot, $mutated) {
         \Illuminate\Support\Facades\DB::table('room_microphones')
             ->where('room_id', (int) $room)->where('user_id', (int) explode('-', (string) ($r->input('identity') ?: ($r->user()->id ?? 0)))[0])->delete();
-        return $snapshot((int) $room);
+        return $mutated((int) $room, $snapshot);
     });
 
-    Route::post('{room}/seats/{seat}/mute', function ($room, $seat) use ($snapshot) {
+    Route::post('{room}/seats/{seat}/mute', function ($room, $seat) use ($snapshot, $mutated) {
         \Illuminate\Support\Facades\DB::table('room_microphones')
             ->where('room_id', (int) $room)->where('position', (int) $seat)->update(['status' => 2, 'updated_at' => now()]);
-        return $snapshot((int) $room);
+        return $mutated((int) $room, $snapshot);
     });
 
-    Route::post('{room}/seats/{seat}/unmute', function ($room, $seat) use ($snapshot) {
+    Route::post('{room}/seats/{seat}/unmute', function ($room, $seat) use ($snapshot, $mutated) {
         \Illuminate\Support\Facades\DB::table('room_microphones')
             ->where('room_id', (int) $room)->where('position', (int) $seat)->update(['status' => 1, 'updated_at' => now()]);
-        return $snapshot((int) $room);
+        return $mutated((int) $room, $snapshot);
     });
 
-    Route::post('{room}/seats/{seat}/kick', function ($room, $seat) use ($snapshot) {
+    Route::post('{room}/seats/{seat}/kick', function ($room, $seat) use ($snapshot, $mutated) {
         \Illuminate\Support\Facades\DB::table('room_microphones')
             ->where('room_id', (int) $room)->where('position', (int) $seat)->delete();
-        return $snapshot((int) $room);
+        return $mutated((int) $room, $snapshot);
     });
 
-    Route::post('{room}/seats/move', function (\Illuminate\Http\Request $r, $room) use ($snapshot) {
+    Route::post('{room}/seats/move', function (\Illuminate\Http\Request $r, $room) use ($snapshot, $mutated) {
         $to = (int) ($r->input('to') ?? $r->input('position') ?? 0);
         \Illuminate\Support\Facades\DB::table('room_microphones')
             ->where('room_id', (int) $room)->where('user_id', (int) explode('-', (string) ($r->input('identity') ?: ($r->user()->id ?? 0)))[0])
             ->update(['position' => $to, 'updated_at' => now()]);
-        return $snapshot((int) $room);
+        return $mutated((int) $room, $snapshot);
     });
 
     foreach (['lock', 'unlock', 'lock-all', 'unlock-all', 'reassert', 'setup'] as $noop) {
