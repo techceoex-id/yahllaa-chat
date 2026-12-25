@@ -230,15 +230,25 @@ Route::middleware(['api'])->prefix('api/v1/rooms')->group(function () {
         return $mutated((int) $room, $snapshot);
     });
 
-    Route::post('{room}/seats/{seat}/mute', function ($room, $seat) use ($snapshot, $mutated) {
-        \Illuminate\Support\Facades\DB::table('room_microphones')
-            ->where('room_id', (int) $room)->where('position', (int) $seat)->update(['status' => 2, 'updated_at' => now()]);
+    Route::post('{room}/seats/{seat}/mute', function (\Illuminate\Http\Request $r, $room, $seat) use ($snapshot, $mutated) {
+        $db = \Illuminate\Support\Facades\DB::table('room_microphones');
+        $uid = (int) explode('-', (string) ($r->input('identity') ?: 0))[0];
+        if ($uid > 0) {
+            (clone $db)->where('room_id', (int) $room)->where('user_id', $uid)->update(['status' => 2, 'updated_at' => now()]);
+        } else {
+            (clone $db)->where('room_id', (int) $room)->where('position', (int) $seat)->update(['status' => 2, 'updated_at' => now()]);
+        }
         return $mutated((int) $room, $snapshot);
     });
 
-    Route::post('{room}/seats/{seat}/unmute', function ($room, $seat) use ($snapshot, $mutated) {
-        \Illuminate\Support\Facades\DB::table('room_microphones')
-            ->where('room_id', (int) $room)->where('position', (int) $seat)->update(['status' => 1, 'updated_at' => now()]);
+    Route::post('{room}/seats/{seat}/unmute', function (\Illuminate\Http\Request $r, $room, $seat) use ($snapshot, $mutated) {
+        $db = \Illuminate\Support\Facades\DB::table('room_microphones');
+        $uid = (int) explode('-', (string) ($r->input('identity') ?: 0))[0];
+        if ($uid > 0) {
+            (clone $db)->where('room_id', (int) $room)->where('user_id', $uid)->update(['status' => 1, 'updated_at' => now()]);
+        } else {
+            (clone $db)->where('room_id', (int) $room)->where('position', (int) $seat)->update(['status' => 1, 'updated_at' => now()]);
+        }
         return $mutated((int) $room, $snapshot);
     });
 
@@ -249,11 +259,25 @@ Route::middleware(['api'])->prefix('api/v1/rooms')->group(function () {
     });
 
     Route::post('{room}/seats/move', function (\Illuminate\Http\Request $r, $room) use ($snapshot, $mutated) {
-        $to = (int) ($r->input('to') ?? $r->input('position') ?? 0);
-        \Illuminate\Support\Facades\DB::table('room_microphones')
-            ->where('room_id', (int) $room)->where('user_id', (int) explode('-', (string) ($r->input('identity') ?: ($r->user()->id ?? 0)))[0])
-            ->update(['position' => $to, 'updated_at' => now()]);
-        return $mutated((int) $room, $snapshot);
+        // Kit mengirim {"identity": ..., "target_seat": n}; terima juga to/position.
+        $to = (int) ($r->input('target_seat') ?? $r->input('to') ?? $r->input('position') ?? 0);
+        $roomId = (int) $room;
+        $uid = (int) explode('-', (string) ($r->input('identity') ?: ($r->user()->id ?? 0)))[0];
+        $db = \Illuminate\Support\Facades\DB::table('room_microphones');
+        $mine = (clone $db)->where('room_id', $roomId)->where('user_id', $uid)->first();
+        if (! $mine) {
+            return response()->json(['message' => 'Belum duduk di kursi.'], 409);
+        }
+        $lockedSeats = (array) \Illuminate\Support\Facades\Cache::get('agora_room_locked_' . $roomId, []);
+        if (in_array($to, $lockedSeats, true)) {
+            return response()->json(['message' => 'Kursi itu dikunci.'], 409);
+        }
+        $holder = (clone $db)->where('room_id', $roomId)->where('position', $to)->first();
+        if ($holder && (int) $holder->user_id !== $uid) {
+            return response()->json(['message' => 'Kursi itu sudah dipakai.'], 409);
+        }
+        (clone $db)->where('id', $mine->id)->update(['position' => $to, 'status' => 1, 'updated_at' => now()]);
+        return $mutated($roomId, $snapshot);
     });
 
     // Kunci kursi: status disimpan di cache per room (posisi 0-based).
