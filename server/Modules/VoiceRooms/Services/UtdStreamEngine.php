@@ -335,6 +335,24 @@ final class UtdStreamEngine implements \Modules\VoiceRooms\Contracts\StreamEngin
      */
     public function streamSendData($roomName, $data, $destinationIdentities = null, ?array &$outcome = null)
     {
+        // Self-hosted LiveKit: room data frames (gift showGifts, room rank, entry
+        // effects, moderation lines, ...) go to the LiveKit room instead of the
+        // old UTD Stream engine. The client contract is unchanged: the frame
+        // envelope is sent as-is and reaches the app as a server frame.
+        $lkKey = (string) env('LIVEKIT_API_KEY', '');
+        $lkSec = (string) env('LIVEKIT_API_SECRET', '');
+        if ($lkKey !== '' && $lkSec !== '') {
+            if (is_array($data)) {
+                $data = json_encode($data, JSON_UNESCAPED_UNICODE);
+            }
+            $ok = is_string($data) && $data !== ''
+                ? $this->livekitSendData((string) $roomName, $data, $destinationIdentities)
+                : false;
+            $outcome = ['delivered' => $ok, 'reason' => $ok ? 'ok' : 'livekit_failed', 'status' => $ok ? 200 : 500];
+
+            return $ok ? ['ok' => true] : null;
+        }
+
         $body = ['data' => $data];
 
         if ($destinationIdentities) {
@@ -351,6 +369,88 @@ final class UtdStreamEngine implements \Modules\VoiceRooms\Contracts\StreamEngin
         );
     }
 
+
+    /**
+     * Publish one data frame to the LiveKit room (RoomService/SendData).
+     * Room names: numeric id -> "room_<id>"; "room_<id>" kept; anything else is
+     * resolved through rooms.numid / rooms.room_name.
+     */
+    private function livekitSendData(string $roomName, string $data, $destinationIdentities = null): bool
+    {
+        try {
+            $key = (string) env('LIVEKIT_API_KEY', '');
+            $sec = (string) env('LIVEKIT_API_SECRET', '');
+            $base = rtrim((string) env('LIVEKIT_INTERNAL_URL', 'http://livekit:7880'), '/');
+
+            $name = $this->livekitRoomName($roomName);
+            if ($name === '') {
+                return false;
+            }
+
+            $b64 = fn ($d) => rtrim(strtr(base64_encode(json_encode($d)), '+/', '-_'), '=');
+            $now = time();
+            $jwt = $b64(['alg' => 'HS256', 'typ' => 'JWT']) . '.' . $b64([
+                'iss' => $key, 'sub' => $key, 'nbf' => $now - 10, 'exp' => $now + 300,
+                'video' => ['roomAdmin' => true, 'room' => $name],
+            ]);
+            $jwt .= '.' . rtrim(strtr(base64_encode(hash_hmac('sha256', $jwt, $sec, true)), '+/', '-_'), '=');
+
+            $body = [
+                'room' => $name,
+                'data' => base64_encode($data),
+                'kind' => 'RELIABLE',
+            ];
+            $dests = [];
+            if ($destinationIdentities) {
+                foreach ((array) $destinationIdentities as $d) {
+                    if (is_scalar($d) && (string) $d !== '') {
+                        $dests[] = (string) $d;
+                    }
+                }
+            }
+            if ($dests !== []) {
+                $body['destination_identities'] = array_values(array_unique($dests));
+            }
+
+            $res = Http::withHeaders(['Authorization' => 'Bearer ' . $jwt])
+                ->acceptJson()->timeout(2)->connectTimeout(1)
+                ->post($base . '/twirp/livekit.RoomService/SendData', $body);
+
+            return $res->successful();
+        } catch (\Throwable $e) {
+            Log::warning('UtdStreamEngine.livekitSendData failed', [
+                'room' => $roomName,
+                'error' => $e->getMessage(),
+            ]);
+
+            return false;
+        }
+    }
+
+    private function livekitRoomName(string $roomName): string
+    {
+        $s = trim($roomName);
+        if ($s === '') {
+            return '';
+        }
+        if (ctype_digit($s)) {
+            return 'room_' . $s;
+        }
+        if (str_starts_with($s, 'room_') && ctype_digit(substr($s, 5))) {
+            return $s;
+        }
+        try {
+            $id = (int) \Illuminate\Support\Facades\DB::table('rooms')
+                ->where('numid', $s)->orWhere('room_name', $s)
+                ->orderBy('id')->value('id');
+            if ($id > 0) {
+                return 'room_' . $id;
+            }
+        } catch (\Throwable $e) {
+        }
+
+        return '';
+    }
 
     // ─── Participants ────────────────────────────────────────
 
