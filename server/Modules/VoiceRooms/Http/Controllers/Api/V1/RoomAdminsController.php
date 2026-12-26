@@ -76,7 +76,10 @@ class RoomAdminsController extends Controller
         // synchronously on entry). LIVE rooms' visitor rows are reconciled from
         // the UTD Stream webhooks (eventually consistent) — webhook lag must
         // not block persisting an admin the owner can SEE in the broadcast.
-        if ($room->type === 'audio' && !$room->roomVisitors()->where('user_id', $admin_id)->exists()) {
+        // Room suara memakai LiveKit (tanpa webhook room_visitors), jadi tabel
+        // room_visitors kosong. Cukup pastikan user-nya ada; owner melihat
+        // sendiri siapa yang hadir di room.
+        if ($room->type === 'audio' && !User::where('id', $admin_id)->exists()) {
             return Common::apiResponse(0, 'This user is not in this room', null, 404);
         }
 
