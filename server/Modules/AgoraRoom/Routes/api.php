@@ -91,6 +91,27 @@ Route::middleware(['api', 'auth:sanctum'])->post('api/utd/token', function (\Ill
     $user = $r->user();
     $uid  = (int) ($user->id ?? 0);
     $name = (string) ($r->input('name') ?: ($user->name ?? ('user'.$uid)));
+
+    // Kehadiran room (untuk angka pengunjung di daftar room): token diminta
+    // setiap kali aplikasi masuk room, jadi di sini kita catat room_visitors.
+    // Baris yang tidak diperbarui > 2 menit dianggap sudah keluar.
+    try {
+        $roomId = (int) preg_replace('/^room_/', '', $room);
+        if ($roomId > 0 && $uid > 0 && \Illuminate\Support\Facades\DB::table('rooms')->where('id', $roomId)->exists()) {
+            $now = now();
+            \Illuminate\Support\Facades\DB::table('room_visitors')->where('user_id', $uid)->where('room_id', '!=', $roomId)->delete();
+            $exists = \Illuminate\Support\Facades\DB::table('room_visitors')->where('room_id', $roomId)->where('user_id', $uid)->exists();
+            if ($exists) {
+                \Illuminate\Support\Facades\DB::table('room_visitors')->where('room_id', $roomId)->where('user_id', $uid)->update(['updated_at' => $now]);
+            } else {
+                \Illuminate\Support\Facades\DB::table('room_visitors')->insert(['room_id' => $roomId, 'user_id' => $uid, 'created_at' => $now, 'updated_at' => $now]);
+            }
+            $online = \Illuminate\Support\Facades\DB::table('room_visitors')->where('room_id', $roomId)->count();
+            \Illuminate\Support\Facades\DB::table('rooms')->where('id', $roomId)->update(['count_room_socket' => $online]);
+        }
+    } catch (\Throwable $e) {
+        // kehadiran tidak boleh menggagalkan token
+    }
     $key  = (string) env('LIVEKIT_API_KEY', '');
     $sec  = (string) env('LIVEKIT_API_SECRET', '');
     if ($key === '' || $sec === '') {
