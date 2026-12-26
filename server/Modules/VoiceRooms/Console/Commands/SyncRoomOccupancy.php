@@ -30,6 +30,10 @@ class SyncRoomOccupancy extends Command
 
     public function handle(RoomOccupancyReconciler $reconciler): int
     {
+        if ($this->livekitEnabled()) {
+            return $this->handleLiveKit($reconciler);
+        }
+
         $rooms = $this->normalizeRooms(app(\Modules\VoiceRooms\Contracts\StreamEngine::class)->listRooms());
 
         if ($rooms === null) {
@@ -69,6 +73,126 @@ class SyncRoomOccupancy extends Command
         $this->info("Occupancy sync: {$reconciled} active rooms reconciled, {$deactivated} stale rooms deactivated, {$cleared} stale now_room markers cleared.");
 
         return self::SUCCESS;
+    }
+
+    private function livekitEnabled(): bool
+    {
+        return (string) env('LIVEKIT_API_KEY', '') !== '' && (string) env('LIVEKIT_API_SECRET', '') !== '';
+    }
+
+    /**
+     * LiveKit-based occupancy sync (rooms run on self-hosted LiveKit now):
+     * LiveKit is the authoritative participant list; room names are "room_<id>".
+     */
+    private function handleLiveKit(RoomOccupancyReconciler $reconciler): int
+    {
+        $rooms = $this->livekitRooms();
+
+        if ($rooms === null) {
+            $this->warn('LiveKit ListRooms/ListParticipants failed; skipping this cycle.');
+            return self::SUCCESS;
+        }
+
+        $activeRoomIds = [];
+        $reconciled = 0;
+
+        foreach ($rooms as $liveRoom) {
+            $roomName = (string) ($liveRoom['name'] ?? '');
+            $numeric = preg_match('/^room_([1-9][0-9]*)$/', $roomName, $m) ? $m[1] : $roomName;
+            $room = $reconciler->resolveRoom($numeric);
+
+            if (! $room) {
+                continue;
+            }
+
+            $identities = $liveRoom['identities'] ?? [];
+            $reconciler->reconcileRoomVisitors($room, $identities);
+
+            if (! empty($identities)) {
+                $activeRoomIds[$room->id] = true;
+            }
+            $reconciled++;
+        }
+
+        $deactivated = $this->deactivateStaleRooms($reconciler, array_keys($activeRoomIds));
+        $cleared = $this->clearStaleNowRoomMarkers();
+
+        $this->info("Occupancy sync (LiveKit): {$reconciled} active rooms reconciled, {$deactivated} stale rooms deactivated, {$cleared} stale now_room markers cleared.");
+
+        return self::SUCCESS;
+    }
+
+    private function livekitBase(): string
+    {
+        $u = (string) env('LIVEKIT_INTERNAL_URL', '');
+        if ($u === '') {
+            $u = 'http://livekit:7880';
+        }
+
+        return rtrim($u, '/');
+    }
+
+    private function livekitJwt(array $video): string
+    {
+        $key = (string) env('LIVEKIT_API_KEY', '');
+        $sec = (string) env('LIVEKIT_API_SECRET', '');
+        $b64u = fn ($s) => rtrim(strtr(base64_encode($s), '+/', '-_'), '=');
+        $h = $b64u(json_encode(['alg' => 'HS256', 'typ' => 'JWT']));
+        $p = $b64u(json_encode(['iss' => $key, 'nbf' => time() - 10, 'exp' => time() + 60, 'video' => $video]));
+        $s = $b64u(hash_hmac('sha256', $h . '.' . $p, $sec, true));
+
+        return $h . '.' . $p . '.' . $s;
+    }
+
+    private function livekitPost(string $method, $body, array $video): ?array
+    {
+        $url = $this->livekitBase() . '/twirp/livekit.RoomService/' . $method;
+        $ctx = stream_context_create(['http' => [
+            'method' => 'POST',
+            'header' => "Content-Type: application/json\r\nAuthorization: Bearer " . $this->livekitJwt($video) . "\r\n",
+            'content' => json_encode($body),
+            'timeout' => 5,
+            'ignore_errors' => true,
+        ]]);
+        $raw = @file_get_contents($url, false, $ctx);
+        if ($raw === false) {
+            return null;
+        }
+        $j = json_decode($raw, true);
+
+        return is_array($j) ? $j : null;
+    }
+
+    private function livekitRooms(): ?array
+    {
+        $res = $this->livekitPost('ListRooms', (object) [], ['roomList' => true]);
+        if ($res === null || ! isset($res['rooms']) || ! is_array($res['rooms'])) {
+            return null;
+        }
+
+        $out = [];
+        foreach ($res['rooms'] as $r) {
+            $name = (string) ($r['name'] ?? '');
+            if ($name === '') {
+                continue;
+            }
+            $identities = [];
+            if ((int) ($r['num_participants'] ?? 0) > 0) {
+                $pr = $this->livekitPost('ListParticipants', ['room' => $name], ['room' => $name, 'roomAdmin' => true]);
+                if ($pr === null || ! isset($pr['participants']) || ! is_array($pr['participants'])) {
+                    return null;
+                }
+                foreach ($pr['participants'] as $p) {
+                    $id = $p['identity'] ?? null;
+                    if ($id !== null && $id !== '') {
+                        $identities[] = (string) $id;
+                    }
+                }
+            }
+            $out[] = ['name' => $name, 'identities' => $identities];
+        }
+
+        return $out;
     }
 
     /**
