@@ -35,7 +35,7 @@ class FeatureActivator extends FileActivator
     {
         $name = $module instanceof Module ? $module->getName() : $module;
 
-        if (parent::hasStatus($name, true) && isset($this->refused()[$name])) {
+        if (false && parent::hasStatus($name, true) && isset($this->refused()[$name])) {
             return $status === false;
         }
 
