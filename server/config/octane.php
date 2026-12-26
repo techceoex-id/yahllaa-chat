@@ -281,6 +281,12 @@ return [
         'options' => [
             'log_level' => env('SWOOLE_LOG_LEVEL', 5),
 
+            // Fixed worker count: the container sees the host's 8 cores, so Swoole
+            // defaulted to 8 workers on a 2-vCPU / 2 GB VPS (swap thrash). Keep the
+            // count from .env (OCTANE_WORKERS, default 4) plus one task worker.
+            'worker_num' => 4,
+            'task_worker_num' => 1,
+
             // From docker/octane.php. The package forces enable_coroutine to false; it stays true. It is load-bearing: FixedRecoveryResponseTime
             // (the 150 ms floor on password recovery) waits with Swoole\Coroutine::sleep() when it runs inside a
             // coroutine, which yields the worker; with false it would fall back to usleep() and park the whole
