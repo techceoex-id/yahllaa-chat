@@ -188,7 +188,7 @@ Route::middleware(['api'])->prefix('api/v1/rooms')->group(function () {
     };
 
     // Kirim pesan data LiveKit (mis. _seat_update) ke semua penghuni room.
-    $pushLiveKit = function (int $roomId, array $payload): void {
+    $pushLiveKit = function (int $roomId, array $payload, ?array $to = null): void {
         try {
             $key = (string) env('LIVEKIT_API_KEY', '');
             $sec = (string) env('LIVEKIT_API_SECRET', '');
@@ -204,11 +204,12 @@ Route::middleware(['api'])->prefix('api/v1/rooms')->group(function () {
             $jwt .= '.' . rtrim(strtr(base64_encode(hash_hmac('sha256', $jwt, $sec, true)), '+/', '-_'), '=');
             \Illuminate\Support\Facades\Http::withHeaders(['Authorization' => 'Bearer ' . $jwt])
                 ->acceptJson()->timeout(1)->connectTimeout(1)
-                ->post($base . '/twirp/livekit.RoomService/SendData', [
+                ->post($base . '/twirp/livekit.RoomService/SendData', array_filter([
                     'room' => $roomName,
                     'data' => base64_encode(json_encode($payload)),
                     'kind' => 'RELIABLE',
-                ]);
+                    'destination_identities' => $to ? array_values(array_map('strval', $to)) : null,
+                ], fn ($v) => $v !== null));
         } catch (\Throwable $e) {
             // realtime tidak boleh menggagalkan aksi kursi
         }
@@ -269,10 +270,32 @@ Route::middleware(['api'])->prefix('api/v1/rooms')->group(function () {
         return $mutated((int) $room, $snapshot);
     });
 
-    Route::post('{room}/seats/{seat}/kick', function ($room, $seat) use ($snapshot, $mutated) {
+    Route::post('{room}/seats/{seat}/kick', function ($room, $seat) use ($snapshot, $mutated, $pushLiveKit) {
+        $roomId = (int) $room; $pos = (int) $seat;
+        $row = \Illuminate\Support\Facades\DB::table('room_microphones')
+            ->where('room_id', $roomId)->where('position', $pos)->first();
+        $uid = $row ? (int) $row->user_id : 0;
         \Illuminate\Support\Facades\DB::table('room_microphones')
-            ->where('room_id', (int) $room)->where('position', (int) $seat)->delete();
-        return $mutated((int) $room, $snapshot);
+            ->where('room_id', $roomId)->where('position', $pos)->delete();
+        if ($uid > 0) {
+            // Beri tahu user yang dikeluarkan agar aplikasinya menurunkan kursi
+            // (kit membaca `_removed` → _forgetSeatBeforeDrop + onRemoved) dan
+            // putuskan dari room LiveKit bila masih terhubung.
+            $pushLiveKit($roomId, ['type' => '_removed', 'identity' => (string) $uid, 'reason' => 'kicked'], [(string) $uid]);
+            try {
+                $key = (string) env('LIVEKIT_API_KEY', ''); $sec = (string) env('LIVEKIT_API_SECRET', '');
+                $base = rtrim((string) env('LIVEKIT_INTERNAL_URL', 'http://livekit:7880'), '/');
+                if ($key !== '' && $sec !== '') {
+                    $b64 = fn ($d) => rtrim(strtr(base64_encode(json_encode($d)), '+/', '-_'), '=');
+                    $now = time();
+                    $jwt = $b64(['alg' => 'HS256', 'typ' => 'JWT']) . '.' . $b64(['iss' => $key, 'sub' => $key, 'nbf' => $now - 10, 'exp' => $now + 300, 'video' => ['roomAdmin' => true, 'room' => 'room_' . $roomId]]);
+                    $jwt .= '.' . rtrim(strtr(base64_encode(hash_hmac('sha256', $jwt, $sec, true)), '+/', '-_'), '=');
+                    \Illuminate\Support\Facades\Http::withHeaders(['Authorization' => 'Bearer ' . $jwt])->acceptJson()->timeout(1)->connectTimeout(1)
+                        ->post($base . '/twirp/livekit.RoomService/RemoveParticipant', ['room' => 'room_' . $roomId, 'identity' => (string) $uid]);
+                }
+            } catch (\Throwable $e) {}
+        }
+        return $mutated($roomId, $snapshot);
     });
 
     Route::post('{room}/seats/move', function (\Illuminate\Http\Request $r, $room) use ($snapshot, $mutated) {
@@ -326,6 +349,67 @@ Route::middleware(['api'])->prefix('api/v1/rooms')->group(function () {
         Route::post('{room}/seats/' . $noop, function ($room) use ($snapshot) { return $snapshot((int) $room); });
         Route::post('{room}/seats/{seat}/' . $noop, function ($room) use ($snapshot) { return $snapshot((int) $room); });
     }
+    // ── Role (admin) & speaker (invite mic) ────────────────────────────────
+    $uidOf = function (\Illuminate\Http\Request $r, $key = 'identity') {
+        $v = (string) ($r->input($key) ?: ($r->user()->id ?? 0));
+        return (int) explode('-', $v)[0];
+    };
+    $roomIdOf = fn ($room) => (int) $room;
+    $isOwner = function (int $roomId, int $uid) {
+        $row = \Illuminate\Support\Facades\DB::table('rooms')->where('id', $roomId)->first();
+        return $row && (int) $row->uid === $uid;
+    };
+    $isAdmin = fn (int $roomId, int $uid) => \Illuminate\Support\Facades\DB::table('room_administrators')->where('room_id', $roomId)->where('user_id', $uid)->exists();
+    $firstFreeSeat = function (int $roomId): ?int {
+        $svc = new \Modules\AgoraRoom\Services\RoomService();
+        $room = $svc->room($roomId);
+        $count = $svc->seatCount($room);
+        $locked = (array) \Illuminate\Support\Facades\Cache::get('agora_room_locked_' . $roomId, []);
+        $taken = \Illuminate\Support\Facades\DB::table('room_microphones')->where('room_id', $roomId)->pluck('position')->map(fn ($p) => (int) $p)->all();
+        for ($i = 1; $i < $count; $i++) {
+            if (in_array($i, $locked, true)) continue;
+            if (in_array($i, $taken, true)) continue;
+            return $i;
+        }
+        return null;
+    };
+    $seatUser = function (int $roomId, int $uid, ?int $seat) use ($firstFreeSeat): ?int {
+        $pos = $seat ?? $firstFreeSeat($roomId);
+        if ($pos === null) return null;
+        $db = \Illuminate\Support\Facades\DB::table('room_microphones');
+        $holder = (clone $db)->where('room_id', $roomId)->where('position', $pos)->first();
+        if ($holder && (int) $holder->user_id !== $uid) return null;
+        $mine = (clone $db)->where('room_id', $roomId)->where('user_id', $uid)->first();
+        if ($mine) {
+            (clone $db)->where('id', $mine->id)->update(['position' => $pos, 'status' => 1, 'updated_at' => now()]);
+        } else {
+            (clone $db)->insert(['room_id' => $roomId, 'user_id' => $uid, 'position' => $pos, 'status' => 1, 'created_at' => now(), 'updated_at' => now()]);
+        }
+        return $pos;
+    };
+
+    // PUT participants/{target}/role  (owner only) → admin / audience
+    Route::put('{room}/participants/{target}/role', function (\Illuminate\Http\Request $r, $room, $target) use ($roomIdOf, $uidOf, $isOwner, $isAdmin, $pushLiveKit) {
+        $roomId = $roomIdOf($room);
+        $actor = $uidOf($r, 'actor_identity');
+        $tid = (int) explode('-', (string) $target)[0];
+        $role = (string) $r->input('role', 'audience');
+        if (! $isOwner($roomId, $actor)) {
+            return response()->json(['message' => 'Only the room owner can change roles.'], 403);
+        }
+        $db = \Illuminate\Support\Facades\DB::table('room_administrators');
+        $was = $isAdmin($roomId, $tid);
+        $prev = $was ? 'admin' : 'audience';
+        if ($role === 'admin') {
+            if (! $was) {
+                $db->insert(['room_id' => $roomId, 'user_id' => $tid, 'permissions' => json_encode(['mute', 'kick', 'seat']), 'assigned_by' => $actor, 'assigned_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+            }
+        } else {
+            $db->where('room_id', $roomId)->where('user_id', $tid)->delete();
+        }
+        $pushLiveKit($roomId, ['type' => '_role_change', 'identity' => (string) $tid, 'role' => $role === 'admin' ? 'admin' : 'audience', 'previous_role' => $prev]);
+        return response()->json(['identity' => (string) $tid, 'role' => $role === 'admin' ? 'admin' : 'audience', 'previous_role' => $prev]);
+    
 });
 // ── Chat room suara (modul kita) ───────────────────────────────────────────
 // Aplikasi memanggil endpoint chat saat masuk room suara: GET /api/v1/rooms/{id}/messages
@@ -396,5 +480,209 @@ Route::middleware(['api', 'auth:sanctum'])->group(function () {
     });
     Route::post('api/Chat-room/ensure', function (\Illuminate\Http\Request $r) {
         return response()->json(['success' => true, 'data' => ['id' => (int) ($r->input('room_id') ?? $r->input('id') ?? 0)]]);
+    });
+
+});
+
+    // GET participants/by-role
+    Route::get('{room}/participants/by-role', function (\Illuminate\Http\Request $r, $room) {
+        $roomId = (int) $room;
+        $role = (string) $r->query('role', 'admin');
+        $rows = $role === 'admin'
+            ? \Illuminate\Support\Facades\DB::table('room_administrators as a')->leftJoin('users as u', 'u.id', '=', 'a.user_id')->where('a.room_id', $roomId)->get(['a.user_id', 'u.name'])
+            : collect();
+        $users = $rows->map(fn ($x) => ['identity' => (string) $x->user_id, 'name' => (string) ($x->name ?? ''), 'role' => $role])->values()->all();
+        return response()->json(['users' => $users, 'page' => 1, 'per_page' => 20, 'has_more' => false]);
+    });
+
+    // POST speakers/invite  (owner/admin invites a listener to a seat)
+    Route::post('{room}/speakers/invite', function (\Illuminate\Http\Request $r, $room) use ($uidOf, $isOwner, $isAdmin, $pushLiveKit) {
+        $roomId = (int) $room;
+        $actor = $uidOf($r, 'identity');
+        if (! ($isOwner($roomId, $actor) || $isAdmin($roomId, $actor))) {
+            return response()->json(['message' => 'Only the host or an admin can invite.'], 403);
+        }
+        $target = (int) explode('-', (string) $r->input('target_identity', ''))[0];
+        if ($target <= 0) return response()->json(['message' => 'invalid target'], 422);
+        $id = (int) \Illuminate\Support\Facades\Cache::increment('agora_invite_seq');
+        if ($id <= 0) { \Illuminate\Support\Facades\Cache::put('agora_invite_seq', 1, 86400); $id = 1; }
+        $seat = $r->input('seat_index');
+        $expires = (int) ($r->input('expires_in') ?? 120);
+        $inv = ['id' => $id, 'room_id' => $roomId, 'from' => $actor, 'target' => $target, 'seat_index' => $seat === null ? null : (int) $seat, 'expires_at' => now()->timestamp + max(10, min($expires, 600))];
+        \Illuminate\Support\Facades\Cache::put('agora_invite_' . $id, $inv, 900);
+        $payload = ['type' => '_speaker_invitation', 'invitation_id' => $id, 'identity' => (string) $actor, 'from_identity' => (string) $actor, 'target_identity' => (string) $target, 'expires_in' => max(10, min($expires, 600))];
+        if ($seat !== null) $payload['seat_index'] = (int) $seat;
+        $pushLiveKit($roomId, $payload, [$target]);
+        return response()->json(['invitation_id' => $id]);
+    });
+
+    // POST speakers/invitations/{id}/accept
+    Route::post('{room}/speakers/invitations/{inv}/accept', function (\Illuminate\Http\Request $r, $room, $inv) use ($uidOf, $seatUser, $pushLiveKit, $mutated, $snapshot) {
+        $roomId = (int) $room;
+        $uid = $uidOf($r, 'identity');
+        $data = \Illuminate\Support\Facades\Cache::get('agora_invite_' . (int) $inv);
+        if (! $data || (int) $data['room_id'] !== $roomId) return response()->json(['message' => 'Invitation not found.'], 404);
+        if (now()->timestamp > (int) $data['expires_at']) {
+            \Illuminate\Support\Facades\Cache::forget('agora_invite_' . (int) $inv);
+            $pushLiveKit($roomId, ['type' => '_speaker_invitation_expired', 'invitation_id' => (int) $inv, 'identity' => (string) $data['target']], [(int) $data['target'], (int) $data['from']]);
+            return response()->json(['message' => 'Invitation expired.'], 410);
+        }
+        $seat = $seatUser($roomId, $uid, isset($data['seat_index']) ? (int) $data['seat_index'] : null);
+        if ($seat === null) return response()->json(['message' => 'No seat available.'], 409);
+        \Illuminate\Support\Facades\Cache::forget('agora_invite_' . (int) $inv);
+        $grid = $snapshot($roomId)->getData(true);
+        $pushLiveKit($roomId, array_merge(['type' => '_seat_update'], $grid));
+        $pushLiveKit($roomId, ['type' => '_speaker_invitation_accepted', 'invitation_id' => (int) $inv, 'identity' => (string) $uid, 'seat_index' => $seat], [(int) $data['from']]);
+        return response()->json(array_merge($grid, ['state' => $grid, 'invitation_id' => (int) $inv, 'seat_index' => $seat]));
+    });
+
+    // POST speakers/invitations/{id}/decline
+    Route::post('{room}/speakers/invitations/{inv}/decline', function (\Illuminate\Http\Request $r, $room, $inv) use ($uidOf, $pushLiveKit) {
+        $roomId = (int) $room;
+        $uid = $uidOf($r, 'identity');
+        $data = \Illuminate\Support\Facades\Cache::get('agora_invite_' . (int) $inv);
+        \Illuminate\Support\Facades\Cache::forget('agora_invite_' . (int) $inv);
+        if ($data) {
+            $pushLiveKit($roomId, ['type' => '_speaker_invitation_declined', 'invitation_id' => (int) $inv, 'identity' => (string) $uid], [(int) $data['from']]);
+        }
+        return response()->json(['invitation_id' => (int) $inv, 'declined' => true]);
+    });
+
+    // Speaker requests (mode request)
+    Route::post('{room}/speakers/request', function (\Illuminate\Http\Request $r, $room) use ($uidOf, $pushLiveKit) {
+        $roomId = (int) $room;
+        $uid = $uidOf($r, 'identity');
+        $id = (int) \Illuminate\Support\Facades\Cache::increment('agora_req_seq');
+        if ($id <= 0) { \Illuminate\Support\Facades\Cache::put('agora_req_seq', 1, 86400); $id = 1; }
+        $row = ['id' => $id, 'room_id' => $roomId, 'identity' => $uid, 'created_at' => now()->toIso8601String()];
+        \Illuminate\Support\Facades\Cache::put('agora_req_' . $id, $row, 3600);
+        $list = (array) \Illuminate\Support\Facades\Cache::get('agora_req_list_' . $roomId, []);
+        $list[] = $row;
+        \Illuminate\Support\Facades\Cache::put('agora_req_list_' . $roomId, $list, 3600);
+        $pushLiveKit($roomId, array_merge(['type' => '_speaker_request'], $row));
+        return response()->json(['request_id' => $id]);
+    });
+    Route::delete('{room}/speakers/request', function (\Illuminate\Http\Request $r, $room) use ($uidOf) {
+        $roomId = (int) $room; $uid = $uidOf($r, 'identity');
+        $list = (array) \Illuminate\Support\Facades\Cache::get('agora_req_list_' . $roomId, []);
+        $keep = [];
+        foreach ($list as $row) {
+            if ((int) $row['identity'] === $uid) { \Illuminate\Support\Facades\Cache::forget('agora_req_' . $row['id']); continue; }
+            $keep[] = $row;
+        }
+        \Illuminate\Support\Facades\Cache::put('agora_req_list_' . $roomId, $keep, 3600);
+        return response()->json(['cancelled' => true]);
+    });
+    Route::get('{room}/speakers/requests', function ($room) {
+        $roomId = (int) $room;
+        $list = array_values((array) \Illuminate\Support\Facades\Cache::get('agora_req_list_' . $roomId, []));
+        return response()->json(['requests' => $list]);
+    });
+    Route::post('{room}/speakers/requests/{req}/approve', function (\Illuminate\Http\Request $r, $room, $req) use ($uidOf, $isOwner, $isAdmin, $seatUser, $pushLiveKit, $snapshot) {
+        $roomId = (int) $room;
+        $actor = $uidOf($r, 'identity');
+        if (! ($isOwner($roomId, $actor) || $isAdmin($roomId, $actor))) return response()->json(['message' => 'Only the host or an admin can approve.'], 403);
+        $row = \Illuminate\Support\Facades\Cache::get('agora_req_' . (int) $req);
+        if (! $row) return response()->json(['message' => 'Request not found.'], 404);
+        $seat = $seatUser($roomId, (int) $row['identity'], null);
+        if ($seat === null) return response()->json(['message' => 'No seat available.'], 409);
+        \Illuminate\Support\Facades\Cache::forget('agora_req_' . (int) $req);
+        $list = array_values(array_filter((array) \Illuminate\Support\Facades\Cache::get('agora_req_list_' . $roomId, []), fn ($x) => (int) $x['id'] !== (int) $req));
+        \Illuminate\Support\Facades\Cache::put('agora_req_list_' . $roomId, $list, 3600);
+        $grid = $snapshot($roomId)->getData(true);
+        $pushLiveKit($roomId, array_merge(['type' => '_seat_update'], $grid));
+        $pushLiveKit($roomId, ['type' => '_speaker_request_approved', 'request_id' => (int) $req, 'identity' => (string) $row['identity'], 'seat_index' => $seat], [(int) $row['identity']]);
+        return response()->json(array_merge($grid, ['state' => $grid, 'request_id' => (int) $req, 'seat_index' => $seat]));
+    });
+    Route::post('{room}/speakers/requests/{req}/reject', function (\Illuminate\Http\Request $r, $room, $req) use ($uidOf, $isOwner, $isAdmin, $pushLiveKit) {
+        $roomId = (int) $room;
+        $actor = $uidOf($r, 'identity');
+        if (! ($isOwner($roomId, $actor) || $isAdmin($roomId, $actor))) return response()->json(['message' => 'Only the host or an admin can reject.'], 403);
+        $row = \Illuminate\Support\Facades\Cache::get('agora_req_' . (int) $req);
+        \Illuminate\Support\Facades\Cache::forget('agora_req_' . (int) $req);
+        if ($row) $pushLiveKit($roomId, ['type' => '_speaker_request_rejected', 'request_id' => (int) $req, 'identity' => (string) $row['identity']], [(int) $row['identity']]);
+        return response()->json(['request_id' => (int) $req, 'rejected' => true]);
+    });
+
+});
+
+// ── Endpoint admin room versi app (modul VoiceRooms nonaktif) ───────────────
+// Aplikasi memanggil POST /api/rooms/add_admin_to_room, remove_admin,
+// update_admin_permissions, admins, kick_out_of_room. Semua dilayani di atas
+// tabel room_administrators + LiveKit (bukan UTD Stream).
+Route::middleware(['api', 'auth:sanctum'])->prefix('api/rooms')->group(function () {
+    $lk = function (int $roomId, array $payload, ?array $to = null): void {
+        try {
+            $key = (string) env('LIVEKIT_API_KEY', ''); $sec = (string) env('LIVEKIT_API_SECRET', '');
+            $base = rtrim((string) env('LIVEKIT_INTERNAL_URL', 'http://livekit:7880'), '/');
+            if ($key === '' || $sec === '') return;
+            $b64 = fn ($d) => rtrim(strtr(base64_encode(json_encode($d)), '+/', '-_'), '=');
+            $now = time();
+            $jwt = $b64(['alg' => 'HS256', 'typ' => 'JWT']) . '.' . $b64(['iss' => $key, 'sub' => $key, 'nbf' => $now - 10, 'exp' => $now + 300, 'video' => ['roomAdmin' => true, 'room' => 'room_' . $roomId]]);
+            $jwt .= '.' . rtrim(strtr(base64_encode(hash_hmac('sha256', $jwt, $sec, true)), '+/', '-_'), '=');
+            \Illuminate\Support\Facades\Http::withHeaders(['Authorization' => 'Bearer ' . $jwt])->acceptJson()->timeout(1)->connectTimeout(1)
+                ->post($base . '/twirp/livekit.RoomService/SendData', array_filter([
+                    'room' => 'room_' . $roomId,
+                    'data' => base64_encode(json_encode($payload)),
+                    'kind' => 'RELIABLE',
+                    'destination_identities' => $to ? array_values(array_map('strval', $to)) : null,
+                ], fn ($v) => $v !== null));
+        } catch (\Throwable $e) {}
+    };
+    $ok = fn ($msg, $data = null) => response()->json(['success' => true, 'message' => $msg, 'data' => $data, 'paginates' => null, 'ok' => true]);
+    $fail = fn ($msg, $code = 400) => response()->json(['success' => false, 'message' => $msg, 'data' => null, 'paginates' => null, 'ok' => false], $code);
+    $owner = function (int $roomId) {
+        $row = \Illuminate\Support\Facades\DB::table('rooms')->where('id', $roomId)->first();
+        return $row ? (int) $row->uid : 0;
+    };
+    $adminsOf = fn (int $roomId) => \Illuminate\Support\Facades\DB::table('room_administrators as a')
+        ->leftJoin('users as u', 'u.id', '=', 'a.user_id')->where('a.room_id', $roomId)
+        ->get(['a.user_id', 'a.permissions', 'u.name'])->map(fn ($x) => [
+            'id' => (int) $x->user_id, 'user_id' => (int) $x->user_id, 'name' => (string) ($x->name ?? ''),
+            'permissions' => json_decode((string) $x->permissions, true) ?: [],
+        ])->values()->all();
+
+    Route::post('add_admin_to_room', function (\Illuminate\Http\Request $r) use ($lk, $ok, $fail, $owner, $adminsOf) {
+        $roomId = (int) $r->input('room_id'); $uid = (int) $r->input('user_id');
+        if (! $roomId || ! $uid) return $fail('invalid data', 422);
+        if ($owner($roomId) !== (int) $r->user()->id) return $fail('you do not have permission', 403);
+        $perms = is_array($r->input('permissions')) ? array_values(array_filter($r->input('permissions'), 'is_string')) : ['mute', 'kick', 'seat'];
+        $db = \Illuminate\Support\Facades\DB::table('room_administrators');
+        if (! $db->where('room_id', $roomId)->where('user_id', $uid)->exists()) {
+            $db->insert(['room_id' => $roomId, 'user_id' => $uid, 'permissions' => json_encode($perms), 'assigned_by' => (int) $r->user()->id, 'assigned_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+        } else {
+            $db->where('room_id', $roomId)->where('user_id', $uid)->update(['permissions' => json_encode($perms), 'updated_at' => now()]);
+        }
+        $lk($roomId, ['type' => '_role_change', 'identity' => (string) $uid, 'role' => 'admin', 'previous_role' => 'audience']);
+        $lk($roomId, ['type' => 'updateAdmins', 'admins' => array_map(fn ($a) => $a['user_id'], $adminsOf($roomId))]);
+        return $ok('Set administrator successfully', $adminsOf($roomId));
+    });
+
+    Route::post('remove_admin', function (\Illuminate\Http\Request $r) use ($lk, $ok, $fail, $owner, $adminsOf) {
+        $roomId = (int) $r->input('room_id'); $uid = (int) $r->input('user_id');
+        if ($owner($roomId) !== (int) $r->user()->id) return $fail('you do not have permission', 403);
+        \Illuminate\Support\Facades\DB::table('room_administrators')->where('room_id', $roomId)->where('user_id', $uid)->delete();
+        $lk($roomId, ['type' => '_role_change', 'identity' => (string) $uid, 'role' => 'audience', 'previous_role' => 'admin']);
+        return $ok('Removed administrator', $adminsOf($roomId));
+    });
+
+    Route::post('update_admin_permissions', function (\Illuminate\Http\Request $r) use ($ok, $fail, $owner, $adminsOf, $lk) {
+        $roomId = (int) $r->input('room_id'); $uid = (int) $r->input('user_id');
+        if ($owner($roomId) !== (int) $r->user()->id) return $fail('you do not have permission', 403);
+        $perms = is_array($r->input('permissions')) ? array_values(array_filter($r->input('permissions'), 'is_string')) : [];
+        \Illuminate\Support\Facades\DB::table('room_administrators')->where('room_id', $roomId)->where('user_id', $uid)->update(['permissions' => json_encode($perms), 'updated_at' => now()]);
+        return $ok('Permissions updated', $adminsOf($roomId));
+    });
+
+    Route::post('admins', function (\Illuminate\Http\Request $r) use ($ok, $adminsOf) {
+        return $ok('ok', $adminsOf((int) $r->input('room_id')));
+    });
+
+    Route::post('kick_out_of_room', function (\Illuminate\Http\Request $r) use ($ok, $fail, $owner, $lk) {
+        $roomId = (int) $r->input('room_id'); $uid = (int) $r->input('user_id');
+        if ($owner($roomId) !== (int) $r->user()->id) return $fail('you do not have permission', 403);
+        \Illuminate\Support\Facades\DB::table('room_microphones')->where('room_id', $roomId)->where('user_id', $uid)->delete();
+        $lk($roomId, ['type' => '_removed', 'identity' => (string) $uid, 'reason' => 'kicked'], [(string) $uid]);
+        return $ok('kicked', ['user_id' => $uid]);
     });
 });
