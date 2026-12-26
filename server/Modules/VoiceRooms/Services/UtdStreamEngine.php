@@ -378,8 +378,6 @@ final class UtdStreamEngine implements \Modules\VoiceRooms\Contracts\StreamEngin
     private function livekitSendData(string $roomName, string $data, $destinationIdentities = null): bool
     {
         try {
-            $key = (string) env('LIVEKIT_API_KEY', '');
-            $sec = (string) env('LIVEKIT_API_SECRET', '');
             $base = rtrim((string) env('LIVEKIT_INTERNAL_URL', 'http://livekit:7880'), '/');
 
             $name = $this->livekitRoomName($roomName);
@@ -387,13 +385,11 @@ final class UtdStreamEngine implements \Modules\VoiceRooms\Contracts\StreamEngin
                 return false;
             }
 
-            $b64 = fn ($d) => rtrim(strtr(base64_encode(json_encode($d)), '+/', '-_'), '=');
-            $now = time();
-            $jwt = $b64(['alg' => 'HS256', 'typ' => 'JWT']) . '.' . $b64([
-                'iss' => $key, 'sub' => $key, 'nbf' => $now - 10, 'exp' => $now + 300,
-                'video' => ['roomAdmin' => true, 'room' => $name],
-            ]);
-            $jwt .= '.' . rtrim(strtr(base64_encode(hash_hmac('sha256', $jwt, $sec, true)), '+/', '-_'), '=');
+            // No participants in the room -> nobody to receive the frame. Skipping
+            // here avoids a 2s SendData timeout per frame for empty/closed rooms.
+            if (! $this->livekitRoomActive($base, $name)) {
+                return false;
+            }
 
             $body = [
                 'room' => $name,
@@ -412,11 +408,9 @@ final class UtdStreamEngine implements \Modules\VoiceRooms\Contracts\StreamEngin
                 $body['destination_identities'] = array_values(array_unique($dests));
             }
 
-            $res = Http::withHeaders(['Authorization' => 'Bearer ' . $jwt])
-                ->acceptJson()->timeout(2)->connectTimeout(1)
-                ->post($base . '/twirp/livekit.RoomService/SendData', $body);
+            $res = $this->livekitTwirp($base, 'SendData', $body, ['roomAdmin' => true, 'room' => $name], 2);
 
-            return $res->successful();
+            return $res !== null;
         } catch (\Throwable $e) {
             Log::warning('UtdStreamEngine.livekitSendData failed', [
                 'room' => $roomName,
@@ -425,6 +419,58 @@ final class UtdStreamEngine implements \Modules\VoiceRooms\Contracts\StreamEngin
 
             return false;
         }
+    }
+
+    /** True when LiveKit currently reports at least one participant in the room (cached 2s). */
+    private function livekitRoomActive(string $base, string $name): bool
+    {
+        $cacheKey = 'lk_active_rooms_v1';
+        $map = Cache::get($cacheKey);
+        if (! is_array($map)) {
+            $res = $this->livekitTwirp($base, 'ListRooms', (object) [], ['roomList' => true], 2);
+            if ($res === null || ! isset($res['rooms']) || ! is_array($res['rooms'])) {
+                // On a LiveKit error do not block the frame; try the send itself.
+                return true;
+            }
+            $map = [];
+            foreach ($res['rooms'] as $r) {
+                if ((int) ($r['num_participants'] ?? 0) > 0) {
+                    $map[(string) ($r['name'] ?? '')] = true;
+                }
+            }
+            Cache::put($cacheKey, $map, 2);
+        }
+
+        return isset($map[$name]);
+    }
+
+    /** One LiveKit Twirp call with a short-lived server JWT. Returns decoded JSON or null. */
+    private function livekitTwirp(string $base, string $method, $body, array $video, int $timeout = 2): ?array
+    {
+        $key = (string) env('LIVEKIT_API_KEY', '');
+        $sec = (string) env('LIVEKIT_API_SECRET', '');
+        if ($key === '' || $sec === '') {
+            return null;
+        }
+
+        $b64 = fn ($d) => rtrim(strtr(base64_encode(json_encode($d)), '+/', '-_'), '=');
+        $now = time();
+        $jwt = $b64(['alg' => 'HS256', 'typ' => 'JWT']) . '.' . $b64([
+            'iss' => $key, 'sub' => $key, 'nbf' => $now - 10, 'exp' => $now + 300,
+            'video' => $video,
+        ]);
+        $jwt .= '.' . rtrim(strtr(base64_encode(hash_hmac('sha256', $jwt, $sec, true)), '+/', '-_'), '=');
+
+        $res = Http::withHeaders(['Authorization' => 'Bearer ' . $jwt])
+            ->acceptJson()->timeout($timeout)->connectTimeout(1)
+            ->post($base . '/twirp/livekit.RoomService/' . $method, $body);
+
+        if (! $res->successful()) {
+            return null;
+        }
+        $j = $res->json();
+
+        return is_array($j) ? $j : [];
     }
 
     private function livekitRoomName(string $roomName): string
