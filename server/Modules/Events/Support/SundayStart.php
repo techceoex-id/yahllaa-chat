@@ -11,7 +11,7 @@ use DateTimeInterface;
 use Illuminate\Contracts\Validation\ValidationRule;
 
 /**
- * The weekly events run Sunday to Saturday (owner 11-27): a round starts on a Sunday, and its `end_date` (the start + a week) is the next Sunday,
+ * The weekly events run Sunday to Saturday: a round starts on a Sunday, and its `end_date` (the start + a week) is the next Sunday,
  * so the board window `[start 00:00, end 00:00]` is exactly the seven days. The Sunday is worked out here, in the events, with Carbon.
  */
 final class SundayStart
