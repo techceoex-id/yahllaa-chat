@@ -10,6 +10,7 @@ use DateTimeInterface;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * What a host agency asks about the gifts its members received. The rows are the gifts feature's (gift_logs, each stamped with the
@@ -31,23 +32,45 @@ final class HostGiftReads
         return app(GiftLedger::class);
     }
 
+    /**
+     * gift_logs has many indexes; without a hint MySQL may pick one that lacks receiver_id/sender_id and has to read the
+     * table row by row. The (agency_id, created_at) index keeps the range scan on the agency's rows only.
+     */
+    private static function agencyIndex($query, string $index = 'idx_gift_logs_agency_id_created_at')
+    {
+        static $exists = null;
+        if ($exists === null) {
+            try {
+                $exists = DB::selectOne('SHOW INDEX FROM gift_logs WHERE Key_name = ?', [$index]) !== null;
+            } catch (\Throwable) {
+                $exists = false;
+            }
+        }
+
+        return $exists ? $query->forceIndex($index) : $query;
+    }
+
     /** an agency's board: each receiver (or sender) with SUM(giftPrice) as `exp`, biggest first */
     public static function board(string $side, int $agencyId, ?DateTimeInterface $from = null, ?DateTimeInterface $to = null, ?int $limit = null, bool $positiveOnly = false, bool $withProfile = false): Collection
     {
         $column = self::column($side);
 
-        return Rows::logs()
-            ->where('agency_id', $agencyId)
-            ->selectRaw("SUM(giftPrice) as exp, {$column}")
-            ->with($withProfile ? "{$side}.profile" : $side)
-            ->groupBy($column)
-            ->whereHas($side)
-            ->when($from !== null && $to !== null, fn ($q) => $q->whereBetween('created_at', [$from, $to]))
-            ->when($from !== null && $to === null, fn ($q) => $q->where('created_at', '>=', $from))
-            ->when($positiveOnly, fn ($q) => $q->havingRaw('exp > 0'))
-            ->orderByDesc('exp')
-            ->when($limit !== null, fn ($q) => $q->take($limit))
-            ->get();
+        // No whereHas($side) here: MySQL rewrites it into a semijoin and drives from the users/gift_logs receiver index,
+        // scanning millions of rows (and hitting max_execution_time). Rows whose user no longer exists are dropped after.
+        $rows = self::agencyIndex(
+            Rows::logs()
+                ->where('agency_id', $agencyId)
+                ->selectRaw("SUM(giftPrice) as exp, {$column}")
+                ->with($withProfile ? "{$side}.profile" : $side)
+                ->groupBy($column)
+                ->when($from !== null && $to !== null, fn ($q) => $q->whereBetween('created_at', [$from, $to]))
+                ->when($from !== null && $to === null, fn ($q) => $q->where('created_at', '>=', $from))
+                ->when($positiveOnly, fn ($q) => $q->havingRaw('exp > 0'))
+                ->orderByDesc('exp')
+                ->when($limit !== null, fn ($q) => $q->take($limit))
+        )->get();
+
+        return $rows->filter(fn ($row) => $row->{$side} !== null)->values();
     }
 
     /** the board one page at a time over a window */
@@ -58,7 +81,7 @@ final class HostGiftReads
 
     public static function monthStars(int $agencyId, int|string $year, int|string $month): Collection
     {
-        return Rows::logs()->where('agency_id', $agencyId)
+        $rows = Rows::logs()->where('agency_id', $agencyId)
             ->selectRaw('
                 SUM(giftPrice) as exp,
                 receiver_id,
@@ -70,21 +93,21 @@ final class HostGiftReads
             ')
             ->with('receiver')
             ->groupBy('receiver_id')
-            ->whereHas('receiver')
             ->whereYear('created_at', $year)
             ->whereMonth('created_at', $month)
             ->having('exp', '>', 0)
             ->orderByDesc('exp')
             ->take(3)
             ->get();
+
+        return $rows->filter(fn ($row) => $row->receiver !== null)->values();
     }
 
     public static function monthHeroes(int $agencyId, int|string $year, int|string $month): Collection
     {
-        return Rows::logs()->where('agency_id', $agencyId)
+        $rows = Rows::logs()->where('agency_id', $agencyId)
             ->selectRaw('SUM(giftPrice) as exp, sender_id, is_finished')
             ->with('sender')
-            ->whereHas('sender')
             ->whereYear('created_at', $year)
             ->whereMonth('created_at', $month)
             ->where('is_finished', 0)
@@ -92,6 +115,8 @@ final class HostGiftReads
             ->orderByDesc('exp')
             ->take(3)
             ->get();
+
+        return $rows->filter(fn ($row) => $row->sender !== null)->values();
     }
 
     public static function sum(int $agencyId, DateTimeInterface $from, DateTimeInterface $to): int|float|string
@@ -130,16 +155,17 @@ final class HostGiftReads
         $logs = Rows::logs()
             ->where('agency_id', $agencyId)
             ->whereIn('receiver_id', $receiverIds)
-            ->whereHas('sender')
             ->whereYear('created_at', $year)->whereMonth('created_at', $month)
             ->selectRaw('sum(giftPrice) as exp, sender_id, receiver_id')
             ->groupBy('receiver_id', 'sender_id')
             ->get();
 
-        $kept = $logs->groupBy('receiver_id')
-            ->map(fn ($perReceiver) => $perReceiver->sortByDesc('exp')->take(3)->values()->reject(fn ($log) => $log->exp == 0));
+        $all = new EloquentCollection($logs->all());
+        $all->load('sender.profile');
 
-        (new EloquentCollection($kept->flatten(1)->all()))->load('sender.profile');
+        $kept = $all->filter(fn ($log) => $log->sender !== null)
+            ->groupBy('receiver_id')
+            ->map(fn ($perReceiver) => $perReceiver->sortByDesc('exp')->take(3)->values()->reject(fn ($log) => $log->exp == 0));
 
         return $kept->all();
     }
@@ -149,13 +175,12 @@ final class HostGiftReads
     {
         return Rows::logs()->where('agency_id', $agencyId)
             ->where('receiver_id', $receiverId)
-            ->whereHas('sender')
             ->with('sender.profile')
             ->whereBetween('created_at', [$from, $to])
             ->selectRaw('sum(giftPrice) as exp, sender_id')
             ->groupBy('sender_id')->orderByRaw('exp desc')->limit(3)
             ->get()
-            ->filter(fn ($log) => $log->exp > 0)
+            ->filter(fn ($log) => $log->exp > 0 && $log->sender !== null)
             ->map(fn ($log) => \App\Support\Avatar::of($log->sender) ?? '')
             ->filter()->values()->toArray();
     }
