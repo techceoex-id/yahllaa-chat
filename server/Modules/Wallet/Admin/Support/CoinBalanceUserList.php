@@ -21,13 +21,25 @@ final class CoinBalanceUserList
 
     public static function register(): void
     {
+        // `?coins=1`: every user, with the balance columns. The Users grid selects a short column list, so the two
+        // balances have to be added to the query here (the same way have_coins does) or the cells would read null (0).
+        PanelSlots::register(UserGridScopes::PLACE, 'show_balances', 'wallet', [
+            'screens' => self::SCREENS,
+            'apply' => function (object $model, Request $request, string $screen): void {
+                if (! self::onPlatform($request) || ! self::columnsAsked($request)) {
+                    return;
+                }
+                $model->addSelect('coin_balance', 'exchange_diamonds');
+            },
+        ]);
+
         PanelSlots::register(UserGridScopes::PLACE, 'have_coins', 'wallet', [
             'screens' => self::SCREENS,
             'apply' => function (object $model, Request $request, string $screen): void {
                 if (! self::onPlatform($request) || ! self::asked($request) || $request->online == 1) {
                     return;
                 }
-                $model->addSelect('coin_balance')->where('coin_balance', '>', 0)->orderByDesc('coin_balance');
+                $model->addSelect('coin_balance', 'exchange_diamonds')->where('coin_balance', '>', 0)->orderByDesc('coin_balance');
             },
         ]);
 
