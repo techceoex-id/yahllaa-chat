@@ -11,11 +11,11 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use LogicException;
-use Nwidart\Modules\Facades\Module;
 use Modules\Events\Support\EventMedalSources;
 use Modules\Events\Support\EventReportTabs;
 use Modules\Events\Support\EventRewardKinds;
 use Modules\Events\Support\EventSpotlightSources;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
 
@@ -35,26 +35,26 @@ class EventRegistriesTest extends TestCase
 
     private function pkOn(): bool
     {
-        return Module::isEnabled('EventPk');
-    }
-
-    private function skipWithoutPk(): void
-    {
-        if (! $this->pkOn()) {
-            $this->markTestSkipped('The PK add-on (EventPk) is not installed: this test is about its tab and its prizes.');
-        }
+        return \Modules\Events\Tests\Support\AddOns::on('EventPk');
     }
 
     // ------------------------------------------------------------------ the tabs
 
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventPk')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_the_installed_add_ons_registered_their_tabs_in_the_order_the_screen_always_had(): void
     {
-        $this->assertSame($this->pkOn() ? ['weekly_star', 'pk_event', 'charges_reports'] : ['weekly_star', 'charges_reports'], EventReportTabs::names());
+        $this->assertSame(
+            ['weekly_star', 'pk_event', 'charges_reports', ...(\Modules\Events\Tests\Support\AddOns::on('EventGameWelfare') ? ['game_welfare_report'] : [])],
+            EventReportTabs::names()
+        );
         $this->assertSame('weekly_star', EventReportTabs::first(), 'the default tab is the first one registered');
         $this->assertSame('admin.weekly_star', EventReportTabs::all()['weekly_star']['label']);
         $this->assertSame('charges reports', EventReportTabs::all()['charges_reports']['label']);
     }
 
+    #[Group('needs:EventWeeklyStar')]
     public function test_a_tab_is_ordered_by_its_order_not_by_when_it_registered(): void
     {
         EventReportTabs::register('zz_first', 'x', -5, 'zz_owner', fn (string $p) => new Grid(new \stdClass()));
@@ -103,6 +103,9 @@ class EventRegistriesTest extends TestCase
      * ?name= used to be checked against a hard-coded list; it is the registered tab names now. The inherited methods of the controller
      * (store() above all: EnforceResourcePermission binds the create- check to the ROUTE action, not to the method) must stay unreachable.
      */
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventPk')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_only_a_registered_tab_name_reaches_a_grid(): void
     {
         $this->signInAdmin();
@@ -117,9 +120,10 @@ class EventRegistriesTest extends TestCase
         $this->pkOn() ? $page->assertSee('?name=pk_event', false) : $page->assertDontSee('?name=pk_event', false);
     }
 
+    #[Group('needs:EventPk')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_a_tab_whose_add_on_is_off_is_not_listed_and_is_a_404(): void
     {
-        $this->skipWithoutPk();
         $this->signInAdmin();
         $pk = EventReportTabs::all()['pk_event'];
         EventReportTabs::forget('pk_event', 'pk_event');
@@ -198,9 +202,9 @@ class EventRegistriesTest extends TestCase
         $this->assertSame(['items' => [], 'total' => 0], $service->list('no_such_kind', null, 10, 1));
     }
 
+    #[Group('needs:EventPk')]
     public function test_the_pk_add_ons_prize_kinds_are_registered_and_a_missing_row_is_a_no_op(): void
     {
-        $this->skipWithoutPk();
         $this->assertNotNull(EventRewardKinds::reclaim('pk'), 'the PK add-on registered its take-back');
         $this->assertNotNull(EventRewardKinds::list('pk_event'), 'and its prize list');
         $this->assertNull(EventRewardKinds::reclaim('weekly'), 'the weekly prizes are the events feature\'s own table: no registration');
