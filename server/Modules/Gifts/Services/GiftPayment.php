@@ -75,13 +75,17 @@ final class GiftPayment
      */
     public function assertVipAllowed(User $user, Gift $gift, $type, int $units): void
     {
-        $vipLevel   = $user->UserVip?->level;
+        $requiredVip = (int) $gift->vip_level;
+        // the active VIP of the Vip module (vip.holds_level): the level the user holds, 0 when none
+        $vipLevel = $requiredVip > 0
+            ? (\App\Support\FeatureCalls::call('vip.holds_level', false, (int) $user->id, $requiredVip) ? $requiredVip : 0)
+            : 0;
         $ownedUnits = $this->source($type) === GiftSourceType::GIFT
             ? $this->ownedBagUnits($user, $gift)
             : 0;
 
         throw_if(
-            @$vipLevel < $gift->vip_level && $ownedUnits < $units,
+            $requiredVip > 0 && $vipLevel < $requiredVip && $ownedUnits < $units,
             GiftNotSendableException::class,
             __('gifts::api.gift_needs_vip', ['level' => (int) $gift->vip_level])
         );
