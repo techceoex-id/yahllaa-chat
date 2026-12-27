@@ -7,49 +7,105 @@ import 'package:general/src/core/index.dart';
 import 'package:general/src/features/lucky_box/data/lucky_box_remote.dart';
 import 'package:general/src/features/lucky_box/lucky_box_controller.dart';
 import 'package:general/src/features/lucky_box/lucky_box_events.dart';
+import 'package:general/src/features/lucky_box/lucky_box_room_state.dart';
 import 'package:general/src/features/lucky_box/lucky_box_strings.dart';
 import 'package:general/src/features/lucky_box/presentation/lucky_box_hall_page.dart';
+import 'package:general/src/features/lucky_box/presentation/lucky_box_room_overlay.dart';
 import 'package:general/src/features/room/api.dart'
     show
         FrameSource,
         RoomExtraDataListener,
+        RoomExtraDataRequests,
         RoomMessage,
+        RoomOverlay,
         RoomWireHandler,
         roomExtraDataListeners,
+        roomOverlays,
         roomWireHandlers;
 
 /// Rute halaman arena Lucky Box; room membukanya lewat [RoomBoxesRoutes.hall] dengan argumen `venue_id`.
 const String luckyBoxHallRoute = '/lucky-box/hall';
 
+Future<void> _loadRoomExtraData(String roomId) async {
+  try {
+    final reply = await di<LuckyBoxRemote>().roomExtraData(roomId);
+    if (!reply.ok || reply.data == null) return;
+    final raw = reply.data!['boxes'];
+    if (raw is List) {
+      LuckyBoxRoomState.instance.setRoomBoxes(
+        roomId,
+        raw.whereType<Map>().map((e) => Map<String, dynamic>.from(e)),
+      );
+      LuckyBoxEvents.ping();
+    }
+  } catch (_) {}
+}
+
+void _handleLuckyBoxFrame(String type, RoomMessage message) {
+  final data = message.data;
+  final rawBox = data['box'];
+  final box = rawBox is Map ? Map<String, dynamic>.from(rawBox) : null;
+
+  if (box != null && (type == 'bannerSuperBox' || type == 'winnerLuckyBox')) {
+    final boxId = LuckyBoxRoomState.asInt(box['id']);
+    if (boxId > 0) {
+      final id = 'box$boxId';
+      if (!LuckyBoxVariables.activeBanners.contains(id)) {
+        LuckyBoxVariables.activeBanners.add(id);
+        LuckyBoxVariables.bannerIndexMap[id] = LuckyBoxVariables.activeBanners.length - 1;
+      }
+      LuckyBoxVariables.activeBannersNotifier.value++;
+    }
+  }
+
+  final roomId = LuckyBoxRoomState.instance.activeRoomId;
+  if (roomId != null) {
+    if (type == 'hideluckybox') {
+      final boxId = LuckyBoxRoomState.asInt(data['box_id']);
+      if (boxId > 0) LuckyBoxRoomState.instance.removeBox(roomId, boxId);
+    } else if (box != null) {
+      final boxId = LuckyBoxRoomState.asInt(box['id']);
+      if (boxId > 0) {
+        final venueId = LuckyBoxRoomState.venueIdOf(box);
+        // Kotak global (venue_id null) dikirim ke semua room publik; kotak room hanya untuk room pemiliknya.
+        if (venueId == null || venueId.toString() == roomId) {
+          LuckyBoxRoomState.instance.upsertBox(roomId, box);
+        }
+      }
+    }
+  }
+
+  LuckyBoxEvents.ping();
+}
+
 /// Fitur Lucky Box (modul server `luckybox`): arena kotak Normal/Super + kotak di voice room.
 ///
-/// Modul ini mendaftarkan remote HTTP-nya, rute halaman arena, dan handler frame room (`showluckybox`, `winnerLuckyBox`,
-/// `hideluckybox`, `bannerSuperBox`) yang memicu halaman arena memuat ulang daftar kotak. Tile di room didaftarkan room sendiri
-/// (`registerRoomBoxesTool`) dan hanya tampil saat switch server `luckybox` menyala.
+/// Modul ini mendaftarkan remote HTTP-nya, rute halaman arena, overlay kotak di dalam room, dan handler frame room
+/// (`showluckybox`, `winnerLuckyBox`, `hideluckybox`, `bannerSuperBox`) yang memperbarui daftar kotak. Tile di room
+/// didaftarkan room sendiri (`registerRoomBoxesTool`) dan hanya tampil saat switch server `luckybox` menyala.
 class LuckyBoxModule implements FeatureModule, LanguageAware {
   @override
   void registerDependencies(GetIt di) {
     di.registerLazySingleton<LuckyBoxRemote>(() => LuckyBoxRemote(DioFactory()));
+
+    RoomExtraDataRequests.provide((roomId) {
+      LuckyBoxRoomState.instance.setActiveRoom(roomId);
+      _loadRoomExtraData(roomId);
+    });
+
+    roomOverlays.register(RoomOverlay(
+      id: 'lucky_box',
+      order: 40,
+      feature: 'luckybox',
+      builder: (context, room) => LuckyBoxRoomOverlay(roomId: room.roomId),
+    ));
 
     for (final type in const ['showluckybox', 'winnerLuckyBox', 'hideluckybox', 'bannerSuperBox']) {
       roomWireHandlers.register(RoomWireHandler(
         id: type,
         feature: 'luckybox',
         source: FrameSource.server,
-        handle: (RoomMessage message) {
-          if (type == 'bannerSuperBox' || type == 'winnerLuckyBox') {
-            final inner = message.data['messageContent'];
-            if (inner is Map && inner['box'] is Map) {
-              final id = 'box${(inner['box'] as Map)['id']}';
-              if (!LuckyBoxVariables.activeBanners.contains(id)) {
-                LuckyBoxVariables.activeBanners.add(id);
-                LuckyBoxVariables.bannerIndexMap[id] = LuckyBoxVariables.activeBanners.length - 1;
-              }
-              LuckyBoxVariables.activeBannersNotifier.value++;
-            }
-          }
-          LuckyBoxEvents.ping();
-        },
+        handle: (RoomMessage message) => _handleLuckyBoxFrame(type, message),
       ));
     }
 
@@ -57,6 +113,14 @@ class LuckyBoxModule implements FeatureModule, LanguageAware {
       id: 'lucky_box',
       feature: 'luckybox',
       onData: (data, [roomId]) {
+        final rid = roomId ?? LuckyBoxRoomState.instance.activeRoomId;
+        final raw = data['boxes'];
+        if (rid != null && raw is List) {
+          LuckyBoxRoomState.instance.setRoomBoxes(
+            rid,
+            raw.whereType<Map>().map((e) => Map<String, dynamic>.from(e)),
+          );
+        }
         if (data['boxes'] != null) LuckyBoxEvents.ping();
       },
     ));

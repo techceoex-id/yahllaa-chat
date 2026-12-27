@@ -5,6 +5,7 @@ import 'package:general/src/core/index.dart';
 import 'package:general/src/features/lucky_box/data/lucky_box_remote.dart';
 import 'package:general/src/features/lucky_box/domain/lucky_box_types.dart';
 import 'package:general/src/features/lucky_box/lucky_box_events.dart';
+import 'package:general/src/features/lucky_box/lucky_box_room_state.dart';
 import 'package:general/src/features/lucky_box/lucky_box_strings.dart';
 
 /// Halaman arena Lucky Box: daftar kotak terbuka (arena atau satu room lewat `venue_id`), tombol lempar kotak,
@@ -256,6 +257,14 @@ class _LuckyBoxHallPageState extends State<LuckyBoxHallPage> {
     if (!reply.ok) {
       _toast(reply.message.isEmpty ? LuckyBoxStrings.of('send_failed') : reply.message, error: true);
       return;
+    }
+    final sentBox = reply.data?['box'];
+    if (sentBox is Map) {
+      final box = Map<String, dynamic>.from(sentBox);
+      final venueId = LuckyBoxRoomState.venueIdOf(box);
+      if (venueId != null && LuckyBoxRoomState.instance.activeRoomId == venueId.toString()) {
+        LuckyBoxRoomState.instance.upsertBox(venueId.toString(), box);
+      }
     }
     _toast(LuckyBoxStrings.of('sent'));
     _loadBoxes();

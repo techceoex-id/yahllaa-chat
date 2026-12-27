@@ -57,4 +57,8 @@ class LuckyBoxRemote {
       ));
 
   Future<LuckyBoxReply> history() => _send(() => _dio.get(LuckyBoxEndPoints.history));
+
+  /// Kotak aktif di satu room (endpoint extra-data room milik VoiceRooms).
+  Future<LuckyBoxReply> roomExtraData(String roomId) =>
+      _send(() => _dio.get('${EndPoints.baseURL}/rooms/extra-data?room_id=$roomId'));
 }
