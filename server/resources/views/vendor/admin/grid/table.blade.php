@@ -11,6 +11,9 @@
         $__hasBar = $__find['search'] !== null || $__find['filters'] !== null;
         // a create that opens a dialog / drawer (KitCreate) sits where the create link of a form screen sits
         $__create = \App\Admin\Grid\KitCreate::get($grid);
+        // an empty grid draws that button inside its empty state (empty-grid); drawing it in the toolbar too puts two copies of the
+        // same markup (and the same element ids) on the page, so a script in it binds to the wrong copy and its controls stop working
+        $__emptyCreate = $__create !== '' && $grid->rows()->isEmpty() && $grid->showDefineEmptyPage();
     @endphp
     @if (isset($title) || trim((string) $__tools) !== '' || $__hasBar || $grid->showExportBtn() || $grid->showCreateBtn() || $__create !== '')
     <div class="pnl-toolbar grid-toolbar">
@@ -44,7 +47,7 @@
             @if ($grid->showExportBtn())
                 @include('admin::grid.export')
             @endif
-            @if ($__create !== '')
+            @if ($__create !== '' && ! $__emptyCreate)
                 <div class="grid-create-btn">{!! $__create !!}</div>
             @endif
             @if ($grid->showCreateBtn())

@@ -131,7 +131,8 @@
     var restrictionLabels = {!! \Illuminate\Support\Js::from(collect($__types)->where('group', 'restriction')->mapWithKeys(fn ($t) => [$t['key'] => $t['label']])->all()) !!};
     var locale = {!! \Illuminate\Support\Js::from(app()->getLocale()) !!};
     var rtl = {!! \Illuminate\Support\Js::from(isRtl()) !!};
-    var byId = function (id) { return document.getElementById(id); };
+    // look inside the drawer this script owns, never by id on the whole document: a second copy of the markup on the page must not steal the lookups
+    var byId = function (id) { return host.querySelector('#' + id); };
     var state = { user: null, types: {}, duration: null, hours: null, timer: null };
 
     function fill(tpl, vars) { return tpl.replace(/:(\w+)/g, function (m, k) { return vars[k] !== undefined ? vars[k] : m; }); }
@@ -187,7 +188,10 @@
     }
     function setUser(u) {
         state.user = u;
-        byId('bnd-search').hidden = !!u; byId('bnd-target').hidden = !u; byId('bnd-results').hidden = true;
+        // .bnd-target carries display:flex in the kit CSS, which outranks the hidden attribute: hide it inline so the empty card never shows
+        byId('bnd-search').hidden = !!u; byId('bnd-search').style.display = u ? 'none' : '';
+        byId('bnd-target').hidden = !u; byId('bnd-target').style.display = u ? 'flex' : 'none';
+        byId('bnd-results').hidden = true;
         if (!u) return;
         fillAvatar(byId('bnd-t-av'), u);
         byId('bnd-t-name').textContent = u.name || '';
@@ -269,6 +273,7 @@
             })
             .catch(function () { btn.disabled = false; fail(T.failed); });
     });
+    setUser(null);
     render();
 })();
 </script>
