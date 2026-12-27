@@ -4,7 +4,7 @@ namespace Modules\Events\Tests\Feature;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Nwidart\Modules\Facades\Module;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -39,9 +39,9 @@ class EventsConcurrencyTest extends TestCase
         if (DB::connection()->getDriverName() !== 'mysql') {
             $this->markTestSkipped('two-connection race proof requires real MySQL');
         }
-        foreach (['charge_king_winners', 'winners', ...(Module::isEnabled('EventPk') ? ['pk_winners'] : []), 'user_charge_events'] as $t) {
+        foreach (['charge_king_winners', 'winners', ...(\Modules\Events\Tests\Support\AddOns::on('EventPk') ? ['pk_winners'] : []), 'user_charge_events'] as $t) {
             if (!Schema::hasTable($t)) {
-                $this->markTestSkipped("table {$t} missing");
+                $this->fail("the table {$t} is missing, and the feature that owns it is installed");
             }
         }
 
@@ -105,6 +105,8 @@ class EventsConcurrencyTest extends TestCase
         return [$count, $bError];
     }
 
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventPk')]
     public function test_charge_king_winners_month_rank_race_yields_single_row(): void
     {
         $month = '2093-01';
@@ -123,6 +125,9 @@ class EventsConcurrencyTest extends TestCase
         }
     }
 
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventPk')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_weekly_star_winners_race_yields_single_row(): void
     {
         $wsId = 987654;
@@ -141,11 +146,10 @@ class EventsConcurrencyTest extends TestCase
         }
     }
 
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventPk')]
     public function test_pk_winners_race_yields_single_row_per_category(): void
     {
-        if (! Module::isEnabled('EventPk')) {
-            $this->markTestSkipped('The PK add-on (EventPk) is not installed: pk_winners is its table.');
-        }
 
         $pkId = 987654;
         try {
@@ -163,6 +167,8 @@ class EventsConcurrencyTest extends TestCase
         }
     }
 
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventPk')]
     public function test_user_charge_events_race_yields_single_claim(): void
     {
         // FK constraints require real parent rows; create and clean them up.
@@ -172,7 +178,7 @@ class EventsConcurrencyTest extends TestCase
         $this->a->exec("INSERT INTO charge_events (tile, value, created_at, updated_at) VALUES ('qa-race', 10, NOW(), NOW())");
         $targetId = (int) $this->a->lastInsertId();
         // user_charge_events_user_event_period_unique (2026_09_26_120000,
-        // #251: recharge tiers reset every calendar month) is on
+        // Recharge tiers reset every calendar month) is on
         // (user_id, charge_event_id, period) - `period` is CHAR(7) NOT NULL
         // with no column default. An INSERT omitting it only "works" on a
         // connection whose GLOBAL sql_mode happens to lack
@@ -216,6 +222,8 @@ class EventsConcurrencyTest extends TestCase
      * timeout on B and assert it BLOCKED (1205) rather than succeeded. That
      * proves the lock serializes the two writers (no window where both pass).
      */
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventPk')]
     public function test_uncommitted_insert_blocks_second_writer(): void
     {
         $month = '2093-02';
