@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Schema;
 use Modules\Events\Support\SundayStart;
 
 /**
- * ONE-TIME move of the weekly rounds onto the Sunday week (owner 11-27): the weekly star, the weekly CP and the PK rounds that are running end
+ * ONE-TIME move of the weekly rounds onto the Sunday week: the weekly star, the weekly CP and the PK rounds that are running end
  * on `--to` (a Sunday, 2026-11-29 by default; the week before it is a short one that ends Saturday night, its prizes are paid in full by the
  * ordinary winner commands the morning it ends), and the rounds prepared for later start on Sundays, one week after the other.
  * Nothing is deleted. `--dry` prints every change and writes nothing; `--apply` writes them (one transaction). Running it again changes nothing
