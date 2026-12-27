@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -20,16 +21,9 @@ class EventCreditReasonsOwnTypeTest extends TestCase
 
     private const REASONS = ['weekly-cp' => 'weekly_cp', 'charge-event' => 'charge_event', 'weekly-star' => 'weekly_star'];
 
-    protected function setUp(): void
-    {
-        parent::setUp();
-        foreach (['EventChargeKing', 'EventWeeklyStar', 'EventWeeklyCp'] as $module) {
-            if (! \Nwidart\Modules\Facades\Module::isEnabled($module)) {
-                $this->markTestSkipped("{$module} is switched off here");
-            }
-        }
-    }
-
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_no_event_reason_is_on_the_cp_features_type_and_each_is_on_its_own_event_type(): void
     {
         foreach (self::REASONS as $reason => $type) {
@@ -41,17 +35,20 @@ class EventCreditReasonsOwnTypeTest extends TestCase
         }
     }
 
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_the_weekly_cp_reason_is_accepted_on_its_own_type_and_the_events_register_no_type_slot(): void
     {
         $this->assertSame('weekly_cp', PanelSlots::get('wallet.credit_reason', 'weekly-cp')['type']);
         $this->assertSame([], PanelSlots::all('wallet.credit_type'), 'wallet 1.13.7 took the type slot away: the manifest declares the types');
     }
 
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_a_closed_events_feature_leaves_no_reason(): void
     {
-        if (! Schema::hasTable('app_features')) {
-            $this->markTestSkipped('app_features is missing');
-        }
         $before = DB::table('app_features')->where('slug', 'events')->first();
         $row = ['name' => 'Events', 'name_ar' => 'الفعاليات', 'slug' => 'events', 'created_at' => now(), 'updated_at' => now()];
         $before === null ? DB::table('app_features')->insert($row + ['status' => 0]) : DB::table('app_features')->where('slug', 'events')->update(['status' => 0]);
