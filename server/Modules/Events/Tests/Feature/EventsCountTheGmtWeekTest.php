@@ -12,7 +12,7 @@ use Modules\Events\Tests\Support\RunsOnAnotherServerClock;
 use Tests\TestCase;
 
 /**
- * The owner's rule (12-02): one clock for every day and week. The day starts at 00:00 GMT and the event week runs from Sunday 00:00 GMT to Saturday, with no
+ * One clock for every day and week. The day starts at 00:00 GMT and the event week runs from Sunday 00:00 GMT to Saturday, with no
  * setting; a server whose APP_TIMEZONE is Dubai or New York counts the same rounds as one on GMT. Real rows, the real scopes, on both clocks:
  *  - Saturday 23:30 GMT is already Sunday in Dubai and Sunday 00:00 GMT is still Saturday evening in New York, so a clock that follows the server moves the
  *    round by a day in one of them.
