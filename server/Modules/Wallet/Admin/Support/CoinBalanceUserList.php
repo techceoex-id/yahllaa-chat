@@ -32,13 +32,29 @@ final class CoinBalanceUserList
         ]);
 
         UserGridColumns::hide('coin_balance', 'wallet', ['users']);
+        // `?coins=1` shows the columns for EVERY user (the list is not filtered); `?have_coins=1` keeps the old meaning:
+        // only the accounts with a balance, richest first, with the columns.
         UserGridColumns::register('coin_balance', 'wallet', 'coins', null, null, self::SCREENS, 5, null, null, function ($column, $grid, string $screen) {
             $column->display(function ($value) {
                 $tone = $value > 10000 ? 'success' : ($value > 1000 ? 'warning' : 'neutral');
 
                 return '<span class="pnl-badge pnl-badge--' . $tone . '">' . \App\Admin\Support\DiamondIcon::html('user') . ' <bdi dir="ltr">' . e(number_format((int) $value)) . '</bdi></span>';
             });
-        }, null, 'name', fn (): bool => self::onPlatform(request()) && self::asked(request()));
+        }, null, 'name', fn (): bool => self::onPlatform(request()) && self::columnsAsked(request()));
+
+        UserGridColumns::register('exchange_diamonds', 'wallet', 'diamonds', null, null, self::SCREENS, 6, null, null, function ($column, $grid, string $screen) {
+            $column->display(function ($value) {
+                $tone = $value > 10000 ? 'success' : ($value > 1000 ? 'warning' : 'neutral');
+
+                return '<span class="pnl-badge pnl-badge--' . $tone . '">' . \App\Admin\Support\DiamondIcon::html('user') . ' <bdi dir="ltr">' . e(number_format((int) $value)) . '</bdi></span>';
+            });
+        }, null, 'name', fn (): bool => self::onPlatform(request()) && self::columnsAsked(request()));
+    }
+
+    /** the columns are shown when the list is asked for balances: have_coins (only holders) or coins (everyone) */
+    private static function columnsAsked(Request $request): bool
+    {
+        return self::asked($request) || $request->coins == 1;
     }
 
     /** the platform admin's own panel: the portals are served under their own prefix (country, region, bd, ...) */
