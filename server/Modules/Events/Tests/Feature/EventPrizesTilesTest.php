@@ -111,7 +111,7 @@ class EventPrizesTilesTest extends TestCase
         $this->assertNull($tiles[4]['days'], 'an amount has no days');
     }
 
-    /** owner 2026-11-19: one coin picture for the whole app, the admin changes it; no event names a coin path of its own */
+    /** One coin picture for the whole app, the admin changes it; no event names a coin path of its own */
     public function test_a_coin_prize_with_no_picture_of_its_own_gets_the_wallets_coin_and_follows_the_admin(): void
     {
         $this->register();
@@ -145,7 +145,7 @@ class EventPrizesTilesTest extends TestCase
         $this->assertSame(getImagePath(\Modules\Wallet\Support\CoinImageMirror::COIN_PATH), EventPrizes::coinPicture(), 'the admin uploaded one: the events show it');
     }
 
-    /** owner 2026-11-20: an event page draws a prize by its still picture: an <img> cannot draw an animation */
+    /** An event page draws a prize by its still picture: an <img> cannot draw an animation */
     public function test_the_animated_files_are_known_and_a_still_is_never_one(): void
     {
         foreach (['a/b.svga', 'a/b.SVGA', 'x.mp4', 'x.webm', 'x.mov', 'x.json', 'x.lottie', 'a/b.svga?v=3'] as $path) {
