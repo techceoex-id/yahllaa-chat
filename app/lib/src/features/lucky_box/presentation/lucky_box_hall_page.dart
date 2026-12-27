@@ -139,6 +139,7 @@ class _LuckyBoxHallPageState extends State<LuckyBoxHallPage> {
       builder: (sheetContext) {
         var typeIndex = 0;
         var count = (_types[typeIndex]['users_num'] as num?)?.toInt() ?? 1;
+        var sendGlobal = widget.venueId == null;
         return StatefulBuilder(builder: (context, setSheetState) {
           final type = _types[typeIndex];
           final maxCount = (type['users_num'] as num?)?.toInt() ?? 1;
@@ -151,6 +152,37 @@ class _LuckyBoxHallPageState extends State<LuckyBoxHallPage> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (widget.venueId != null) ...[
+                    Text(LuckyBoxStrings.of('send_to'),
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ChoiceChip(
+                            label: Text(LuckyBoxStrings.of('to_global')),
+                            selected: sendGlobal,
+                            onSelected: (_) => setSheetState(() => sendGlobal = true),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: ChoiceChip(
+                            label: Text(LuckyBoxStrings.of('to_room')),
+                            selected: !sendGlobal,
+                            onSelected: (_) => setSheetState(() => sendGlobal = false),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (sendGlobal)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(LuckyBoxStrings.of('to_global_hint'),
+                            style: Theme.of(context).textTheme.bodySmall),
+                      ),
+                    const SizedBox(height: 10),
+                  ],
                   Text(LuckyBoxStrings.of('choose_type'),
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
@@ -202,7 +234,7 @@ class _LuckyBoxHallPageState extends State<LuckyBoxHallPage> {
                             LuckyBoxParam(
                               boxId: '${type['id']}',
                               quantity: '$count',
-                              venueId: widget.venueId,
+                              venueId: sendGlobal ? null : widget.venueId,
                             ),
                           ),
                           child: Text(LuckyBoxStrings.of('send')),

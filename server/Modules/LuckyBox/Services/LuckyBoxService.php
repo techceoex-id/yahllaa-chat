@@ -94,16 +94,20 @@ final class LuckyBoxService
         });
 
         /** @var BoxUse $use */
-        $use = $result['use'];
+        $use = $result['use']->load(['user', 'box']);
+        $payload = ['box' => BoxUseResource::payload($use, (int) $sender->id)];
 
         if ($use->venue_id) {
-            self::sendFrame((int) $use->venue_id, (int) $sender->id, 'showluckybox', [
-                'box' => BoxUseResource::payload($use->load(['user', 'box']), (int) $sender->id),
-            ]);
+            self::sendFrame((int) $use->venue_id, (int) $sender->id, 'showluckybox', $payload);
             if ((int) $use->type === self::TYPE_SUPER) {
-                self::sendFrame((int) $use->venue_id, (int) $sender->id, 'bannerSuperBox', [
-                    'box' => BoxUseResource::payload($use, (int) $sender->id),
-                ]);
+                self::sendFrame((int) $use->venue_id, (int) $sender->id, 'bannerSuperBox', $payload);
+                self::broadcastPublicRooms((int) $sender->id, 'bannerSuperBox', $payload, (int) $use->venue_id);
+            }
+        } else {
+            // kotak global: tampil di arena dan di semua room publik
+            self::broadcastPublicRooms((int) $sender->id, 'showluckybox', $payload);
+            if ((int) $use->type === self::TYPE_SUPER) {
+                self::broadcastPublicRooms((int) $sender->id, 'bannerSuperBox', $payload);
             }
         }
 
@@ -193,17 +197,24 @@ final class LuckyBoxService
         /** @var BoxUse $use */
         $use = $outcome['use'];
 
+        $use = $use->load(['user', 'box']);
+        $winnerPayload = [
+            'box' => BoxUseResource::payload($use, (int) $user->id),
+            'winner' => ['user_id' => (int) $user->id, 'coins' => (int) $outcome['coins']],
+        ];
+        $hidePayload = ['box_id' => (int) $use->id];
+
         if ($use->venue_id) {
             if ($outcome['kind'] === 'normal') {
-                self::sendFrame((int) $use->venue_id, (int) $user->id, 'winnerLuckyBox', [
-                    'box' => BoxUseResource::payload($use, (int) $user->id),
-                    'winner' => ['user_id' => (int) $user->id, 'coins' => (int) $outcome['coins']],
-                ]);
+                self::sendFrame((int) $use->venue_id, (int) $user->id, 'winnerLuckyBox', $winnerPayload);
             }
             if ($outcome['closed']) {
-                self::sendFrame((int) $use->venue_id, (int) $user->id, 'hideluckybox', [
-                    'box_id' => (int) $use->id,
-                ]);
+                self::sendFrame((int) $use->venue_id, (int) $user->id, 'hideluckybox', $hidePayload);
+            }
+        } elseif ($outcome['kind'] === 'normal') {
+            self::broadcastPublicRooms((int) $user->id, 'winnerLuckyBox', $winnerPayload);
+            if ($outcome['closed']) {
+                self::broadcastPublicRooms((int) $user->id, 'hideluckybox', $hidePayload);
             }
         }
 
@@ -333,16 +344,25 @@ final class LuckyBoxService
         /** @var BoxUse $use */
         $use = $outcome['use'];
 
-        if ($use->venue_id) {
-            if ((int) $use->type === self::TYPE_SUPER) {
-                $payload = [
-                    'box' => BoxUseResource::payload($use, null),
-                    'winners' => $outcome['winners'],
-                ];
+        $use = $use->load(['user', 'box']);
+        if ((int) $use->type === self::TYPE_SUPER) {
+            $payload = [
+                'box' => BoxUseResource::payload($use, null),
+                'winners' => $outcome['winners'],
+            ];
+            if ($use->venue_id) {
                 self::sendFrame((int) $use->venue_id, (int) $use->user_id, 'bannerSuperBox', $payload);
                 self::sendFrame((int) $use->venue_id, (int) $use->user_id, 'winnerLuckyBox', $payload);
+            }
+            // pemenang Super Box diumumkan ke semua room publik
+            self::broadcastPublicRooms((int) $use->user_id, 'bannerSuperBox', $payload, $use->venue_id ? (int) $use->venue_id : null);
+            self::broadcastPublicRooms((int) $use->user_id, 'winnerLuckyBox', $payload, $use->venue_id ? (int) $use->venue_id : null);
+        } else {
+            $hidePayload = ['box_id' => (int) $use->id];
+            if ($use->venue_id) {
+                self::sendFrame((int) $use->venue_id, (int) $use->user_id, 'hideluckybox', $hidePayload);
             } else {
-                self::sendFrame((int) $use->venue_id, (int) $use->user_id, 'hideluckybox', ['box_id' => (int) $use->id]);
+                self::broadcastPublicRooms((int) $use->user_id, 'hideluckybox', $hidePayload);
             }
         }
 
@@ -365,6 +385,37 @@ final class LuckyBoxService
         } catch (\Throwable $e) {
             Log::warning('luckybox.frame_failed', ['venue_id' => $venueId, 'message' => $message, 'error' => $e->getMessage()]);
         }
+    }
+
+    /** Kirim satu frame ke semua room publik (VoiceRooms: box_venue.public_ids); $excludeVenueId dilewati supaya room itu tidak dapat dua kali. */
+    public static function broadcastPublicRooms(int $fromUserId, string $message, array $payload = [], ?int $excludeVenueId = null): int
+    {
+        if (! FeatureCalls::has('box_venue.public_ids')) {
+            return 0;
+        }
+
+        try {
+            $ids = FeatureCalls::call('box_venue.public_ids', []);
+        } catch (\Throwable $e) {
+            Log::warning('luckybox.public_ids_failed', ['error' => $e->getMessage()]);
+
+            return 0;
+        }
+        if (! is_array($ids)) {
+            return 0;
+        }
+
+        $sent = 0;
+        foreach (array_slice($ids, 0, 500) as $id) {
+            $venueId = (int) $id;
+            if ($venueId < 1 || ($excludeVenueId !== null && $venueId === $excludeVenueId)) {
+                continue;
+            }
+            self::sendFrame($venueId, $fromUserId, $message, $payload);
+            $sent++;
+        }
+
+        return $sent;
     }
 
     /** Kotak Super terakhir yang sudah selesai dengan pemenang (untuk banner di arena), 24 jam terakhir. */

@@ -12,7 +12,7 @@ Kotak koin Normal dan Super untuk arena dan voice room. Slug `luckybox`, switch 
   ke pengirim.
 - **Room (venue)**: kotak bisa dilempar ke room (`venue_id`); hanya anggota room itu yang bisa menangkap. Frame room yang dikirim:
   `showluckybox`, `winnerLuckyBox`, `hideluckybox`, `bannerSuperBox` (lewat `box_venue.frame` milik VoiceRooms).
-- **Arena**: kotak tanpa `venue_id` tampil di arena untuk semua user.
+- **Arena / global**: kotak tanpa `venue_id` tampil di arena untuk semua user; frame `showluckybox` / `winnerLuckyBox` / `hideluckybox` juga dikirim ke semua room publik (`box_venue.public_ids`). Kotak Super (global maupun room) mengirim banner `bannerSuperBox` ke semua room publik saat dikirim dan saat pemenang diundi.
 
 ## API aplikasi
 

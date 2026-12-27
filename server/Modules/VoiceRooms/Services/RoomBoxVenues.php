@@ -31,6 +31,21 @@ final class RoomBoxVenues
 
             return PublicRoomAnnouncement::allowsRoom($room);
         });
+        // semua room publik (tanpa password dan tidak disembunyikan pemiliknya): tujuan banner Super Box / kotak global
+        FeatureCalls::register('box_venue.public_ids', 'rooms', function (): array {
+            $rooms = \Modules\VoiceRooms\Entities\Room::query()
+                ->with('owner')
+                ->where(fn ($q) => $q->whereNull('room_pass')->orWhere('room_pass', ''))
+                ->orderByDesc('id')
+                ->limit(500)
+                ->get(['id', 'room_pass', 'uid']);
+
+            return $rooms->filter(fn ($room): bool => PublicRoomAnnouncement::allowsRoom($room))
+                ->pluck('id')
+                ->map(fn ($id): int => (int) $id)
+                ->values()
+                ->all();
+        });
         FeatureCalls::register('box_venue.owned_in', 'rooms', fn (array $countryIds) => app(RoomStage::class)->roomIdsOwnedIn($countryIds));
     }
 }
