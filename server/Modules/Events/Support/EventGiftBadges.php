@@ -8,7 +8,7 @@ use App\Support\FeatureSwitch;
 use Modules\Events\Entities\WeeklyStar;
 
 /**
- * The badge an event puts on the gifts it counts (owner, 2026-11-16: a gift tied to an event wears the event's name, in whatever section
+ * The badge an event puts on the gifts it counts (a gift tied to an event wears the event's name, in whatever section
  * of the gifts box it sits). Every event kind that picks gifts (the weekly_stars rows and their `weekly_star_gifts`) registers itself once,
  * from its own provider:
  *
