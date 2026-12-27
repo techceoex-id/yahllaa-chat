@@ -244,6 +244,61 @@ Route::middleware(['api'])->prefix('api/v1/rooms')->group(function () {
         return response()->json(array_merge($grid, ['state' => $grid]));
     };
 
+    // Webhook LiveKit: saat peserta benar-benar keluar dari room (aplikasi ditutup / koneksi putus),
+    // kursi miknya dikosongkan. Tanpa ini baris room_microphones tetap menempel ("kursi kosong tapi
+    // diklik ada user"). LiveKit menandatangani webhook dengan JWT HS256 memakai API secret kita.
+    Route::post('livekit/webhook', function (\Illuminate\Http\Request $r) use ($snapshot, $pushLiveKit) {
+        $key = (string) env('LIVEKIT_API_KEY', '');
+        $sec = (string) env('LIVEKIT_API_SECRET', '');
+        $tok = trim((string) preg_replace('/^Bearer\s+/i', '', (string) $r->header('Authorization', '')));
+        $parts = explode('.', $tok);
+        if (count($parts) !== 3 || $key === '' || $sec === '') {
+            return response()->json(['ok' => false], 401);
+        }
+        [$h64, $p64, $s64] = $parts;
+        $expected = rtrim(strtr(base64_encode(hash_hmac('sha256', $h64 . '.' . $p64, $sec, true)), '+/', '-_'), '=');
+        if (! hash_equals($expected, $s64)) {
+            return response()->json(['ok' => false], 401);
+        }
+        $claims = json_decode((string) base64_decode(strtr($p64, '-_', '+/')), true);
+        if (! is_array($claims) || ($claims['iss'] ?? '') !== $key) {
+            return response()->json(['ok' => false], 401);
+        }
+        $raw = $r->getContent();
+        if (isset($claims['sha256']) && ! hash_equals((string) $claims['sha256'], base64_encode(hash('sha256', $raw, true)))) {
+            return response()->json(['ok' => false], 401);
+        }
+
+        $event = (string) ($r->input('event') ?? '');
+        $roomName = (string) ($r->input('room.name') ?? '');
+        $roomId = preg_match('/^room_(\d+)$/', $roomName, $m) ? (int) $m[1] : 0;
+        if ($roomId <= 0) {
+            return response()->json(['ok' => true]);
+        }
+        $db = \Illuminate\Support\Facades\DB::table('room_microphones');
+
+        if ($event === 'room_finished') {
+            (clone $db)->where('room_id', $roomId)->delete();
+            return response()->json(['ok' => true]);
+        }
+
+        if ($event === 'participant_left') {
+            $identity = (string) ($r->input('participant.identity') ?? '');
+            $uid = (int) explode('-', $identity)[0];
+            if ($uid > 0 && (clone $db)->where('room_id', $roomId)->where('user_id', $uid)->exists()) {
+                // Reconnect memutus sesi lama dengan identity yang sama: hanya kosongkan kursi bila user benar-benar tidak ada lagi.
+                $stillThere = \Modules\AgoraRoom\Services\LiveKitPresence::isPresent($roomId, $uid);
+                if ($stillThere === false) {
+                    (clone $db)->where('room_id', $roomId)->where('user_id', $uid)->delete();
+                    $grid = $snapshot($roomId)->getData(true);
+                    $pushLiveKit($roomId, array_merge(['type' => '_seat_update'], $grid));
+                }
+            }
+        }
+
+        return response()->json(['ok' => true]);
+    });
+
     Route::get('{room}/seats', function ($room) use ($snapshot) { return $snapshot((int) $room); });
     Route::get('{room}/seats/{seat}', function ($room) use ($snapshot) { return $snapshot((int) $room); });
 
