@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Modules\Events\Entities\WeeklyStar;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FillsRows;
 use Tests\TestCase;
 
@@ -27,7 +28,7 @@ final class WeeklyCpBoardsThroughThePortTest extends TestCase
     {
         parent::setUp();
         if (! \App\Support\FeatureSwitch::isOn('gifts')) {
-            $this->markTestSkipped('The gifts feature is switched off on this server (app_features.gifts = 0): the events pick their gifts through it.');
+            $this->fail('The gifts feature is installed and switched off here (app_features.gifts = 0): the events pick their gifts through it.');
         }
         $this->withoutMiddleware([
             \App\Http\Middleware\CheckLatestToken::class,
@@ -78,6 +79,10 @@ final class WeeklyCpBoardsThroughThePortTest extends TestCase
         DB::table('f_cp__gift_logs')->insert(['cp_id' => $cp, 'gift_id' => $giftId, 'amount' => $price, 'created_at' => now()]);
     }
 
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
+    #[Group('needs:Gifts')]
+    #[Group('needs:Profile')]
     public function test_the_public_page_ranks_the_couples_and_places_the_viewer(): void
     {
         $token = $this->viewer->createToken('wcb')->plainTextToken;
