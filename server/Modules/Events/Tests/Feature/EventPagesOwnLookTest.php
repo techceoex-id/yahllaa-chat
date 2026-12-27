@@ -1,9 +1,10 @@
 <?php
 
 namespace Modules\Events\Tests\Feature;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
- * Each event is a plugin with its own look (owner, 2026-11-13, confirmed 2026-11-15): its colours, its pictures and its rules live in the plugin
+ * Each event is a plugin with its own look: its colours, its pictures and its rules live in the plugin
  * (Resources/public/events/<name>/tokens.css, look.css and the SVG), and the page never reads the app's theme. So the page is the same, byte for byte,
  * whether the app asks for `theme=dark` or `theme=light` or sends none, and no colour is typed outside the plugin's tokens.
  */
@@ -23,6 +24,9 @@ class EventPagesOwnLookTest extends EventsQaTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('pages')]
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_the_page_is_the_same_in_dark_light_and_with_no_theme(string $page): void
     {
         $dark = $this->get($page . '?lang=en&theme=dark')->assertOk()->getContent();
@@ -36,6 +40,9 @@ class EventPagesOwnLookTest extends EventsQaTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('pages')]
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_the_page_links_only_its_own_plugin_files_and_includes_no_shared_look(string $page): void
     {
         [$module, $folder, $class] = self::PAGES[$page];
@@ -48,6 +55,9 @@ class EventPagesOwnLookTest extends EventsQaTestCase
         $this->assertStringNotContainsString('--ev-place-1:', $html, 'the shared look of the events is gone');
     }
 
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_the_shared_look_is_gone_from_the_events_base(): void
     {
         $this->assertFileDoesNotExist(base_path('Modules/Events/Resources/views/webview/look.blade.php'));
@@ -61,6 +71,9 @@ class EventPagesOwnLookTest extends EventsQaTestCase
         }
     }
 
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_no_colour_is_typed_outside_the_plugin_tokens(): void
     {
         foreach (self::PAGES as [$module, $folder]) {
@@ -78,6 +91,9 @@ class EventPagesOwnLookTest extends EventsQaTestCase
         }
     }
 
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_every_picture_a_page_draws_exists_in_its_plugin(): void
     {
         foreach (array_unique(array_map(fn (array $p) => $p[0] . '|' . $p[1], self::PAGES)) as $key) {
@@ -102,6 +118,7 @@ class EventPagesOwnLookTest extends EventsQaTestCase
         }
     }
 
+    #[Group('needs:EventWeeklyCp')]
     public function test_the_old_cp_reward_pictures_of_unknown_origin_are_not_used_any_more(): void
     {
         foreach ($this->sources('EventWeeklyCp') as $path => $text) {
