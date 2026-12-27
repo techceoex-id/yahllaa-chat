@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Events\Tests\Feature\Rbac;
 
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Feature\Rbac\HandleActionListsGoldenTest;
 
 use App\Admin\Support\HandleActionPolicy;
@@ -35,9 +36,11 @@ final class EventsHandleActionRegistrationTest extends TestCase
     /** the entries other features registered under the events' slug exist only where that feature's module is installed */
     private function installedOwners(): array
     {
-        return array_filter(self::OWNERS, fn (string $slug, string $class): bool => \Nwidart\Modules\Facades\Module::isEnabled(explode('\\', $class)[1]), ARRAY_FILTER_USE_BOTH);
+        return array_filter(self::OWNERS, fn (string $slug, string $class): bool => \Modules\Events\Tests\Support\AddOns::on(explode('\\', $class)[1]), ARRAY_FILTER_USE_BOTH);
     }
 
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_the_providers_register_the_events_entries_with_the_values_the_base_used_to_hold(): void
     {
         foreach (self::ACTIONS as $class => $rule) {
