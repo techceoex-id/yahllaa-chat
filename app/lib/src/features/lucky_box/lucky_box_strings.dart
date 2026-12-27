@@ -1,0 +1,71 @@
+/// Teks fitur Lucky Box dalam bahasa yang dikirim fitur ini (Indonesia, Inggris, Arab). Bahasa diatur modul saat mulai
+/// dan setiap ganti bahasa; bahasa yang tidak ada di sini membaca Inggris.
+class LuckyBoxStrings {
+  const LuckyBoxStrings._();
+
+  static const String luckyBox = "Lucky Box";
+
+  static String language = 'en';
+
+  static const Map<String, Map<String, String>> _texts = {
+    'title': {'id': 'Lucky Box', 'en': 'Lucky Box', 'ar': 'Lucky Box'},
+    'arena': {'id': 'Arena Lucky Box', 'en': 'Lucky Box Arena', 'ar': 'ساحة Lucky Box'},
+    'room_boxes': {'id': 'Kotak di Room Ini', 'en': 'Boxes in This Room', 'ar': 'صناديق هذه الغرفة'},
+    'send_box': {'id': 'Lempar Kotak', 'en': 'Send a Box', 'ar': 'إرسال صندوق'},
+    'history': {'id': 'Riwayat', 'en': 'History', 'ar': 'السجل'},
+    'refresh': {'id': 'Muat ulang', 'en': 'Refresh', 'ar': 'تحديث'},
+    'empty': {'id': 'Belum ada kotak terbuka.', 'en': 'No open boxes yet.', 'ar': 'لا توجد صناديق مفتوحة بعد.'},
+    'normal': {'id': 'Normal', 'en': 'Normal', 'ar': 'عادي'},
+    'super': {'id': 'Super', 'en': 'Super', 'ar': 'سوبر'},
+    'catch': {'id': 'Tangkap +{coins}', 'en': 'Catch +{coins}', 'ar': 'افتح +{coins}'},
+    'join_super': {'id': 'Ikut Daftar', 'en': 'Join List', 'ar': 'انضم للقائمة'},
+    'your_box': {'id': 'Kotak Anda', 'en': 'Your box', 'ar': 'صندوقك'},
+    'catchers': {'id': '{used}/{total} penangkap', 'en': '{used}/{total} catchers', 'ar': '{used}/{total} مشاركين'},
+    'share_each': {'id': 'Per penangkap {coins}', 'en': '{coins} each', 'ar': '{coins} لكل مشارك'},
+    'ends_in': {'id': 'Sisa {time}', 'en': '{time} left', 'ar': 'متبقي {time}'},
+    'expired': {'id': 'Waktu habis', 'en': 'Expired', 'ar': 'انتهى الوقت'},
+    'coins': {'id': 'Koin', 'en': 'Coins', 'ar': 'الكوينز'},
+    'super_banner': {'id': 'Pemenang Super Box', 'en': 'Super Box winners', 'ar': 'فائزو صندوق السوبر'},
+    'super_banner_line': {'id': '{count} pemenang · {coins} koin', 'en': '{count} winners · {coins} coins', 'ar': '{count} فائز · {coins} كوينز'},
+    'choose_type': {'id': 'Pilih jenis kotak', 'en': 'Choose a box type', 'ar': 'اختر نوع الصندوق'},
+    'choose_count': {'id': 'Jumlah penangkap: {count}', 'en': 'Catchers: {count}', 'ar': 'عدد المشاركين: {count}'},
+    'send': {'id': 'Lempar', 'en': 'Send', 'ar': 'إرسال'},
+    'cancel': {'id': 'Batal', 'en': 'Cancel', 'ar': 'إلغاء'},
+    'not_enough_coins': {'id': 'Koin tidak cukup.', 'en': 'Not enough coins.', 'ar': 'الكوينز غير كافية.'},
+    'send_failed': {'id': 'Gagal mengirim kotak.', 'en': 'Could not send the box.', 'ar': 'تعذّر إرسال الصندوق.'},
+    'pick_failed': {'id': 'Gagal menangkap kotak.', 'en': 'Could not catch the box.', 'ar': 'تعذّر فتح الصندوق.'},
+    'sent': {'id': 'Kotak terkirim.', 'en': 'Box sent.', 'ar': 'تم إرسال الصندوق.'},
+    'picked': {'id': 'Anda dapat {coins} koin!', 'en': 'You got {coins} coins!', 'ar': 'حصلت على {coins} كوينز!'},
+    'joined': {'id': 'Anda masuk daftar tunggu Super Box.', 'en': 'You joined the Super Box waiting list.', 'ar': 'انضممت إلى قائمة صندوق السوبر.'},
+    'history_empty': {'id': 'Belum ada riwayat.', 'en': 'No history yet.', 'ar': 'لا يوجد سجل بعد.'},
+    'history_sent': {'id': 'Dikirim', 'en': 'Sent', 'ar': 'أُرسل'},
+    'history_picked': {'id': 'Ditangkap', 'en': 'Caught', 'ar': 'تم فتحه'},
+    'won': {'id': 'Menang {coins}', 'en': 'Won {coins}', 'ar': 'ربح {coins}'},
+    'waiting_draw': {'id': 'Menunggu undian', 'en': 'Waiting for the draw', 'ar': 'بانتظار السحب'},
+  };
+
+  static String of(String key, [Map<String, String> values = const {}]) {
+    final row = _texts[key];
+    var text = row == null ? key : (row[language] ?? row['en'] ?? key);
+    values.forEach((name, value) => text = text.replaceAll('{$name}', value));
+    return text;
+  }
+
+  static String coins(int value) {
+    final digits = value.abs().toString();
+    final buf = StringBuffer();
+    for (var i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) buf.write(',');
+      buf.write(digits[i]);
+    }
+    return '${value < 0 ? '-' : ''}$buf';
+  }
+
+  static String duration(int seconds) {
+    if (seconds <= 0) return '00:00:00';
+    final h = (seconds ~/ 3600).toString().padLeft(2, '0');
+    final m = ((seconds % 3600) ~/ 60).toString().padLeft(2, '0');
+    final s = (seconds % 60).toString().padLeft(2, '0');
+    return '$h:$m:$s';
+  }
+}

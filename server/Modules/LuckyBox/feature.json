@@ -1,0 +1,88 @@
+{
+    "contract": "2.1",
+    "slug": "luckybox",
+    "kind": "feature",
+    "version": "1.0.0",
+    "name": {
+        "key": "luckybox::feature.name"
+    },
+    "description": {
+        "key": "luckybox::feature.description"
+    },
+    "app_switch": "luckybox",
+    "requires": [
+        "base:users@1"
+    ],
+    "optional": [
+        "wallet",
+        "voice_rooms"
+    ],
+    "namespace": "Modules\\LuckyBox",
+    "slots": {
+        "data": {
+            "tables": [
+                "lucky_boxes",
+                "box_uses",
+                "box_picks"
+            ],
+            "grandfathered": [
+                "lucky_boxes",
+                "box_uses",
+                "box_picks"
+            ],
+            "alters": [
+                {
+                    "table": "admin_menu",
+                    "kind": "dml",
+                    "reason": "Modul menanam menu sidebar Lucky Box sendiri (seperti modul Badges)."
+                },
+                {
+                    "table": "admin_permissions",
+                    "kind": "dml",
+                    "reason": "Modul menanam izin panel Lucky Box sendiri."
+                },
+                {
+                    "table": "admin_role_permissions",
+                    "kind": "dml",
+                    "reason": "Memberi izin panel Lucky Box ke role yang sudah ada."
+                }
+            ]
+        },
+        "schedules": [
+            {
+                "command": "luckybox:close-expired",
+                "every": "5 minutes"
+            }
+        ],
+        "panel_screens": [
+            {
+                "id": "admin-lucky-boxes",
+                "path": "lucky-boxes",
+                "scope": "global",
+                "narrow": "none",
+                "controller": "Modules\\LuckyBox\\Http\\Controllers\\Admin\\BoxTypeController",
+                "models": [
+                    "Modules\\LuckyBox\\Entities\\Box"
+                ]
+            },
+            {
+                "id": "admin-lucky-box-uses",
+                "path": "lucky-box-uses",
+                "scope": "global",
+                "narrow": "none",
+                "controller": "Modules\\LuckyBox\\Http\\Controllers\\Admin\\BoxUseController",
+                "models": [
+                    "Modules\\LuckyBox\\Entities\\BoxUse"
+                ]
+            },
+            {
+                "id": "admin-lucky-box-settings",
+                "path": "lucky-box-settings",
+                "scope": "global",
+                "narrow": "none",
+                "controller": "Modules\\LuckyBox\\Http\\Controllers\\Admin\\BoxSettingController",
+                "models": []
+            }
+        ]
+    }
+}

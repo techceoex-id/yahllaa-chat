@@ -20,7 +20,7 @@ void openRoomBoxes(BuildContext context, String roomId) {
 final RoomTool roomBoxesTool = RoomTool(
   id: 'room_boxes',
   order: 45,
-  feature: 'lucky_box',
+  feature: 'luckybox',
   placement: RoomToolPlacement.sheet,
   builder: (context, room) => GestureDetector(
     key: const ValueKey('room_boxes_tile'),

@@ -1,0 +1,11 @@
+# Declares this feature to tools/apply_features.py (see tools/README.md): nothing else lists it.
+# Lucky Box (modul server `luckybox`): arena kotak koin Normal/Super + kotak di voice room.
+id: lucky_box
+enabled: true
+paths: [features/lucky_box]
+components: [idempotency_key]
+requires: [room]
+# Words that name this feature: the base may not carry them.
+guard: lucky_box ~ LuckyBox(Hall|Module|Remote|EndPoints)
+modules:
+  - {class: LuckyBoxModule, path: features/lucky_box/lucky_box_module.dart, order: 330}

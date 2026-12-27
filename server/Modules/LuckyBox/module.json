@@ -1,0 +1,14 @@
+{
+    "name": "LuckyBox",
+    "alias": "luckybox",
+    "description": "Lucky Box: kotak koin Normal dan Super yang dilempar ke arena atau voice room.",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\LuckyBox\\Providers\\LuckyBoxServiceProvider",
+        "Modules\\LuckyBox\\Providers\\RouteServiceProvider"
+    ],
+    "aliases": {},
+    "files": [],
+    "requires": []
+}
