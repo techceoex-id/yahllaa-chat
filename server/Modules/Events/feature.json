@@ -2,7 +2,7 @@
     "contract": "2.1",
     "slug": "events",
     "kind": "feature",
-    "version": "1.4.26",
+    "version": "1.4.27",
     "name": {
         "key": "events::feature.name"
     },
@@ -76,6 +76,11 @@
                     "table": "feature_panel_rows",
                     "kind": "dml",
                     "reason": "the record_the_events_panel_rows migration records the permissions and the menu rows that already exist on a server as the feature's own (a record only; nothing is created, changed or removed)"
+                },
+                {
+                    "table": "app_features",
+                    "kind": "dml",
+                    "reason": "2026_12_14_110000_name_the_event_cards_as_the_market_names_them gives the cards of the events and their add-ons the names of the market; only a name an install wrote is changed, and the status of a switch is never touched"
                 }
             ]
         },
@@ -140,6 +145,7 @@
         "panel_screens": [
             {
                 "id": "admin-general-rols",
+                "narrow": "none",
                 "path": "general-rols",
                 "scope": "global",
                 "controller": "Modules\\Events\\Http\\Controllers\\web\\GeneralRoleController",
@@ -160,6 +166,7 @@
             },
             {
                 "id": "admin-event-reports",
+                "narrow": "none",
                 "path": "event-reports",
                 "scope": "global",
                 "controller": "Modules\\Events\\Http\\Controllers\\web\\EventReportController",
