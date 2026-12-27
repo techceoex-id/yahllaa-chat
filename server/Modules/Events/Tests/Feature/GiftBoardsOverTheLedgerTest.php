@@ -6,6 +6,7 @@ namespace Modules\Events\Tests\Feature;
 use Modules\Gifts\Support\GiftLedger\GiftLedger;
 use Illuminate\Support\Fluent;
 use Modules\Events\Support\GiftBoards;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * What the gift events build on the ledger (GiftBoards): the rows dressed with their users under the side's own name, the totals as the
@@ -37,6 +38,7 @@ class GiftBoardsOverTheLedgerTest extends EventsQaTestCase
         $this->insertGiftLog(['giftId' => 983001, 'sender_id' => $this->u['low'], 'receiver_id' => $this->u['rcv'], 'roomowner_id' => $this->u['owner'], 'giftPrice' => 9999, 'created_at' => '2033-05-20 10:00:00']);
     }
 
+    #[Group('needs:Gifts')]
     public function test_the_top_rows_carry_the_id_the_total_and_the_user_under_the_sides_own_names(): void
     {
         $top = GiftBoards::top(GiftLedger::SIDE_SENDER, self::FROM, self::TO, [983001], false, 2, ['profile']);
@@ -53,6 +55,7 @@ class GiftBoardsOverTheLedgerTest extends EventsQaTestCase
         $this->assertSame('gb-rcv', $receivers->first()->receiver->name);
     }
 
+    #[Group('needs:Gifts')]
     public function test_the_room_owner_board_is_pk_only_when_asked_and_never_ranks_owner_zero(): void
     {
         $owners = GiftBoards::top(GiftLedger::SIDE_PLACE_OWNER, self::FROM, self::TO, null, true, 10);
@@ -65,6 +68,7 @@ class GiftBoardsOverTheLedgerTest extends EventsQaTestCase
         $this->assertNotContains(0, $any->pluck('roomowner_id')->all());
     }
 
+    #[Group('needs:Gifts')]
     public function test_a_user_total_is_whole_units_of_the_event_gifts_inside_the_window(): void
     {
         $this->assertSame(600, GiftBoards::totalOf(GiftLedger::SIDE_SENDER, $this->u['top'], self::FROM, self::TO, [983001]));
@@ -72,6 +76,7 @@ class GiftBoardsOverTheLedgerTest extends EventsQaTestCase
         $this->assertSame(0, GiftBoards::totalOf(GiftLedger::SIDE_SENDER, $this->u['rcv'], self::FROM, self::TO, [983001]));
     }
 
+    #[Group('needs:Gifts')]
     public function test_standing_is_the_total_the_rank_and_the_gap_to_the_user_ahead(): void
     {
         $this->assertSame(['total' => 600, 'rank' => 1, 'gap' => null], GiftBoards::standing(GiftLedger::SIDE_SENDER, $this->u['top'], self::FROM, self::TO, [983001]));
