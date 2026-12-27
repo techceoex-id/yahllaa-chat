@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * The weekly star is ranked on two boards, who SENT the most and who RECEIVED the most, and pays up to the tenth place (owner, 2026-11-15).
+ * The weekly star is ranked on two boards, who SENT the most and who RECEIVED the most, and pays up to the tenth place.
  *
  *  - rewards.side says which board a prize belongs to ('sender' or 'receiver'); every prize that exists is the sender's, which is what the
  *    page ranked before.

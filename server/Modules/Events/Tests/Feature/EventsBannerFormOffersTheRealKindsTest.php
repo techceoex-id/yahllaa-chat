@@ -9,6 +9,7 @@ use App\Support\FeatureSwitch;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
 
@@ -63,6 +64,10 @@ class EventsBannerFormOffersTheRealKindsTest extends TestCase
         return Admin::findOrFail($id);
     }
 
+    #[Group('needs:Banners')]
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_the_carousel_form_offers_the_four_real_kinds(): void
     {
         $labels = BannerEventTargets::labelKeys(BannerEventTargets::CAROUSEL);

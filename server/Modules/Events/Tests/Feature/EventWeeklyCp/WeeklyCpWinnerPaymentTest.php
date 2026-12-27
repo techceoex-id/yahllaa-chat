@@ -11,11 +11,12 @@ use Modules\CP\Ports\CoupleGiftTotals;
 use Modules\CP\Ports\CoupleTotal;
 use Modules\Events\Entities\WeeklyStar;
 use Modules\Events\Tests\Support\FakeCoupleGiftTotals;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FillsRows;
 use Tests\TestCase;
 
 /**
- * The weekly CP winners are paid once and only recorded as paid when the prize really reached them (Mariam, round 2, P2 x2 + P3):
+ * The weekly CP winners are paid once and only recorded as paid when the prize really reached them:
  * a prize the granter refused is not written to cp_winner_rewards (and is logged critical), a winner is claimed by a unique row so a
  * second / racing run pays nothing, the coins carry a ledger key, and a winner whose user is gone never breaks the command.
  */
@@ -61,6 +62,8 @@ final class WeeklyCpWinnerPaymentTest extends TestCase
         return (float) DB::table('users')->where('id', $userId)->value('coin_balance');
     }
 
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:Gifts')]
     public function test_a_coin_prize_is_paid_to_both_with_a_ledger_key_and_recorded(): void
     {
         [$event, $prize] = $this->eventWithPrize('coins', '50');
@@ -80,6 +83,8 @@ final class WeeklyCpWinnerPaymentTest extends TestCase
         $this->assertSame(1, DB::table('cp_winner_rewards')->where('reward_id', $prize)->count());
     }
 
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:Gifts')]
     public function test_a_second_run_for_the_same_couple_pays_nothing(): void
     {
         [$event, $prize] = $this->eventWithPrize('coins', '50');
@@ -94,6 +99,8 @@ final class WeeklyCpWinnerPaymentTest extends TestCase
         $this->assertSame(1, DB::table('cp_winner_rewards')->where('reward_id', $prize)->count());
     }
 
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:Gifts')]
     public function test_the_database_refuses_the_same_couple_twice_for_one_event(): void
     {
         [$event] = $this->eventWithPrize('coins', '50');
@@ -106,6 +113,8 @@ final class WeeklyCpWinnerPaymentTest extends TestCase
         DB::table('weekly_cp_winners')->insert($row);
     }
 
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:Gifts')]
     public function test_a_winner_already_claimed_by_another_run_is_not_paid_by_this_one(): void
     {
         [$event, $prize] = $this->eventWithPrize('coins', '50');
@@ -120,6 +129,8 @@ final class WeeklyCpWinnerPaymentTest extends TestCase
         $this->assertSame(0, DB::table('cp_winner_rewards')->count());
     }
 
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:Gifts')]
     public function test_a_prize_the_granter_refused_is_logged_and_not_recorded_as_given(): void
     {
         [$event, $prize] = $this->eventWithPrize('ware', '5');
@@ -136,6 +147,8 @@ final class WeeklyCpWinnerPaymentTest extends TestCase
         $this->assertSame(1, DB::table('weekly_cp_winners')->where('weekly_cp_id', $event->id)->count(), 'the winner itself still stands');
     }
 
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:Gifts')]
     public function test_a_winner_whose_user_is_gone_does_not_break_the_command_or_the_other_winners(): void
     {
         [$event, $prize] = $this->eventWithPrize('coins', '50');

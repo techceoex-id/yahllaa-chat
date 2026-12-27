@@ -9,6 +9,7 @@ use Modules\CP\Ports\CoupleGiftTotals;
 use Modules\CP\Ports\CoupleTotal;
 use Modules\Events\Entities\WeeklyStar;
 use Modules\Events\Tests\Support\FakeCoupleGiftTotals;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FillsRows;
 use Tests\TestCase;
 
@@ -25,7 +26,7 @@ final class WeeklyCpWinnerRanksThroughThePortTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        // not today's date: the window the command asks for depends on the day it runs; a Sunday, the day the next round opens on (owner 11-27, the week is Sunday to Saturday)
+        // not today's date: the window the command asks for depends on the day it runs; a Sunday, the day the next round opens on (the week is Sunday to Saturday)
         Carbon::setTestNow(Carbon::parse('2026-11-29 00:05:00'));
     }
 
@@ -73,7 +74,7 @@ final class WeeklyCpWinnerRanksThroughThePortTest extends TestCase
     private function eventEndingToday(): WeeklyStar
     {
         if (! \App\Support\FeatureSwitch::isOn('gifts')) {
-            $this->markTestSkipped('The gifts feature is switched off on this server (app_features.gifts = 0): the events pick their gifts through it.');
+            $this->fail('The gifts feature is installed and switched off here (app_features.gifts = 0): the events pick their gifts through it.');
         }
         $event = WeeklyStar::create(['type' => 'weekly_cp', 'start_date' => now()->subDays(7)->toDateString(), 'end_date' => now()->toDateString()]);
         $gifts = [$this->fillRow('gifts'), $this->fillRow('gifts')];
@@ -82,6 +83,8 @@ final class WeeklyCpWinnerRanksThroughThePortTest extends TestCase
         return $event;
     }
 
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:Gifts')]
     public function test_the_top_couples_come_from_the_port_for_the_whole_last_day_and_become_the_winners(): void
     {
         $event = $this->eventEndingToday();
@@ -109,6 +112,8 @@ final class WeeklyCpWinnerRanksThroughThePortTest extends TestCase
         $this->assertEqualsCanonicalizing($event->gifts()->pluck('gifts.id')->all(), $next->gifts()->pluck('gifts.id')->all());
     }
 
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:Gifts')]
     public function test_a_round_that_ended_earlier_counts_its_whole_last_day(): void
     {
         $event = WeeklyStar::create(['type' => 'weekly_cp', 'start_date' => '2026-11-15', 'end_date' => '2026-11-21']);
@@ -121,6 +126,8 @@ final class WeeklyCpWinnerRanksThroughThePortTest extends TestCase
         $this->assertSame('2026-11-22 00:00:00', $this->asked[0][1], 'end exclusive: the last day (21st, a Saturday) counts whole; a round that ends on a Sunday hands that Sunday to the next round (the first test)');
     }
 
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:Gifts')]
     public function test_a_couple_that_already_won_is_not_written_twice(): void
     {
         $event = $this->eventEndingToday();
@@ -133,6 +140,7 @@ final class WeeklyCpWinnerRanksThroughThePortTest extends TestCase
         $this->assertSame(1, DB::table('weekly_cp_winners')->where('weekly_cp_id', $event->id)->count());
     }
 
+    #[Group('needs:EventWeeklyCp')]
     public function test_no_event_ending_today_asks_nobody(): void
     {
         WeeklyStar::create(['type' => 'weekly_cp', 'start_date' => now()->toDateString(), 'end_date' => now()->addWeek()->toDateString()]);
@@ -143,6 +151,8 @@ final class WeeklyCpWinnerRanksThroughThePortTest extends TestCase
         $this->assertSame([], $this->asked);
     }
 
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:Gifts')]
     public function test_an_empty_podium_writes_no_winner_but_still_opens_the_next_week(): void
     {
         $event = $this->eventEndingToday();

@@ -11,10 +11,11 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Modules\Events\Support\EventGiftBadges;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
- * A gift an event counts wears the event name while the round is on, in whatever section of the gifts box it sits (owner, 2026-11-16).
+ * A gift an event counts wears the event name while the round is on, in whatever section of the gifts box it sits.
  * The gifts ask the `gift_badges.events` call once per response; these tests call it the way the gifts do.
  */
 final class EventGiftBadgesTest extends TestCase
@@ -78,6 +79,8 @@ final class EventGiftBadgesTest extends TestCase
         FeatureSwitch::flush();
     }
 
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_a_gift_of_a_round_that_is_on_wears_the_event_name_whatever_its_section(): void
     {
         $this->live('weekly_cp', [101, 102]);
@@ -93,6 +96,8 @@ final class EventGiftBadgesTest extends TestCase
         $this->assertArrayNotHasKey(104, $answer, 'a gift no event counts has no badge');
     }
 
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_the_name_is_english_in_every_language(): void
     {
         $this->live('weekly_cp', [101]);
@@ -110,6 +115,8 @@ final class EventGiftBadgesTest extends TestCase
         $this->assertSame([], $this->ask([201, 202, 203]));
     }
 
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_a_switched_off_event_puts_no_badge_and_the_other_still_does(): void
     {
         $this->live('weekly_cp', [301]);
@@ -131,6 +138,7 @@ final class EventGiftBadgesTest extends TestCase
         $this->assertSame([], FeatureCalls::call('gift_badges.events', [], [401], null));
     }
 
+    #[Group('needs:EventWeeklyStar')]
     public function test_a_new_event_kind_gets_the_badge_by_registering_once(): void
     {
         EventGiftBadges::register('zz_new_event', 'events', 'eventweeklycp::hub.gift_badge');
@@ -139,6 +147,8 @@ final class EventGiftBadgesTest extends TestCase
         $this->assertSame(['Weekly CP'], $this->texts($this->ask([501]), 501));
     }
 
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_one_read_for_the_whole_page_however_many_gifts_and_rounds(): void
     {
         $this->live('weekly_cp', range(600, 640));
@@ -155,11 +165,10 @@ final class EventGiftBadgesTest extends TestCase
         $this->assertCount(1, $rounds, 'one read of the rounds for all the gifts of the page');
     }
 
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:Gifts')]
     public function test_the_gifts_port_wraps_it_when_it_is_in_the_build(): void
     {
-        if (! class_exists(\Modules\Gifts\Support\Gifts\GiftBadges::class)) {
-            $this->markTestSkipped('the gifts badge port is not in this build');
-        }
         $this->live('weekly_cp', [701]);
 
         $badges = \Modules\Gifts\Support\Gifts\GiftBadges::forGifts([701, 702], null);

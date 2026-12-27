@@ -22,6 +22,16 @@
         "2026_09_27_090001_events_replays_retire_the_charge_king_rank_rewards": "24a43b75550f264a96bc46efa5fcb2ea2740d2fb6d44d567f545e54e9b8f4db4",
         "2026_10_20_100000_record_the_events_panel_rows_that_already_exist": "769ab9fa05439255b9142a7c8c1c39f9901d776d08aac838e60d26320b0d3a80",
         "2026_11_07_100000_retire_the_event_period_add_on": "08b087a7bc16a2aaff8ee6001c35e3a2e3fe98e1a435c16894f0f5239fa20c9a",
-        "2026_11_15_100000_weekly_star_prizes_and_winners_by_side_and_rank_range": "5bb5e9dd5f6cf8badda2e6bdffe7144fc1a36c27d8bb8878ecc3c8df7f0e4006"
+        "2026_11_15_100000_weekly_star_prizes_and_winners_by_side_and_rank_range": "5bb5e9dd5f6cf8badda2e6bdffe7144fc1a36c27d8bb8878ecc3c8df7f0e4006",
+        "2026_12_14_110000_name_the_event_cards_as_the_market_names_them": "8bf21c531f84a824cfa4661767841c06c55914d8b152d7b18de4f266974d3704"
+    },
+    "replays": {
+        "2026_09_01_010000_widen_remaining_user_id_reference_columns_to_bigint": "fd49c9fa3890067a0ebe1a33169ca5eb798380fa88a70c994b47062f91b92347",
+        "2026_09_27_090000_retire_the_charge_king_rank_rewards": "3003011030e636944f6760dcfec84b9d7bd20f5b5352ffebb9b6d8f0a95797c4"
+    },
+    "comment_edits": {
+        "Modules/Events/Database/Migrations/2026_11_15_100000_weekly_star_prizes_and_winners_by_side_and_rank_range.php": "c6d95e74fa18e6852bc21de52d85aaa69cb6e5023a7da6d5b5e1a62c55eed179",
+        "Modules/Events/Database/Replays/2026_09_01_010000_widen_remaining_user_id_reference_columns_to_bigint.php": "821e5d306058ece3f9747cf75f17aee28033ced44c104270e438da95ec43e0c0",
+        "Modules/Events/Database/Replays/2026_09_27_090000_retire_the_charge_king_rank_rewards.php": "5cc24fcd8cb1a27d76247930df8f7e3004d6676ebc3f822fb9baf5df226ae7b1"
     }
 }

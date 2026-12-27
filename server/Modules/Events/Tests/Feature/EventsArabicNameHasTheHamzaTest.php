@@ -2,11 +2,12 @@
 
 namespace Modules\Events\Tests\Feature;
 
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
- * The Arabic name of the events is «الأحداث» (with the hamza) wherever the panel shows it: the menu section, the reports page, the rules page and
- * the gift list of the weekly events. Read from the lang files of the open event features.
+ * The panel calls the events by the name of the app and the market wherever it shows it: the menu section, the reports page and the rules page.
+ * No text of theirs spells the older word without its hamza. Read from the lang files of the open event features.
  */
 class EventsArabicNameHasTheHamzaTest extends TestCase
 {
@@ -19,6 +20,9 @@ class EventsArabicNameHasTheHamzaTest extends TestCase
         'Modules/EventWeeklyCp/Resources/lang/ar/admin.php',
     ];
 
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_no_arabic_text_of_the_open_event_features_spells_events_without_the_hamza(): void
     {
         foreach (self::FILES as $file) {
@@ -30,9 +34,9 @@ class EventsArabicNameHasTheHamzaTest extends TestCase
     {
         $ar = json_decode((string) file_get_contents(base_path('Modules/Events/Resources/lang/ar.json')), true);
 
-        $this->assertSame('الأحداث', $ar['events']);
-        $this->assertSame('تقارير الأحداث', $ar['event-reports']);
-        $this->assertSame('تقارير الأحداث', $ar['Event Report']);
-        $this->assertSame('قواعد الأحداث', $ar['Event Rules']);
+        $this->assertSame('الفعاليات', $ar['events']);
+        $this->assertSame('تقارير الفعاليات', $ar['event-reports']);
+        $this->assertSame('تقارير الفعاليات', $ar['Event Report']);
+        $this->assertSame('قواعد الفعاليات', $ar['Event Rules']);
     }
 }

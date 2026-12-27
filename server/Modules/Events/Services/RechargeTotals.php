@@ -21,7 +21,7 @@ final class RechargeTotals
         $charges = (int) DB::table('charges')
             ->where('user_id', $userId)
             ->where('user_type', 'user')
-            // real money only (owner, 2026-11-13): the payment gateways, a charge agent and the admin. Earnings turned into coins are not a recharge,
+            // real money only: the payment gateways, a charge agent and the admin. Earnings turned into coins are not a recharge,
             // whoever turns them: a user or a host (charger_type 'user', to himself or to another), an agency ('host_agency') or a BD ('bd')
             ->where(fn ($q) => $q->whereNull('charger_type')->orWhereNotIn('charger_type', self::EARNINGS_CONVERSIONS))
             ->whereBetween('created_at', [$fromDate . ' 00:00:00', $tillDate . ' 23:59:59'])

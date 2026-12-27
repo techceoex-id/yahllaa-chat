@@ -11,11 +11,12 @@ use Modules\Events\Support\EventPrizes;
 use Modules\Rewards\Contracts\LocalizedRewardKind;
 use App\Rewards\RewardKinds;
 use App\Rewards\Rewards;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
  * What the three event pages SAY and how they read, rendered from the views with made-up rows (no database): the countdown runs days first
- * from the reading side, the claim button is "استلام" (never the mistranslation "حصول"), a prize is named in the page's language with its unit
+ * from the reading side, the claim button says the right Arabic word, a prize is named in the page's language with its unit
  * from the lang files, the CP reward page has a ribbon of the theme when the picture is missing, and the Arabic of one page is one register.
  */
 class EventPagesWordsTest extends TestCase
@@ -72,6 +73,9 @@ class EventPagesWordsTest extends TestCase
         return $this->cpEvent($lang, []);
     }
 
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_the_countdown_is_not_forced_left_to_right_so_the_days_come_first_for_an_arabic_reader(): void
     {
         $html = $this->chargeKing('ar');
@@ -81,6 +85,9 @@ class EventPagesWordsTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/\.cd-cells\s*\{[^}]*direction\s*:\s*ltr/', $html, 'a forced ltr row puts the days last for an RTL reader');
     }
 
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_the_claim_button_says_istilam_in_arabic_and_never_hosul(): void
     {
         $this->assertSame('استلام', __('charge_king_ui_claim', [], 'ar'));
@@ -92,6 +99,9 @@ class EventPagesWordsTest extends TestCase
         $this->assertMatchesRegularExpression('/<button type="button" class="claim" onclick="claim\(2, this\)">استلام<\/button>/', $html);
     }
 
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_the_arabic_charge_king_page_is_one_register_not_a_mix_with_egyptian(): void
     {
         $keys = array_filter(array_keys(json_decode(file_get_contents(base_path('Modules/EventChargeKing/Resources/lang/ar.json')), true)), fn ($k) => str_starts_with($k, 'charge_king_page_'));
@@ -101,6 +111,9 @@ class EventPagesWordsTest extends TestCase
         }
     }
 
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_the_cp_reward_page_lists_the_real_products_with_their_name_and_days_not_four_fixed_tiles(): void
     {
         $html = $this->cpRewards('en');
@@ -210,6 +223,9 @@ class EventPagesWordsTest extends TestCase
         // 'badge' is served by nobody in this test: no label, and the product catalogue is never asked about badge 7
         $this->assertNull(EventPrizes::label($badge, 'en'));
     }
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_a_picture_that_does_not_load_gives_way_to_the_first_letter_and_the_product_picture_hides(): void
     {
         $cabin = view('event_weekly_cp::webview._cabin', ['place' => 1, 'cx' => 600, 'cy' => 1400, 'labelW' => 114, 'points' => '9M', 'people' => [['id' => 1, 'name' => 'منى', 'avatar' => 'a.png'], ['id' => 2, 'name' => 'عمر', 'avatar' => '']]])->render();
@@ -234,6 +250,9 @@ class EventPagesWordsTest extends TestCase
 
         $this->assertSame('إطار ذهبي', EventPrizes::listedName('charge_king', $this->ware(), 'ar'));
     }
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_the_arabic_of_every_event_page_is_plain_arabic_and_the_rank_tag_is_a_key(): void
     {
         foreach (['EventChargeKing', 'EventWeeklyStar', 'EventWeeklyCp'] as $module) {

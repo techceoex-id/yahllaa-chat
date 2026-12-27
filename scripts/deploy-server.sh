@@ -27,6 +27,21 @@ if [ -f /tmp/mall.tgz ]; then
   docker exec "$C" sh -c 'curl -s -o /dev/null -w "mall-api %{http_code}\n" http://127.0.0.1:8000/api/mall/types' || true
 fi
 
+# Events 1.4.27: modul diganti utuh dari repo (folder lama disimpan sebagai .old), lalu feature:upgrade events --apply
+# (migrasi 2026_12_14_110000_name_the_event_cards_as_the_market_names_them + baris panel baru), registri fitur dibekukan lagi, octane disegarkan.
+if [ -f /tmp/events.tgz ]; then
+  docker cp /tmp/events.tgz "$C:/tmp/events.tgz" || echo "PERINGATAN: arsip Events tidak tersalin"
+  docker exec "$C" sh -c 'rm -rf /tmp/events-x && mkdir -p /tmp/events-x && tar xzf /tmp/events.tgz -C /tmp/events-x && rm -rf /app/Modules/Events.new && cp -a /tmp/events-x/Events /app/Modules/Events.new && rm -rf /app/Modules/Events.old && mv /app/Modules/Events /app/Modules/Events.old && mv /app/Modules/Events.new /app/Modules/Events && echo modul-events-diganti' || echo "PERINGATAN: ganti Events gagal"
+  docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
+  docker exec "$C" php artisan feature:upgrade events 2>&1 | tail -10 || echo "PERINGATAN: rencana feature:upgrade events gagal"
+  docker exec "$C" php artisan feature:upgrade events --apply 2>&1 | tail -12 || echo "PERINGATAN: feature:upgrade events gagal"
+  timeout 120 docker exec "$C" php artisan feature:cache --no-interaction < /dev/null >/dev/null 2>&1 || true
+  docker exec "$C" php artisan module:list 2>/dev/null | grep -iE "Events" | head -2
+  timeout 90 docker exec "$C" php artisan octane:reload < /dev/null >/dev/null 2>&1 || true
+  docker exec "$C" sh -c 'curl -s -o /dev/null -w "events-api %{http_code}\n" http://127.0.0.1:8000/api/events' || true
+  docker exec "$C" php artisan tinker --execute="echo \"events_version=\".(json_decode(file_get_contents(base_path(\"Modules/Events/feature.json\")), true)[\"version\"] ?? \"?\");" 2>&1 | tail -2 || true
+fi
+
 # UTD Games 2.3.1: modul diganti utuh dari repo (folder lama disimpan sebagai .old), migrasi dijalankan, baris panel
 # yang baru ditanam, registri fitur dibekukan lagi, lalu octane disegarkan.
 if [ -f /tmp/gamesutd.tgz ]; then

@@ -7,7 +7,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Nwidart\Modules\Facades\Module;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -21,7 +21,7 @@ class EventRewardReportsServiceReclaimTest extends TestCase
 
     private function person(int $coins): User
     {
-        return User::factory()->create(['type_user' => 0, 'is_host' => 0, 'coin_balance' => $coins] + (Schema::hasColumn('users', 'agency_id') ? ['agency_id' => 0] : []));
+        return User::factory()->create(['type_user' => 0, 'coin_balance' => $coins] + (Schema::hasColumn('users', 'is_host') ? ['is_host' => 0] : []) + (Schema::hasColumn('users', 'agency_id') ? ['agency_id' => 0] : []));
     }
 
     private function balance(int $userId): int
@@ -70,6 +70,7 @@ class EventRewardReportsServiceReclaimTest extends TestCase
         return DB::table('user_coin_logs')->where('user_id', $userId)->orderByDesc('id')->first();
     }
 
+    #[Group('needs:EventWeeklyStar')]
     public function test_a_weekly_coin_prize_is_taken_back_logged_as_weekly_star_and_the_row_removed(): void
     {
         $winner = $this->person(5000);
@@ -82,11 +83,9 @@ class EventRewardReportsServiceReclaimTest extends TestCase
         $this->assertSame(0, DB::table('winner_rewards')->where('id', $id)->count());
     }
 
+    #[Group('needs:EventPk')]
     public function test_a_pk_coin_prize_is_taken_back_logged_as_pk_and_the_row_removed(): void
     {
-        if (! Module::isEnabled('EventPk')) {
-            $this->markTestSkipped('The PK add-on (EventPk) is not installed: it owns the PK prize table and its take-back.');
-        }
 
         $winner = $this->person(5000);
         $id = $this->pkCoinPrize($winner, 2000);
@@ -98,6 +97,7 @@ class EventRewardReportsServiceReclaimTest extends TestCase
         $this->assertSame(0, DB::table('reward_winner_pks')->where('id', $id)->count());
     }
 
+    #[Group('needs:EventWeeklyStar')]
     public function test_a_prize_larger_than_the_balance_is_refused_and_left_standing(): void
     {
         $winner = $this->person(1000);
@@ -118,6 +118,7 @@ class EventRewardReportsServiceReclaimTest extends TestCase
         $this->assertSame(1, DB::table('winner_rewards')->where('id', $id)->count());
     }
 
+    #[Group('needs:EventWeeklyStar')]
     public function test_the_prize_row_is_read_with_a_row_lock_inside_the_transaction(): void
     {
         $winner = $this->person(5000);

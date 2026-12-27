@@ -6,6 +6,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Modules\Events\Entities\WeeklyStar;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -21,6 +22,8 @@ class EventsFirstRoundTest extends TestCase
         DB::table('weekly_stars')->whereIn('type', ['weekly_star', 'weekly_cp'])->delete();
     }
 
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_the_weekly_star_update_opens_the_first_round_empty_when_there_is_none(): void
     {
         $this->noRounds();
@@ -37,6 +40,8 @@ class EventsFirstRoundTest extends TestCase
         $this->assertSame(1, WeeklyStar::where('type', 'weekly_star')->count(), 'a second run opens nothing more');
     }
 
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_the_weekly_cp_command_opens_the_first_round_empty_when_there_is_none(): void
     {
         $this->noRounds();
@@ -52,6 +57,8 @@ class EventsFirstRoundTest extends TestCase
         $this->assertSame(1, WeeklyStar::where('type', 'weekly_cp')->count(), 'a second run opens nothing more');
     }
 
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_a_weekly_star_round_with_no_prizes_ends_with_no_winner_and_no_error(): void
     {
         $this->noRounds();
@@ -63,6 +70,8 @@ class EventsFirstRoundTest extends TestCase
         $this->assertSame(0, DB::table('winner_rewards')->count());
     }
 
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_a_weekly_cp_round_with_no_prizes_ends_with_no_winner_and_opens_the_next_week(): void
     {
         $this->noRounds();

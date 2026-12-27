@@ -6,6 +6,7 @@ use App\Models\Admin;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Modules\Events\Entities\WeeklyStar;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\TestCase;
 
@@ -59,6 +60,7 @@ class WeeklyCpShowPageTest extends TestCase
         return Admin::find($adminId);
     }
 
+    #[Group('needs:EventWeeklyCp')]
     public function test_the_show_page_of_a_weekly_cp_round_opens(): void
     {
         $round = WeeklyStar::create(['type' => 'weekly_cp', 'start_date' => '2026-09-01', 'end_date' => '2026-09-07']);
@@ -74,6 +76,7 @@ class WeeklyCpShowPageTest extends TestCase
         $this->actingAs($this->admin(['*']), 'admin')->get('/admin/weekly-cp/987654321')->assertNotFound();
     }
 
+    #[Group('needs:EventWeeklyCp')]
     public function test_an_account_without_show_weekly_cp_gets_the_same_403_for_a_round_that_exists_and_one_that_does_not(): void
     {
         $round = WeeklyStar::create(['type' => 'weekly_cp', 'start_date' => '2026-09-01', 'end_date' => '2026-09-07']);

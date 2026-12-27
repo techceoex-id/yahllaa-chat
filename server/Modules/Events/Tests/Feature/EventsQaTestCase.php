@@ -7,13 +7,13 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Nwidart\Modules\Facades\Module;
+use Modules\Events\Tests\Support\AddOns;
 use Tests\TestCase;
 
 /**
  * Base for the Events QA suite (Charge King / Weekly Star / PK Event).
  *
- * Same DB strategy as RegressionTestCase: real MySQL (meow_qa_test) because the
+ * Same DB strategy as RegressionTestCase: real MySQL because the
  * money-idempotency proofs rely on InnoDB unique indexes, transactional
  * rollback and error 1062 semantics that sqlite cannot reproduce. Each test is
  * wrapped in a rolled-back transaction (DatabaseTransactions).
@@ -38,6 +38,12 @@ abstract class EventsQaTestCase extends TestCase
     {
     }
 
+    /** installed and switched on; asking isEnabled() about a feature that is not installed throws */
+    protected static function isOpen(string $module): bool
+    {
+        return AddOns::on($module);
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -53,15 +59,15 @@ abstract class EventsQaTestCase extends TestCase
         $this->provisionTables();
 
         foreach ([
-            'users', 'profiles', 'settings', 'gifts', 'gift_logs', 'charges', 'coin_logs',
-            'user_coin_logs', 'bans',
+            'users', 'settings', 'user_coin_logs', 'bans',
             'weekly_stars', 'weekly_star_gifts', 'rewards', 'winners', 'winner_rewards',
-            ...(Module::isEnabled('EventPk') ? ['pk_events', 'pk_rewards', 'pk_winners', 'reward_winner_pks'] : []),
-            'charge_events', 'reward_charges', 'user_charge_events',
-            'charge_king_winners',
+            ...(self::isOpen('Profile') ? ['profiles'] : []),
+            ...(self::isOpen('Gifts') ? ['gifts', 'gift_logs'] : []),
+            ...(self::isOpen('EventPk') ? ['pk_events', 'pk_rewards', 'pk_winners', 'reward_winner_pks'] : []),
+            ...(self::isOpen('EventChargeKing') ? ['charge_events', 'reward_charges', 'user_charge_events', 'charge_king_winners'] : []),
         ] as $t) {
             if (!Schema::hasTable($t)) {
-                $this->markTestSkipped("required table `{$t}` missing in the test DB; provision meow_qa_test first.");
+                $this->fail("the table `{$t}` is missing, and the feature that owns it is installed and open.");
             }
         }
 
@@ -73,7 +79,7 @@ abstract class EventsQaTestCase extends TestCase
         Cache::flush();
 
         // A seeded database (migrate:fresh --seed) already holds the rounds the events add-ons bootstrap seeders open for today, and these guards
-        // count the rounds THEY create. Emptied inside the test's transaction, so the rollback gives the seeded rows back (#705).
+        // count the rounds THEY create. Emptied inside the test's transaction, so the rollback gives the seeded rows back.
         foreach (['rewards', 'pk_rewards', 'weekly_stars', 'pk_events'] as $table) {
             if (Schema::hasTable($table)) {
                 DB::table($table)->delete();

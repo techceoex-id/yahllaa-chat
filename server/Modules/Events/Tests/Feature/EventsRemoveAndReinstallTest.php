@@ -6,6 +6,7 @@ namespace Modules\Events\Tests\Feature;
 
 use Illuminate\Support\Facades\DB;
 use Modules\Events\Tests\Support\EventsEmptyServerTestCase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Half two of the install/remove trial (half one: EventsInstallRemoveTest; the shared scratch server: EventsEmptyServerTestCase).
@@ -19,6 +20,9 @@ use Modules\Events\Tests\Support\EventsEmptyServerTestCase;
  */
 final class EventsRemoveAndReinstallTest extends EventsEmptyServerTestCase
 {
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventPk')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_remove_each_and_install_again_on_a_server_that_had_them(): void
     {
         $this->buildTheEmptyServer();

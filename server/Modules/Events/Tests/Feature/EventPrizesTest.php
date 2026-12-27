@@ -11,6 +11,7 @@ use Modules\EventChargeKing\Entities\RewardTarget;
 use Modules\EventChargeKing\Support\TierPrizes;
 use Modules\Events\Entities\Reward;
 use Modules\Events\Support\EventPrizes;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -73,6 +74,7 @@ class EventPrizesTest extends TestCase
         $this->assertSame(SkipReason::FeatureClosed, $out->reason());
     }
 
+    #[Group('needs:EventChargeKing')]
     public function test_the_charge_tiers_prize_helper_is_the_events_code_on_its_own_surface(): void
     {
         $user = User::factory()->create(['notification_id' => null]);

@@ -11,10 +11,11 @@ use Illuminate\Support\Facades\Validator;
 use Modules\EventPk\Entities\PkEvent;
 use Modules\Events\Entities\WeeklyStar;
 use Modules\Events\Support\SundayStart;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
- * The weekly rounds start on Sunday (owner 11-27, the week runs Sunday to Saturday): `events:align-sunday-week` ends the running rounds on the
+ * The weekly rounds start on Sunday (the week runs Sunday to Saturday): `events:align-sunday-week` ends the running rounds on the
  * Sunday 2026-11-29 (Saturday night) and puts the prepared ones on Sundays; the round that is "current" on the day one ends and the next starts is the new one.
  * Real rows through the real command.
  */
@@ -69,6 +70,9 @@ class AlignSundayWeekTest extends TestCase
         return [$code, Artisan::output()];
     }
 
+    #[Group('needs:EventPk')]
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_a_star_cp_and_pk_round_that_started_on_wednesday_ends_saturday_night_the_sunday_after(): void
     {
         $star = $this->star('weekly_star', '2026-11-25', '2026-12-02');
@@ -159,6 +163,8 @@ class AlignSundayWeekTest extends TestCase
         $this->assertSame(['2026-11-25', '2026-12-02'], $this->dates('weekly_stars', $star));
     }
 
+    #[Group('needs:EventPk')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_on_the_day_a_round_ends_the_new_one_is_the_current_one(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-11-29 00:00:00')); // the Sunday midnight: the old round's end and the new one's start are the same moment
@@ -174,6 +180,9 @@ class AlignSundayWeekTest extends TestCase
         $this->assertLessThan($newPk, $oldPk);
     }
 
+    #[Group('needs:EventPk')]
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_every_place_that_reads_the_one_current_round_takes_the_newest(): void
     {
         $root = dirname(__DIR__, 3);

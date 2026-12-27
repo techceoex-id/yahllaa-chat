@@ -167,7 +167,7 @@ final class EventPrizes
     }
 
     /**
-     * The address of the app's ONE coin picture (owner 2026-11-19: the admin changes it from the panel, every page shows it): asked of the wallet, never a path
+     * The address of the app's ONE coin picture (the admin changes it from the panel, every page shows it): asked of the wallet, never a path
      * typed here. Empty when the wallet is off: there is no coin to draw, and a page draws nothing rather than a coin of its own.
      */
     public static function coinPicture(): string

@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\Support\FillsRows;
 use Tests\TestCase;
@@ -19,6 +20,7 @@ class EventReportsWinnerWithoutRewardTest extends TestCase
 {
     use ProvisionsAdminRbac, DatabaseTransactions, FillsRows;
 
+    #[Group('needs:EventWeeklyStar')]
     public function test_weekly_star_report_renders_a_winner_whose_reward_row_is_missing(): void
     {
         if (DB::connection()->getDriverName() !== 'mysql') {
@@ -41,13 +43,12 @@ class EventReportsWinnerWithoutRewardTest extends TestCase
         $this->get('/admin/event-reports?name=weekly_star')->assertOk()->assertSee('coin.png', false);
     }
 
+    #[Group('needs:EventWeeklyStar')]
+    #[Group('needs:Vip')]
     public function test_weekly_star_report_opens_with_winners_of_a_vip_prize_and_a_ware_prize(): void
     {
         if (DB::connection()->getDriverName() !== 'mysql') {
             $this->markTestSkipped('The admin screens need the MySQL schema.');
-        }
-        if (! \Nwidart\Modules\Facades\Module::isEnabled('Vip')) {
-            $this->markTestSkipped('The VIP feature (Vip) is not installed: the prize of this tab points at its tiers (o_vips).');
         }
 
         Cache::put('host_agency', 1);

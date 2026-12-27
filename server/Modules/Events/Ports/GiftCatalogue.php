@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
- * PORT (features -> gifts): the gifts catalogue ("الهدايا") as the features that pick gifts for something (the events: the gifts a weekly
+ * PORT (features -> gifts): the gifts catalogue as the features that pick gifts for something (the events: the gifts a weekly
  * star / CP / period event counts) need it, so none of them names a gift class. The gifts feature binds the real one; a base without
  * it gets NullGiftCatalogue: no gift exists, the picker is not offered, nothing is related.
  *

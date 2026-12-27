@@ -21,9 +21,10 @@ use Modules\Events\Providers\EventsServiceProvider;
 use Modules\Events\Support\GiftBoards;
 use Modules\Events\Support\GiftFields;
 use Illuminate\Support\Facades\Cache;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The events and their add-ons run with the features they only look at switched off (owner, 2026-10-21: no feature or add-on may reach into
+ * The events and their add-ons run with the features they only look at switched off (no feature or add-on may reach into
  * another's code; what it needs from the neighbour comes through a port, and with no neighbour the port answers "nothing"): no gifts, no VIP,
  * no couples, no agencies, no banners. Each test puts the Null of the neighbour's port in place and proves the event neither throws nor leaves
  * a trace (an empty board, a prize with no tier, no gift picker, no extra row).
@@ -59,6 +60,8 @@ class EventsRunWithoutTheirNeighboursTest extends EventsQaTestCase
 
     // ---------------------------------------------------------------- no gifts feature
 
+    #[Group('needs:EventWeeklyStar')]
+    #[Group('needs:Gifts')]
     public function test_without_gifts_an_event_counts_no_gift_and_the_relation_is_safe_to_ask(): void
     {
         $this->withoutGifts();
@@ -71,6 +74,7 @@ class EventsRunWithoutTheirNeighboursTest extends EventsQaTestCase
         $this->assertNull(app(GiftCatalogue::class)->picker());
     }
 
+    #[Group('needs:Gifts')]
     public function test_without_gifts_the_event_form_offers_no_gift_picker(): void
     {
         $this->withoutGifts();
@@ -82,6 +86,7 @@ class EventsRunWithoutTheirNeighboursTest extends EventsQaTestCase
         $this->assertSame($before, $form->builder()->fields()->count(), 'no gifts feature: no field to choose gifts from');
     }
 
+    #[Group('needs:Gifts')]
     public function test_with_gifts_the_event_form_offers_the_picker(): void
     {
         $form = new Form(new WeeklyStar());
@@ -91,6 +96,7 @@ class EventsRunWithoutTheirNeighboursTest extends EventsQaTestCase
         $this->assertSame('gifts', $form->builder()->fields()->last()->column());
     }
 
+    #[Group('needs:Gifts')]
     public function test_without_gifts_every_board_is_empty_and_every_total_zero(): void
     {
         $this->withoutGifts();
@@ -106,11 +112,10 @@ class EventsRunWithoutTheirNeighboursTest extends EventsQaTestCase
         }
     }
 
+    #[Group('needs:EventPk')]
+    #[Group('needs:Gifts')]
     public function test_without_gifts_the_pk_api_answers_with_an_empty_top(): void
     {
-        if (! \Nwidart\Modules\Facades\Module::isEnabled('EventPk')) {
-            $this->markTestSkipped('The PK add-on (EventPk) is not installed: this test is about its API.');
-        }
         $this->withoutGifts();
         $viewer = $this->makeUser();
         DB::table('pk_events')->insert(['start_date' => Carbon::now()->subDay()->toDateString(), 'end_date' => Carbon::now()->addDays(6)->toDateString(), 'created_at' => now(), 'updated_at' => now()]);
@@ -128,6 +133,9 @@ class EventsRunWithoutTheirNeighboursTest extends EventsQaTestCase
 
     // ---------------------------------------------------------------- no couples feature
 
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
+    #[Group('needs:Gifts')]
     public function test_without_couples_the_weekly_cp_ranks_nobody(): void
     {
         $this->app->bind(CoupleGiftTotals::class, fn () => new class extends \Modules\Events\Tests\Support\FakeCoupleGiftTotals {});
@@ -138,6 +146,9 @@ class EventsRunWithoutTheirNeighboursTest extends EventsQaTestCase
         $this->assertNull(app(WeeklyCpRepository::class)->userCP($viewer->id), 'no couples feature: the viewer is in no couple');
     }
 
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
+    #[Group('needs:Gifts')]
     public function test_without_couples_the_weekly_cp_command_pays_nobody_and_rolls_the_week(): void
     {
         $this->app->bind(CoupleGiftTotals::class, fn () => new class extends \Modules\Events\Tests\Support\FakeCoupleGiftTotals {});
@@ -153,6 +164,9 @@ class EventsRunWithoutTheirNeighboursTest extends EventsQaTestCase
 
     // ---------------------------------------------------------------- no banners feature
 
+    #[Group('needs:EventPk')]
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_the_banner_relation_is_registered_for_whatever_model_the_banners_feature_applies_it_to(): void
     {
         $banner = new class extends Model {
@@ -178,6 +192,9 @@ class EventsRunWithoutTheirNeighboursTest extends EventsQaTestCase
         $property->setValue(null, $resolvers);
     }
 
+    #[Group('needs:EventPk')]
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_without_banners_nobody_applies_the_relation_so_no_model_gets_it(): void
     {
         $banner = new class extends Model {

@@ -6,8 +6,8 @@ use App\Models\Admin;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Modules\Events\Entities\WeeklyStar;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\ProvisionsAdminRbac;
-use Nwidart\Modules\Facades\Module;
 use Tests\Support\FillsRows;
 use Tests\TestCase;
 
@@ -26,7 +26,7 @@ class EventPrizeListsRenderTest extends TestCase
     /** the PK add-on is its own feature: with it off there is no PK table and no PK screen, and the other events' lists still have to open */
     private function pkOn(): bool
     {
-        return Module::isEnabled('EventPk');
+        return \Modules\Events\Tests\Support\AddOns::on('EventPk');
     }
 
     private function superAdmin(): Admin
@@ -47,9 +47,6 @@ class EventPrizeListsRenderTest extends TestCase
     /** @return array{vip: string, ids: array<string, int>} a tier and one VIP prize in each event kind */
     private function seedPrizes(): array
     {
-        if (! Module::isEnabled('Vip')) {
-            $this->markTestSkipped('The VIP feature (Vip) is not installed: the prizes of this screen point at its tiers (o_vips).');
-        }
 
         $name = 'Prize-Tier-' . uniqid();
         $tier = $this->fillRow('o_vips', ['name' => $name, 'level' => 6000 + random_int(1, 900)]);
@@ -84,6 +81,11 @@ class EventPrizeListsRenderTest extends TestCase
         ]);
     }
 
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventPk')]
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
+    #[Group('needs:Vip')]
     public function test_every_prize_list_opens_and_names_the_vip_tier(): void
     {
         $seed = $this->seedPrizes();
@@ -97,6 +99,11 @@ class EventPrizeListsRenderTest extends TestCase
         }
     }
 
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventPk')]
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
+    #[Group('needs:Vip')]
     public function test_the_event_reports_screen_opens_with_its_tabs(): void
     {
         $this->seedPrizes();
@@ -106,6 +113,11 @@ class EventPrizeListsRenderTest extends TestCase
         $response->assertOk();
     }
 
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventPk')]
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
+    #[Group('needs:Vip')]
     public function test_the_event_screens_themselves_open(): void
     {
         $this->seedPrizes();

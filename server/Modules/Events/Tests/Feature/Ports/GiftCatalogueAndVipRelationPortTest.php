@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Events\Entities\WeeklyStar;
 use Modules\Gifts\Entities\Gift;
 use Modules\Gifts\Selectables\Gifts;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FillsRows;
 use Tests\TestCase;
 
@@ -26,10 +27,12 @@ final class GiftCatalogueAndVipRelationPortTest extends TestCase
         return WeeklyStar::create(['type' => 'weekly_star', 'start_date' => now()->toDateString()]);
     }
 
+    #[Group('needs:EventWeeklyStar')]
+    #[Group('needs:Gifts')]
     public function test_the_real_catalogue_relates_the_gifts_an_event_picked_through_its_own_pivot(): void
     {
         if (! \App\Support\FeatureSwitch::isOn('gifts')) {
-            $this->markTestSkipped('The gifts feature is switched off on this server (app_features.gifts = 0): the events pick their gifts through it.');
+            $this->fail('The gifts feature is installed and switched off here (app_features.gifts = 0): the events pick their gifts through it.');
         }
         $catalogue = app(GiftCatalogue::class);
         $mine = $this->fillRow('gifts', ['name' => 'GCP-mine']);
@@ -48,6 +51,8 @@ final class GiftCatalogueAndVipRelationPortTest extends TestCase
         $this->assertNotContains($other, $event->gifts->pluck('id')->all());
     }
 
+    #[Group('needs:EventWeeklyStar')]
+    #[Group('needs:Gifts')]
     public function test_the_null_catalogue_relates_nothing_even_where_the_pivot_has_rows(): void
     {
         $null = new NullGiftCatalogue();

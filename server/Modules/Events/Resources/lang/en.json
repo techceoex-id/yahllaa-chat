@@ -1,5 +1,4 @@
 {
-    "Events Feature": "Events Feature",
     "General rules": "General rules",
     "Description tr": "Description tr",
     "Description hi": "Description hi",
@@ -35,7 +34,7 @@
     "Browse event_report": "Browse Event Report",
     "Event Report": "Event Report",
     "Return switch event_report": "Revert Event Report",
-    "events": "events",
+    "events": "Events",
     "rewards": "rewards",
     "winners": "Winners",
     "charge_agents": "Charge agents",

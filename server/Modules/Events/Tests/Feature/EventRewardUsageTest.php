@@ -11,6 +11,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -56,6 +57,9 @@ final class EventRewardUsageTest extends TestCase
         return FeatureCalls::call('rewards.used_by', [], $kind, $ids);
     }
 
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_a_badge_prize_of_each_event_is_reported_with_its_event_and_link(): void
     {
         $star = $this->round('weekly_star');
@@ -76,6 +80,8 @@ final class EventRewardUsageTest extends TestCase
         $this->assertStringEndsWith('/target-events/' . $chargeEvent . '/edit', $rows['charge_king:43']['url']);
     }
 
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_a_prize_of_a_deleted_round_and_a_switched_off_event_are_not_reported(): void
     {
         $star = $this->round('weekly_star');
@@ -92,17 +98,16 @@ final class EventRewardUsageTest extends TestCase
         $this->assertSame([51], array_column($this->used('badge', [51, 52, 53]), 'target'));
     }
 
+    #[Group('needs:EventPk')]
     public function test_the_pk_event_reports_its_badge_prize(): void
     {
-        if (! Schema::hasTable('pk_rewards')) {
-            $this->markTestSkipped('SKIPPED ON PURPOSE: the pk_rewards table does not exist here, because the EventPk module is closed (false) in the default modules_statuses, so its migrations never ran. Run this with EventPk open to cover the pk_event reporter.');
-        }
         $event = DB::table('pk_events')->insertGetId(['start_date' => now()->toDateString(), 'end_date' => now()->toDateString(), 'created_at' => now(), 'updated_at' => now()]);
         DB::table('pk_rewards')->insert(['pk_event_id' => $event, 'type' => 'badge', 'level' => 1, 'target' => '61', 'pk_type' => 'star', 'created_at' => now(), 'updated_at' => now()]);
 
         $this->assertSame(['pk_event'], array_column($this->used('badge', [61]), 'feature'));
     }
 
+    #[Group('needs:EventWeeklyStar')]
     public function test_one_read_per_event_for_all_the_targets(): void
     {
         $star = $this->round('weekly_star');

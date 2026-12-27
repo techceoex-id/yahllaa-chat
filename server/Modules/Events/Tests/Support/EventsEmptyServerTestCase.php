@@ -158,7 +158,8 @@ abstract class EventsEmptyServerTestCase extends TestCase
         config(['database.connections.ev' => array_merge(config('database.connections.' . config('database.default')), ['database' => $this->scratch])]);
         DB::purge('ev');
         $status = json_decode((string) file_get_contents(base_path('modules_statuses.json')), true);
-        foreach (self::MODULES as $m) {
+        // the game welfare sits on the events too, and is no part of this trial
+        foreach ([...self::MODULES, 'EventGameWelfare'] as $m) {
             $status[$m] = false;
         }
         file_put_contents($this->dir . '/modules_statuses.json', json_encode($status));

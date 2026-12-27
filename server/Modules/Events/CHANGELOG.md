@@ -1,37 +1,50 @@
-# Changelog: events Listing `requires` now names the parent and the real dependencies in market slugs, the same shape in every event listing. The admin button is described as revoking a prize (not taking it back, which reads as a refund).
+# Changelog: events
+
+## [1.4.27] - 2026-12-14
+
+### Update notes
+- Needs base 1.1.3 or newer. New app build: no. Migrations: 1, renames the cards of the events in App Features.
+- In App Features every event has its own card: Weekly Star, Official PK Event and Charge King. Turning one off leaves the others as they are. They used to share one card that turned the three off together. What is on now stays on after the update.
+- The card of the events themselves still turns off every event, and now it says so.
+- The cards have the same names as the market, in English and Arabic: Events, Weekly Star, Official PK Event, Charge King, Weekly CP and Game Welfare.
+
+### For developers
+- Removed: the `aggregate` card of `weekly_star`, `pk_event` and `charge_king`; each row of `app_features` is drawn as its own card with the packaged picture. Test: `EachEventHasItsOwnCardTest`.
+- Added: the migration `name_the_event_cards_as_the_market_names_them` renames the six rows by slug when the stored name is one an install wrote.
+- Changed: the tests of the PK rounds are in the PK add-on. The app tests that need other features are not in `app/test`.
 
 ## [1.4.26] - 2026-12-03
 - The days, weeks and months it counts come from `App\Support\Boundaries` (00:00 GMT, Sunday); it needs `base:boundaries@1`.
 
 ## [1.4.25] - 2026-12-02
-- Fix: the weekly star tab of the event reports screen no longer fails to load. It asked for the `reward.vip` and `reward.ware` relations that were removed from `Reward` on 11-07; the tab already names and draws each prize through `EventPrizes` (the VIP and store ports). A test opens the tab with a VIP and a ware winner. / إصلاح: تاب النجم الأسبوعي في تقارير الفعاليات بيفتح تاني. كان بيطلب علاقتي `reward.vip` و`reward.ware` اللي اتشالوا من `Reward` يوم 11-07، والتاب بيجيب اسم وصورة كل جايزة من `EventPrizes` (بورتات VIP والمتجر).
+- Fix: the weekly star tab of the event reports screen no longer fails to load. It asked for the `reward.vip` and `reward.ware` relations that were removed from `Reward` on 11-07; the tab already names and draws each prize through `EventPrizes` (the VIP and store ports). A test opens the tab with a VIP and a ware winner.
 
 ## [1.4.24] - 2026-12-01
-- Tests only: the events-tab card order test lists the official PK card (`pk_event`, 50), and a test proves `/api/events` returns PK while its round runs. / تستات بس: ترتيب كروت تاب الفعاليات فيه كارت الـPK، وتست بيثبت إن `/api/events` بيرجّع PK لما جولته شغالة.
+- Tests only: the events-tab card order test lists the official PK card (`pk_event`, 50), and a test proves `/api/events` returns PK while its round runs.
 
 ## [1.4.23] - 2026-12-01
-- The "General rules" box (PK, weekly star) opens on the tab of the panel's own language, not always on English. / صندوق «القواعد العامة» (PK والنجم الأسبوعي) بيفتح على تاب لغة اللوحة الحالية (العربي للأدمن العربي) بدل ما يفتح دايمًا على الإنجليزي.
+- The "General rules" box (PK, weekly star) opens on the tab of the panel's own language, not always on English.
 
 ## [1.4.22] - 2026-11-30
-- Tests only: `WeeklyCpWinnerRanksThroughThePortTest` runs on a Sunday (2026-11-29), the day the next round opens on since the Sunday week (owner 11-27); it ran on a Wednesday and expected the next round to open that day. No code change.
+- Tests only: `WeeklyCpWinnerRanksThroughThePortTest` runs on a Sunday, the day the next round opens on since the Sunday week; it ran on a Wednesday and expected the next round to open that day. No code change.
 
 ## [1.4.21] - 2026-11-27
-- New `events:align-sunday-week` (`--dry` prints, `--apply` writes, `--to=2026-11-29`): one-time move of the weekly rounds onto the Sunday week (owner 11-27). The running weekly star, weekly CP and PK rounds end on the Sunday 2026-11-29 (Saturday night); rounds prepared for later start on Sundays, one week after the other; nothing is deleted and a second run changes nothing. `SundayStart` (Sunday on or after a date, and the panel rule that refuses a start date that is not a Sunday). `EventModel::scopeNewestFirst`: the round read as "the current one" is the newest (on the day one ends the next has started, so two are current).
+- New `events:align-sunday-week` (`--dry` prints, `--apply` writes, `--to=2026-11-29`): one-time move of the weekly rounds onto the Sunday week. The running weekly star, weekly CP and PK rounds end on the Sunday 2026-11-29 (Saturday night); rounds prepared for later start on Sundays, one week after the other; nothing is deleted and a second run changes nothing. `SundayStart` (Sunday on or after a date, and the panel rule that refuses a start date that is not a Sunday). `EventModel::scopeNewestFirst`: the round read as "the current one" is the newest (on the day one ends the next has started, so two are current).
 
 ## [1.4.20] - 2026-11-26
-- Market page (`market/listing.json`): the name, summary and description are in all 12 languages (ar, en, fr, hi, bn, ur, tr, fa, de, ru, zh, ko) and say what the code does today. FEATURE.md: the developers section is titled `## للمطورين` and covers the slots, the events, the actions, the wallet and what it needs. No code change. It also fixes the old text: four ports (not three) in `Modules\Events\Ports`, the events tab API `GET /api/events` and its app feature, no `WebviewLook`, and the custom-period event is gone from the add-ons list.
+- Market page (`market/listing.json`): the name, summary and description are in all 12 languages (ar, en, fr, hi, bn, ur, tr, fa, de, ru, zh, ko) and say what the code does today. The guide: the developers section covers the slots, the events, the actions, the wallet and what it needs. No code change. It also fixes the old text: four ports (not three) in `Modules\Events\Ports`, the events tab API `GET /api/events` and its app feature, no `WebviewLook`, and the custom-period event is gone from the add-ons list.
 
 ## [1.4.19] - 2026-11-23
 - Tests follow the weekly CP rewards sheet that lists the prizes only (the winners are the new last-week tab): `EventPagesWordsTest` no longer feeds the page last week's winners, and the couple-names test goes with the word `weekly_cp_couple_names`; the first-letter swap of a picture is tested on the wheel's cabin partial.
 
 ## [1.4.18] - 2026-11-23
-- The word CP is not translated (owner): the Arabic texts of the feature description and of the weekly CP line of the market listing say «CP», never «الثنائيات»; the English description and the weekly CP line of the other languages of the listing say CP, not couples.
+- The word CP is not translated: the Arabic texts of the feature description and of the weekly CP line of the market listing say CP; the English description and the weekly CP line of the other languages of the listing say CP, not couples.
 
 ## [1.4.17] - 2026-11-21
 - The charge tiers (RechargeTotals, the sum the charge king page, API and claim stand on) leave out a store test purchase (`coin_logs.is_test`, payment_gateways 1.10.162): a Google Play license tester paid nothing. Probed: a server without the column sums as before.
 
 ## [1.4.16] - 2026-11-21
-- Arabic texts: a general ID is written `ID` (owner 2026-11-08, the word is never translated); only the keys this feature owns alone, the keys other features also write are unchanged.
+- Arabic texts: a general ID is written `ID` (the word is never translated); only the keys this feature owns alone, the keys other features also write are unchanged.
 
 ## [1.4.15] - 2026-11-20
 - Test support `RunsVisibilityScript` skips (does not fail) when node is not installed.
@@ -46,7 +59,7 @@
 - A prize is drawn by its STILL picture on the event pages, never by its animation: a product whose store label answers an animation (svga, mp4, ...: a frame, an entrance, a bubble) gets its main picture from the store's catalogue (`WareCatalog::findMany`, one read for all of a page's products), and a prize that has no still shows no picture instead of an empty frame. `EventPrizes::isAnimated()`.
 
 ## [1.4.11] - 2026-11-20
-- One coin picture for the whole app (owner 2026-11-19): `EventPrizes::coinPicture()` asks the wallet (`wallet.coin_image_url`: the admin's image, else the shipped one) and the prize tiles, `EventPrizes::image()`, the prize grids and the winners report use it; no event names a coin path of its own (`coin.png` is gone from the prize code). With no wallet the answer is empty and nothing is drawn. New `EventPrizes::url()` reads an address or a stored path.
+- One coin picture for the whole app: `EventPrizes::coinPicture()` asks the wallet (`wallet.coin_image_url`: the admin's image, else the shipped one) and the prize tiles, `EventPrizes::image()`, the prize grids and the winners report use it; no event names a coin path of its own (`coin.png` is gone from the prize code). With no wallet the answer is empty and nothing is drawn. New `EventPrizes::url()` reads an address or a stored path.
 
 ## [1.4.10] - 2026-11-20
 - The test-data seeders of the events (charge-king:seed-levels, weekly-star:seed-prizes, weekly-cp:seed-prizes) are gated by one explicit flag, `SEED_TEST_DATA=true` in the .env of a test server (`config('events.seed_test_data')`, `Modules\Events\Support\TestDataSeeding`), not by APP_ENV: the test server runs APP_ENV=production, and any other environment name would have been let through. Closed unless the flag is exactly true.
@@ -60,7 +73,7 @@
 - `EventNumber::adaptive()`: the one figure rule of the event pages (a small number in full, from 100,000 short), the same as the app's `AppNum.adaptive`.
 
 ## [1.4.7] - 2026-11-20
-- The charge agent rule (`ChargeAgentRule`) is gone: the charge events are for people, an agency owner takes part like any user (owner 11-20).
+- The charge agent rule (`ChargeAgentRule`) is gone: the charge events are for people, an agency owner takes part like any user.
 
 ## [1.4.6] - 2026-11-19
 - `EventAssets::url()`: the address of a file an event page serves from its plugin, with the plugin's version on it (`?v=`), for the year-long cache.
@@ -77,7 +90,7 @@
 ## [1.4.2] - 2026-11-16
 - The migrations inventory lists `weekly_star_prizes_and_winners_by_side_and_rank_range` (it was missing, so the inventory check failed). No behaviour change
 ## [1.4.1] - 2026-11-15
-- The medal tab names a weekly-star prize by its place range (TOP 1, TOP 2-3, TOP 4-10) instead of "top {level}"; the weekly-star wallet reason reads «النجمة الأسبوعية» in Arabic; the add-on is listed under its English name; the text says the top ten.
+- The medal tab names a weekly-star prize by its place range (TOP 1, TOP 2-3, TOP 4-10) instead of "top {level}"; the add-on is listed under its English name; the text says the top ten.
 ## [1.4.0] - 2026-11-15
 - Each event page is drawn in its own plugin's look: the shared `events::webview.look` stylesheet and `WebviewLook` (the app/panel theme tokens and the `theme=dark` switch) are gone. The charge king, the weekly star and the weekly CP carry their own tokens, rules and pictures.
 - `EventPrizes::tiles()`: the product tile (picture, name, days) of every prize an event page lists, asked of each reward kind once for all its prizes; an amount (coins) shows the number and the kind with the coin.
@@ -89,16 +102,16 @@
 - The manifest no longer claims the weekly_star and target_events app switches (wrong entries from the 10-27 move of the legacy switch table; weekly_star is the weekly star feature's own switch). No behaviour change
 
 ## [1.3.9] - 2026-11-14
-- RechargeTotals leaves out every earnings-to-coins conversion, not only the user's: charger_type 'user', 'host_agency' (the agency's dollars) and 'bd' (owner, 2026-11-13: real money only).
+- RechargeTotals leaves out every earnings-to-coins conversion, not only the user's: charger_type 'user', 'host_agency' (the agency's dollars) and 'bd' (real money only).
 
 ## [1.3.8] - 2026-11-13
-- RechargeTotals counts real money only (owner, 2026-11-13): charges made by a payment gateway, a charge agent or the admin, and paid coin logs. Coins a user converted from his own earnings (charger_type 'user', to himself or to another) are not a recharge. The per-user sums for the ranking (`sums()`) are gone with the ranking.
+- RechargeTotals counts real money only: charges made by a payment gateway, a charge agent or the admin, and paid coin logs. Coins a user converted from his own earnings (charger_type 'user', to himself or to another) are not a recharge. The per-user sums for the ranking (`sums()`) are gone with the ranking.
 
 ## [1.3.7] - 2026-11-13
 - Tests only: the charge agent rule is tested without the charge king ranking (it is gone).
 
 ## [1.3.6] - 2026-11-12
-- Taking back a prize of type achievement no longer fires AchievementRevoked (the event is gone with the custom medals, owner decision 2026-11-11)
+- Taking back a prize of type achievement no longer fires AchievementRevoked (the event is gone with the custom medals)
 
 ## [1.3.5] - 2026-11-12
 - Test only: the podium badge test reads the badge's colours as panel tokens.
@@ -140,7 +153,7 @@
 - Texts only: the keys the base defines in resources/lang and this feature carried again with the very same text (cleanup J-1110); this feature drops its legacy copies, identical to the base text, of Gifts. The panel and the API read the same texts from the base. No behaviour change
 
 ## [1.2.8] - 2026-11-10
-- Arabic: the three wallet reasons say «الكوينز» (the owner's word for the coins), not «العملات».
+- Arabic: the three wallet reasons use the same word for coins as the wallet.
 
 ## [1.2.7] - 2026-11-10
 - A prize is named in the reader's language: EventPrizes::label hands the language to Rewards::label (Rewards 1.3.0, LocalizedRewardKind), which asks the kind; the event no longer looks products up itself. Needs Rewards 1.3.0.
@@ -149,7 +162,7 @@
 - Texts only: the keys that several features carried with the same text (and the same spelling mistakes) are defined once, right, in the base (resources/lang); this feature drops its copy of amount_type. The panel and the API read the same texts from the base. No behaviour change
 
 ## [1.2.5] - 2026-11-09
-- The Arabic name of the events is spelled with the hamza («الأحداث») in the menu, the reports page and the gift list.
+- The Arabic name of the events is spelled the same way in the menu, the reports page and the gift list.
 
 ## [1.2.4] - 2026-11-08
 - Declares the ledger types its coin payments are written on (slot wallet_credit_types: weekly_cp, charge_event, weekly_star).
@@ -281,7 +294,7 @@
 ## [1.1.0] - 2026-10-21
 - Files of this module were changed by another feature's clean-r3 patch (a dashboard card, a port rename); re-signed. Behaviour is unchanged.
 - Reads the items catalogue through the `\App\Contracts\WareCatalog` port (typed questions) instead of naming the bag's classes: nothing outside the bag names `Ware`, its repository or its pickers any more. Behaviour is unchanged.
-Clean separation (owner, 2026-10-21): the events and their add-ons name no other feature's class.
+Clean separation: the events and their add-ons name no other feature's class.
 - The VIP tier of a prize row is read through the VIP port (`VipCatalog::relation`), the gifts an event counts through the gifts port (`GiftCatalogue`), the gift boards through the gift ledger port (`GiftLedger::eventBoard` / `eventTotal` / `eventTotalsAbove`). With no VIP or gifts feature a prize has no tier and an event counts no gift: nothing throws and nothing is left behind.
 - The banner's linked rule is added to whichever model the banners port hands out. The Room Boom reward delete guard is no longer registered here (it is Room Boom's, which registers it itself).
 - One place for what the add-ons shared: `GiftBoards` (the boards the gift events rank on, dressed with their users), `GiftFields` (the three-gift picker, the list of an event's gifts, the starter event's first three gifts), `PrizeChoices` (the VIP tiers a prize can give), `PrizeGrid` (the name, the picture and the "add a prize" tool of a prize list), `RechargeTotals` (what a user recharged in a window). The two prize report grids (weekly star, event period) are one builder.
