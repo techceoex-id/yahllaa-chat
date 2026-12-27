@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Schema;
  * no month-end rank prizes any more, so:
  *  - the "Charge King" sidebar row (winners grid + rank rewards) goes; the tiers
  *    stay under Events > Charge Tiers, the one place the event is configured;
- *  - reference install only: 2026_09_26_130000 (removed from the code) had split a
+ *  - some servers only: 2026_09_26_130000 (removed from the code) had split a
  *    `charge_king` banner type off `charge_event`. Its seeded values are folded
  *    back so every charge banner is `charge_event` and opens /charge-king-view.
  *    On a server that never ran it there is no `charge_king` row and nothing
