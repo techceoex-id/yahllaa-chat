@@ -4,26 +4,24 @@ declare(strict_types=1);
 
 namespace Modules\Events\Tests\Feature;
 
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\FixedColours;
 
 /**
- * An event plugin types its colours in ONE file, Resources/public/events/<plugin>/tokens.css (owner 2026-11-13, confirmed 11-15: each event has its own look and never
+ * An event plugin types its colours in ONE file, Resources/public/events/<plugin>/tokens.css (each event has its own look and never
  * reads the app or panel theme). The colour ratchet (PanelHasNoFixedColorsTest) does not count that file, because it is the palette; this test keeps that exemption
  * honest: the file holds custom properties and nothing else, so a colour cannot hide in a rule there, and a colour typed anywhere else in the plugin is still counted.
  */
-#[Group('monorepo')]
 final class EventPluginPaletteTest extends TestCase
 {
-    /** @return array<string, array{0:string}> every palette file of every event module (a new plugin is covered without a list) */
+    /** @return array<string, string> every palette file of every event module (a new plugin is covered without a list) */
     public static function plugins(): array
     {
         $out = [];
         foreach (glob(dirname(__DIR__, 3) . '/Event*/Resources/public/events/*/tokens.css') ?: [] as $file) {
             $dir = dirname(str_replace('\\', '/', $file));
-            $out[basename($dir)] = ['Modules/' . basename(dirname($dir, 4)) . '/Resources/public/events/' . basename($dir)];
+            $out[basename($dir)] = 'Modules/' . basename(dirname($dir, 4)) . '/Resources/public/events/' . basename($dir);
         }
         ksort($out);
 
@@ -35,28 +33,43 @@ final class EventPluginPaletteTest extends TestCase
         return dirname(__DIR__, 4);
     }
 
-    #[DataProvider('plugins')]
-    public function test_the_palette_file_is_one_block_of_custom_properties_and_nothing_else(string $dir): void
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventGameWelfare')]
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
+    public function test_the_palette_file_is_one_block_of_custom_properties_and_nothing_else(): void
     {
-        $css = (string) file_get_contents(self::root() . "/{$dir}/tokens.css");
-        $css = (string) preg_replace('#/\*.*?\*/#s', '', $css);
+        $this->assertNotSame([], self::plugins());
+        foreach (self::plugins() as $dir) {
+            $css = (string) file_get_contents(self::root() . "/{$dir}/tokens.css");
+            $css = (string) preg_replace('#/\*.*?\*/#s', '', $css);
 
-        $this->assertSame(1, preg_match('/^\s*(\.[a-z]{1,3})\s*\{([^{}]*)\}\s*$/', $css, $m), "{$dir}/tokens.css is not one rule of one root class");
-        $declarations = array_values(array_filter(array_map('trim', explode(';', $m[2])), fn (string $d) => $d !== ''));
-        $this->assertNotSame([], $declarations);
-        foreach ($declarations as $declaration) {
-            $this->assertMatchesRegularExpression('/^--[a-z0-9-]+\s*:/', $declaration, "{$dir}/tokens.css: only custom properties are allowed in the palette file");
+            $this->assertSame(1, preg_match('/^\s*(\.[a-z]{1,3})\s*\{([^{}]*)\}\s*$/', $css, $m), "{$dir}/tokens.css is not one rule of one root class");
+            $declarations = array_values(array_filter(array_map('trim', explode(';', $m[2])), fn (string $d) => $d !== ''));
+            $this->assertNotSame([], $declarations);
+            foreach ($declarations as $declaration) {
+                $this->assertMatchesRegularExpression('/^--[a-z0-9-]+\s*:/', $declaration, "{$dir}/tokens.css: only custom properties are allowed in the palette file");
+            }
         }
     }
 
-    #[DataProvider('plugins')]
-    public function test_every_other_file_of_the_plugin_types_no_colour(string $dir): void
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventGameWelfare')]
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
+    public function test_every_other_file_of_the_plugin_types_no_colour(): void
     {
-        $found = FixedColours::scan(self::root(), $dir, ['blade.php', 'css', 'js', 'html'], true);
+        $this->assertNotSame([], self::plugins());
+        foreach (self::plugins() as $dir) {
+            $found = FixedColours::scan(self::root(), $dir, ['blade.php', 'css', 'js', 'html'], true);
 
-        $this->assertSame([], $found, 'a colour typed outside tokens.css: use the plugin token (var(--xx-...))');
+            $this->assertSame([], $found, "a colour typed outside tokens.css in {$dir}: use the plugin token (var(--xx-...))");
+        }
     }
 
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_the_palette_exemption_is_for_event_modules_only(): void
     {
         $this->assertGreaterThanOrEqual(3, count(self::plugins()), 'the glob finds the three plugins');
