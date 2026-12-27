@@ -158,7 +158,14 @@ class EventsServiceProvider extends ServiceProvider
     /** what the base needs to know about this feature by name (its switch, its routes, its card): told to the base, not held by it */
     public static function registerFeatureRegistrations(): void
     {
-        \App\Support\FeatureRegistrations::aggregate('events', 'events', ['label' => 'Events Feature', 'icon' => 'fa-calendar', 'slugs' => ['weekly_star', 'pk_event', 'charge_king'], 'image' => 'images/app_features/events.svg']);
+        // one card for each event: turning one off leaves the others on; the card of the events themselves turns off all of them, and says so
+        foreach (['events', 'weekly_star', 'pk_event', 'charge_king'] as $switch) {
+            \App\Support\FeatureRegistrations::cardImage('events', $switch, 'images/app_features/events.svg');
+        }
+        // a base from before the card notes draws the card without the note
+        if (method_exists(\App\Support\FeatureRegistrations::class, 'cardNote')) {
+            \App\Support\FeatureRegistrations::cardNote('events', 'events', fn (): string => __('events::admin.card_turns_off_every_event'));
+        }
         \App\Support\FeatureRegistrations::writeGate('events', 'user-reward', ['reward', ['create', 'delete', 'edit'], ['admin']]);
     }
 }
