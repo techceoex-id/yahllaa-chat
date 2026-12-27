@@ -268,7 +268,7 @@ class WalletServiceProvider extends ServiceProvider
         // key names that read as money: a panel setting named so is refused for any other feature's installer (the base names none)
         \App\Features\PanelSlotsApplier::registerSensitiveWords('wallet', ['rate', 'rates', 'price', 'prices', 'coin', 'coins', 'fee', 'fees', 'wage', 'wages', 'cost', 'costs', 'amount', 'amounts', 'balance', 'money', 'cash', 'usd', 'dollar', 'dollars', 'gold', 'gem', 'gems', 'bonus', 'reward', 'rewards', 'earn', 'earnings', 'charge', 'charges', 'payment', 'payments', 'wallet', 'percent', 'percentage'], ['commission', 'diamond', 'salary', 'withdraw', 'payout', 'currency', 'revenue']);
         // the wallet's own console commands (app/Console/Commands is the base's)
-        $this->commands([\Modules\Wallet\Console\WalletSettleAndFreeze::class, \Modules\Wallet\Console\ReconcileDollars::class]);
+        $this->commands([\Modules\Wallet\Console\WalletSettleAndFreeze::class, \Modules\Wallet\Console\ReconcileDollars::class, \Modules\Wallet\Console\RollupCoinLedger::class]);
         // a base without the invitation feature pays no commission on a recharge (the invitation provider binds the real one over this)
         $this->app->bindIf(\Modules\Wallet\Support\Recharge\RechargeCommission::class, \Modules\Wallet\Support\Recharge\NullRechargeCommission::class);
         // the features that book an app profit (gifts, games) register their table; none registered, nothing logged
