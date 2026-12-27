@@ -6,6 +6,7 @@ use App\Models\Admin;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Modules\Events\Entities\WeeklyStar;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\ProvisionsAdminRbac;
 use Tests\Support\FillsRows;
 use Tests\TestCase;
@@ -49,6 +50,7 @@ class EventScreensKitRenderTest extends TestCase
         return [$user, $charge];
     }
 
+    #[Group('needs:EventChargeKing')]
     public function test_the_charge_tiers_list_and_its_prize_page_use_the_kit_buttons(): void
     {
         [, $charge] = $this->charge();
@@ -63,6 +65,7 @@ class EventScreensKitRenderTest extends TestCase
         $this->assertStringNotContainsString('btn btn-sm btn-info', $gifts);
     }
 
+    #[Group('needs:EventChargeKing')]
     public function test_the_charges_report_names_the_user_with_the_kit_cell_and_lists_the_prize(): void
     {
         [$user] = $this->charge();
@@ -74,6 +77,7 @@ class EventScreensKitRenderTest extends TestCase
         $this->assertStringContainsString('KitChargeUser', $html);
     }
 
+    #[Group('needs:EventWeeklyStar')]
     public function test_the_weekly_star_list_and_show_pages_use_the_kit(): void
     {
         $star = WeeklyStar::create(['type' => 'weekly_star', 'start_date' => now()->toDateString()]);
@@ -88,6 +92,7 @@ class EventScreensKitRenderTest extends TestCase
         $this->assertStringNotContainsString('btn btn-sm btn-success', $gifts);
     }
 
+    #[Group('needs:EventWeeklyCp')]
     public function test_the_weekly_cp_list_and_prize_pages_use_the_kit(): void
     {
         $cp = WeeklyStar::create(['type' => 'weekly_cp', 'start_date' => now()->toDateString()]);
