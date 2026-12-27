@@ -114,12 +114,58 @@ class SyncRoomOccupancy extends Command
             $reconciled++;
         }
 
+        $seatsCleared = $this->reconcileSeats($rooms);
+
         $deactivated = $this->deactivateStaleRooms($reconciler, array_keys($activeRoomIds));
         $cleared = $this->clearStaleNowRoomMarkers();
 
-        $this->info("Occupancy sync (LiveKit): {$reconciled} active rooms reconciled, {$deactivated} stale rooms deactivated, {$cleared} stale now_room markers cleared.");
+        $this->info("Occupancy sync (LiveKit): {$reconciled} active rooms reconciled, {$seatsCleared} stale seats cleared, {$deactivated} stale rooms deactivated, {$cleared} stale now_room markers cleared.");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Seat rows (room_microphones) of users who are no longer connected to the LiveKit room.
+     * A row younger than GRACE seconds is kept (the user may still be connecting right after taking a seat).
+     * Rooms that have seat rows but no LiveKit session at all are cleaned once the rows are past the grace.
+     */
+    private function reconcileSeats(array $liveRooms): int
+    {
+        $grace = now()->subSeconds(90);
+        $cleared = 0;
+
+        $presentByRoom = [];
+        foreach ($liveRooms as $liveRoom) {
+            $name = (string) ($liveRoom['name'] ?? '');
+            if (preg_match('/^room_(\d+)$/', $name, $m)) {
+                $ids = [];
+                foreach (($liveRoom['identities'] ?? []) as $id) {
+                    $ids[] = (int) explode('-', (string) $id)[0];
+                }
+                $presentByRoom[(int) $m[1]] = $ids;
+            }
+        }
+
+        $roomIds = DB::table('room_microphones')->distinct()->pluck('room_id')->map(fn ($v) => (int) $v)->all();
+        foreach ($roomIds as $roomId) {
+            $present = $presentByRoom[$roomId] ?? [];
+            $rows = DB::table('room_microphones')->where('room_id', $roomId)->get(['id', 'user_id', 'updated_at']);
+            $stale = [];
+            foreach ($rows as $row) {
+                if (in_array((int) $row->user_id, $present, true)) {
+                    continue;
+                }
+                if ($row->updated_at !== null && $row->updated_at > $grace) {
+                    continue;
+                }
+                $stale[] = $row->id;
+            }
+            if ($stale !== []) {
+                $cleared += DB::table('room_microphones')->whereIn('id', $stale)->delete();
+            }
+        }
+
+        return $cleared;
     }
 
     private function livekitBase(): string
