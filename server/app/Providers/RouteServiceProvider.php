@@ -61,7 +61,7 @@ class RouteServiceProvider extends ServiceProvider
                 }
             }
 
-            Route::middleware(['web', 'throttle:40,1'])
+            Route::middleware(['web', 'throttle:web'])
                 ->namespace($this->namespace)
                 ->group(base_path('routes/web.php'));
         });
@@ -74,6 +74,29 @@ class RouteServiceProvider extends ServiceProvider
      */
     protected function configureRateLimiting()
     {
+        // The web group's 40 requests a minute are for ordinary pages. The wallet games (Crazy Fruit and the others under
+        // /api/mini-game and /wave/game) poll the server while a round runs (cfPola every 1.2 s, cfLive/dialog checks), so
+        // 40 a minute cut them off after half a minute and the page showed "Too many requests". They get a budget of their
+        // own, keyed by the player's token when the page sends one, else the address; everything else keeps 40 a minute.
+        RateLimiter::for('web', function (Request $request) {
+            $path = trim($request->path(), '/');
+            $game = str_starts_with($path, 'api/mini-game/')
+                || str_starts_with($path, 'wave/game/')
+                || str_starts_with($path, 'api/api/mini-game/')
+                || str_contains($path, 'mini-game/crazyfruit/')
+                || str_contains($path, 'mini-game/greedy/')
+                || str_contains($path, 'mini-game/bikini/');
+
+            if ($game) {
+                $token = (string) ($request->bearerToken() ?: $request->query('token', ''));
+                $key = $token !== '' ? 'mg:' . sha1($token) : 'mg-ip:' . $request->ip();
+
+                return Limit::perMinute(600)->by($key);
+            }
+
+            return Limit::perMinute(40)->by(optional($request->user())->id ?: $request->ip());
+        });
+
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(90)->by(optional($request->user())->id ?: $request->ip());
         });
