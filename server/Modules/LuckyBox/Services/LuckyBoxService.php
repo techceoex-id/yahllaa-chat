@@ -43,7 +43,8 @@ final class LuckyBoxService
             throw new LuckyBoxException(__('luckybox::feature.box_unavailable'));
         }
 
-        $maxCount = max(1, (int) $type->users_num);
+        $quantityValues = $type->quantities()->pluck('users_num')->map(fn ($v): int => (int) $v)->filter(fn (int $v): bool => $v > 0)->values()->all();
+        $maxCount = max(1, (int) $type->users_num, $quantityValues !== [] ? max($quantityValues) : 1);
         $count = max(1, min($count, $maxCount));
 
         if ($venueId !== null && $venueId > 0) {
@@ -61,11 +62,17 @@ final class LuckyBoxService
             throw new LuckyBoxException(__('luckybox::feature.not_enough_coins'));
         }
 
-        $hours = (int) $type->type === self::TYPE_NORMAL
-            ? LuckyBoxSettings::normalDurationHours()
-            : max(1, min(720, (int) ($type->duration_hours ?: LuckyBoxSettings::normalDurationHours())));
+        $minutes = (int) ($type->duration_minutes ?: 0);
+        if ($minutes < 1) {
+            $fallbackHours = (int) $type->type === self::TYPE_NORMAL
+                ? LuckyBoxSettings::normalDurationHours()
+                : max(1, min(720, (int) ($type->duration_hours ?: LuckyBoxSettings::normalDurationHours())));
+            $minutes = $fallbackHours * 60;
+        }
+        $minutes = max(1, min(43200, $minutes));
+        $durationSeconds = $minutes * 60;
 
-        $result = DB::transaction(function () use ($sender, $type, $count, $coins, $hours, $venueId): array {
+        $result = DB::transaction(function () use ($sender, $type, $count, $coins, $durationSeconds, $venueId): array {
             $now = now()->timestamp;
 
             $use = BoxUse::create([
@@ -81,7 +88,7 @@ final class LuckyBoxService
                 'unused_coins' => $coins,
                 'is_closed' => 0,
                 'start_at' => $now,
-                'end_at' => $now + ($hours * 3600),
+                'end_at' => $now + $durationSeconds,
             ]);
 
             try {

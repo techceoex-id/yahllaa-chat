@@ -153,9 +153,7 @@ class _LuckyBoxRoomOverlayState extends State<LuckyBoxRoomOverlay> {
     final picking = _picking.contains(id);
     final canPick = !expired && !isOwner && !picking && left > 0;
     final title = isSuper ? LuckyBoxStrings.of('super') : LuckyBoxStrings.of('normal');
-    final actionLabel = isSuper
-        ? LuckyBoxStrings.of('join_super')
-        : LuckyBoxStrings.of('catch', {'coins': LuckyBoxStrings.coins(per)});
+    final actionLabel = isSuper ? LuckyBoxStrings.of('join_draw') : LuckyBoxStrings.of('open');
 
     return Container(
       padding: const EdgeInsets.all(10),

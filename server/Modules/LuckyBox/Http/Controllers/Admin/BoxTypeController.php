@@ -49,7 +49,8 @@ class BoxTypeController extends MainController
         $grid->column('type', __('luckybox::feature.box_type'))->display(fn ($v) => (int) $v === 0 ? __('luckybox::feature.type_normal') : __('luckybox::feature.type_super'));
         $grid->column('coins', __('luckybox::feature.coins'))->display(fn ($v) => number_format((int) $v));
         $grid->column('users_num', __('luckybox::feature.catchers'))->display(fn ($v) => number_format((int) $v));
-        $grid->column('duration_hours', __('luckybox::feature.duration_hours'))->display(fn ($v) => (int) $v . ' h');
+        $grid->column('duration_minutes_text', __('luckybox::feature.duration_minutes'));
+        $grid->column('quantities_text', __('luckybox::feature.users_list'));
         $grid->column('enabled', __('luckybox::feature.enabled'))->display(fn ($v) => $v ? __('luckybox::feature.yes') : __('luckybox::feature.no'));
         $grid->column('sort', __('luckybox::feature.sort'))->sortable();
         $grid->column('created_at', __('Created at'));
@@ -65,7 +66,7 @@ class BoxTypeController extends MainController
             ]);
         });
 
-        $grid->model()->orderBy('sort')->orderBy('id');
+        $grid->model()->with('quantities')->orderBy('sort')->orderBy('id');
         $grid->disableExport();
 
         return $grid;
@@ -81,7 +82,8 @@ class BoxTypeController extends MainController
         $show->field('type', __('luckybox::feature.box_type'))->as(fn ($v) => (int) $v === 0 ? __('luckybox::feature.type_normal') : __('luckybox::feature.type_super'));
         $show->field('coins', __('luckybox::feature.coins'));
         $show->field('users_num', __('luckybox::feature.catchers'));
-        $show->field('duration_hours', __('luckybox::feature.duration_hours'));
+        $show->field('duration_minutes_text', __('luckybox::feature.duration_minutes'));
+        $show->field('quantities_text', __('luckybox::feature.users_list'));
         $show->field('enabled', __('luckybox::feature.enabled'))->as(fn ($v) => $v ? __('luckybox::feature.yes') : __('luckybox::feature.no'));
         $show->field('sort', __('luckybox::feature.sort'));
         $show->field('created_at', __('Created at'));
@@ -100,7 +102,10 @@ class BoxTypeController extends MainController
         ])->default(0)->required()->help(__('luckybox::feature.type_help'));
         $form->number('coins', __('luckybox::feature.coins'))->default(10000)->min(1)->required();
         $form->number('users_num', __('luckybox::feature.catchers'))->default(10)->min(1)->required()->help(__('luckybox::feature.catchers_help'));
-        $form->number('duration_hours', __('luckybox::feature.duration_hours'))->default(24)->min(1)->max(720)->help(__('luckybox::feature.duration_help'));
+        $form->number('duration_minutes', __('luckybox::feature.duration_minutes'))->default(1440)->min(1)->max(43200)->required()->help(__('luckybox::feature.duration_minutes_help'));
+        $form->hasMany('quantities', __('luckybox::feature.users_list'), function (Form\NestedForm $form): void {
+            $form->number('users_num', __('luckybox::feature.quantity_value'))->min(1)->required()->help(__('luckybox::feature.users_list_help'));
+        });
         $form->image('image', __('luckybox::feature.picture'))->uniqueName()->help(__('luckybox::feature.picture_help'));
         $form->switch('enabled', __('luckybox::feature.enabled'))->default(1);
         $form->number('sort', __('luckybox::feature.sort'))->default(0)->min(0);

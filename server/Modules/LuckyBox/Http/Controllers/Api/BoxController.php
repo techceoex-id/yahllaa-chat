@@ -23,6 +23,7 @@ class BoxController extends Controller
     public function config(): JsonResponse
     {
         $types = Box::query()
+            ->with('quantities')
             ->where('enabled', 1)
             ->orderBy('sort')
             ->orderBy('id')
@@ -34,6 +35,8 @@ class BoxController extends Controller
                 'coins' => (int) $box->coins,
                 'users_num' => (int) $box->users_num,
                 'duration_hours' => (int) $box->duration_hours,
+                'duration_minutes' => (int) ($box->duration_minutes ?: ((int) $box->duration_hours * 60)),
+                'quantities' => $box->quantities->pluck('users_num')->map(fn ($v): int => (int) $v)->filter(fn (int $v): bool => $v > 0)->values()->all(),
                 'image' => (string) ($box->image ?? ''),
                 'image_url' => $box->image ? (string) getImagePath((string) $box->image) : '',
                 'enabled' => (bool) $box->enabled,
