@@ -11,7 +11,9 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Modules\Events\Support\EventHubCards;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -32,7 +34,11 @@ final class EventHubApiTest extends TestCase
         }
         Cache::flush();
         // a seeded database holds the rounds the bootstrap seeders opened; the test counts its own (rolled back with the transaction)
-        DB::table('weekly_stars')->delete();
+        foreach (['weekly_stars', 'pk_events'] as $rounds) {
+            if (Schema::hasTable($rounds)) {
+                DB::table($rounds)->delete();
+            }
+        }
         $this->bearer = 'Bearer ' . User::factory()->create()->createToken('qa')->plainTextToken;
     }
 
@@ -71,17 +77,20 @@ final class EventHubApiTest extends TestCase
         return collect($this->app($lang)->assertOk()->json('data'))->keyBy('type')->all();
     }
 
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventPk')]
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
+    #[Group('needs:EventGameWelfare')]
     public function test_every_installed_kind_registered_its_own_card_in_the_order_it_gave(): void
     {
         $this->assertSame(['weekly_star', 'charge_event', 'weekly_cp', 'game_welfare', 'pk_event'], collect(EventHubCards::all())->sortBy('order')->keys()->values()->all());
     }
 
-    /** The official PK had no card, so the events tab never listed it while its round was running (12-01). */
+    /** The official PK had no card, so the events tab never listed it while its round was running. */
+    #[Group('needs:EventPk')]
     public function test_the_official_pk_is_listed_while_its_round_is_running_in_both_languages(): void
     {
-        if (! \Illuminate\Support\Facades\Schema::hasTable('pk_events')) {
-            $this->markTestSkipped('pk_event is not installed: it has no table.');
-        }
         DB::table('pk_events')->delete();
         $today = Carbon::today();
         DB::table('pk_events')->insert(['start_date' => $today->copy()->subDays(2)->toDateString(), 'end_date' => $today->copy()->addDays(5)->toDateString(), 'created_at' => now(), 'updated_at' => now()]);
@@ -101,12 +110,11 @@ final class EventHubApiTest extends TestCase
 
     private function pkRound(string $start, string $end): void
     {
-        if (! \Illuminate\Support\Facades\Schema::hasTable('pk_events')) {
-            $this->markTestSkipped('pk_event is not installed: it has no table.');
-        }
         DB::table('pk_events')->insert(['start_date' => $start, 'end_date' => $end, 'created_at' => now(), 'updated_at' => now()]);
     }
 
+    #[Group('needs:EventPk')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_the_official_pk_is_not_listed_when_its_feature_is_switched_off(): void
     {
         DB::table('pk_events')->delete();
@@ -119,6 +127,8 @@ final class EventHubApiTest extends TestCase
         $this->assertArrayNotHasKey('pk_event', $this->cards());
     }
 
+    #[Group('needs:EventPk')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_a_pk_round_that_has_not_started_is_upcoming_and_one_that_ended_is_ended(): void
     {
         DB::table('pk_events')->delete();
@@ -139,6 +149,8 @@ final class EventHubApiTest extends TestCase
         $this->assertArrayNotHasKey('pk_event', $this->cards(), 'ended more than seven days ago: off the list');
     }
 
+    #[Group('needs:EventPk')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_the_pk_round_that_opened_on_the_end_day_is_the_one_shown(): void
     {
         DB::table('pk_events')->delete();
@@ -152,6 +164,7 @@ final class EventHubApiTest extends TestCase
         $this->assertSame($today->copy()->addDays(7)->startOfDay()->toIso8601String(), $card['ends_at'], 'two rounds meet on that day: the newer one is shown');
     }
 
+    #[Group('needs:EventWeeklyStar')]
     public function test_a_card_carries_what_the_app_reads_key_by_key(): void
     {
         $today = Carbon::today();
@@ -168,6 +181,7 @@ final class EventHubApiTest extends TestCase
         $this->assertSame($today->copy()->addDays(5)->startOfDay()->toIso8601String(), $card['ends_at'], 'the gifts stop counting and the winners are paid at 00:00 of the end date');
     }
 
+    #[Group('needs:EventWeeklyStar')]
     public function test_the_title_is_in_the_language_of_the_request(): void
     {
         $this->round('weekly_star', Carbon::today()->toDateString(), Carbon::today()->addWeek()->toDateString());
@@ -175,6 +189,9 @@ final class EventHubApiTest extends TestCase
         $this->assertSame('النجمة الأسبوعية', $this->cards('ar')['weekly_star']['title']);
     }
 
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_the_state_is_worked_out_on_the_server_live_upcoming_ended(): void
     {
         $today = Carbon::today();
@@ -188,6 +205,7 @@ final class EventHubApiTest extends TestCase
         $this->assertSame('live', $cards['charge_event']['state'], 'the charge king runs the calendar month');
     }
 
+    #[Group('needs:EventWeeklyStar')]
     public function test_the_round_is_ended_the_moment_the_winners_are_paid_not_a_day_later(): void
     {
         $end = Carbon::today()->addDays(3);
@@ -201,6 +219,7 @@ final class EventHubApiTest extends TestCase
         Carbon::setTestNow();
     }
 
+    #[Group('needs:EventWeeklyStar')]
     public function test_the_round_that_opened_on_the_end_day_is_the_one_shown_live(): void
     {
         $today = Carbon::today();
@@ -213,6 +232,8 @@ final class EventHubApiTest extends TestCase
         $this->assertSame($today->copy()->addDays(7)->startOfDay()->toIso8601String(), $card['ends_at']);
     }
 
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_an_ended_round_shows_for_seven_days_only(): void
     {
         $today = Carbon::today();
@@ -225,6 +246,7 @@ final class EventHubApiTest extends TestCase
         $this->assertArrayNotHasKey('weekly_cp', $cards, 'ended 13 days ago: off the list');
     }
 
+    #[Group('needs:EventWeeklyStar')]
     public function test_a_round_still_on_wins_over_an_older_ended_one_and_an_upcoming_one(): void
     {
         $today = Carbon::today();
@@ -235,6 +257,9 @@ final class EventHubApiTest extends TestCase
         $this->assertSame('live', $this->cards()['weekly_star']['state']);
     }
 
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_the_list_is_ordered_live_then_upcoming_then_ended(): void // the day-long card of the game welfare ends first
     {
         $today = Carbon::today();
@@ -250,6 +275,9 @@ final class EventHubApiTest extends TestCase
         $this->assertArrayNotHasKey('weekly_cp', $this->cards());
     }
 
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_a_kind_whose_add_on_is_off_has_no_card_and_the_others_stay(): void
     {
         $this->round('weekly_star', Carbon::today()->toDateString(), Carbon::today()->addWeek()->toDateString());
@@ -263,6 +291,9 @@ final class EventHubApiTest extends TestCase
         $this->assertArrayHasKey('charge_event', $cards);
     }
 
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventWeeklyCp')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_each_add_on_switch_hides_only_its_own_card(): void
     {
         $this->round('weekly_cp', Carbon::today()->toDateString(), Carbon::today()->addWeek()->toDateString());
