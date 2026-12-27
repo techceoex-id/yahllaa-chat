@@ -30,6 +30,18 @@ final class AppProfitReport
 
     private const LEDGER = 'f_wallet__coin_ledger';
 
+    /** monthly sums of the ledger (Modules\Wallet\Console\RollupCoinLedger keeps it current); the report reads this instead of grouping millions of rows */
+    private const ROLLUP = 'f_wallet__coin_ledger_rollup';
+
+    private static function rollupReady(): bool
+    {
+        try {
+            return SchemaProbe::hasTable(self::ROLLUP) && DB::table(self::ROLLUP)->limit(1)->exists();
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
     /** @var list<string> the ledger classes that are not a feature's income or payout (sales, exchanges, give-ups and the wallet's own corrections) */
     private const NOT_A_FEATURE = [CoinLedgerClasses::MINT_PAID, CoinLedgerClasses::MINT_EXCHANGE, CoinLedgerClasses::MINT_DOLLAR, CoinLedgerClasses::BURN_FORFEIT];
 
@@ -44,8 +56,16 @@ final class AppProfitReport
         }
         $currentKey = $now->format('Y-m');
 
-        $firstLedger = SchemaProbe::hasTable(self::LEDGER) ? DB::table(self::LEDGER)->min('created_at') : null;
-        $firstKey = $firstLedger === null ? null : substr((string) $firstLedger, 0, 7);
+        $firstLedger = null;
+        $firstKey = null;
+        if (self::rollupReady()) {
+            // the rollup's month is enough: only Y-m of the first ledger line is used below
+            $firstKey = DB::table(self::ROLLUP)->min('month');
+            $firstKey = $firstKey === null ? null : (string) $firstKey;
+        } elseif (SchemaProbe::hasTable(self::LEDGER)) {
+            $firstLedger = DB::table(self::LEDGER)->min('created_at');
+            $firstKey = $firstLedger === null ? null : substr((string) $firstLedger, 0, 7);
+        }
 
         $sales = self::sales();
         $out = self::cashOut($currentKey);
@@ -161,7 +181,14 @@ final class AppProfitReport
                 $add('transfers', $r->m, (float) $r->v);
             }
         }
-        if (SchemaProbe::hasTable(self::LEDGER)) {
+        if (self::rollupReady()) {
+            foreach (DB::table(self::ROLLUP)->where('leg_no', 2)->where('unit', 'usd')->where('account_kind', 'burn')->where('class', CoinLedgerClasses::WITHDRAW_PAID)
+                ->selectRaw("month m, COALESCE(SUM(pos) - SUM(neg), 0) a")->groupBy('month')->get() as $r) {
+                $usd = (int) $r->a / 10000;
+                $out[$r->m] = ($out[$r->m] ?? 0.0) + $usd;
+                $add('withdrawals', $r->m, $usd);
+            }
+        } elseif (SchemaProbe::hasTable(self::LEDGER)) {
             foreach (DB::table(self::LEDGER)->where('leg_no', 2)->where('unit', 'usd')->where('account_kind', 'burn')->where('class', CoinLedgerClasses::WITHDRAW_PAID)
                 ->selectRaw("$ym m, COALESCE(SUM(amount), 0) a")->groupBy('m')->get() as $r) {
                 $usd = (int) $r->a / 10000;
@@ -185,28 +212,48 @@ final class AppProfitReport
             return $empty;
         }
         $ym = "DATE_FORMAT(created_at, '%Y-%m')";
+        $useRollup = self::rollupReady();
 
         // what the app side gained: the burn account of each movement (lucky margin, deleted accounts, cash out) and the withdrawal fee leg
-        $burn = DB::table(self::LEDGER)->where('leg_no', 2)->where(fn ($q) => $q->where('account_kind', 'burn')->orWhere('class', CoinLedgerClasses::WITHDRAW_FEE))
-            ->selectRaw("$ym m, unit, class, account_kind kind, account_ref ref, COALESCE(SUM(amount), 0) a, COALESCE(SUM(usd_value), 0) u")->groupBy('m', 'unit', 'class', 'account_kind', 'account_ref')->get();
+        if ($useRollup) {
+            $burn = DB::table(self::ROLLUP)->where('leg_no', 2)->where(fn ($q) => $q->where('account_kind', 'burn')->orWhere('class', CoinLedgerClasses::WITHDRAW_FEE))
+                ->selectRaw("month m, unit, class, account_kind kind, account_ref ref, COALESCE(SUM(pos) - SUM(neg), 0) a, COALESCE(SUM(usd_sum), 0) u")->groupBy('month', 'unit', 'class', 'account_kind', 'account_ref')->get();
+        } else {
+            $burn = DB::table(self::LEDGER)->where('leg_no', 2)->where(fn ($q) => $q->where('account_kind', 'burn')->orWhere('class', CoinLedgerClasses::WITHDRAW_FEE))
+                ->selectRaw("$ym m, unit, class, account_kind kind, account_ref ref, COALESCE(SUM(amount), 0) a, COALESCE(SUM(usd_value), 0) u")->groupBy('m', 'unit', 'class', 'account_kind', 'account_ref')->get();
+        }
 
         // what each kind of account gave up (leg 1 of the deletion line): the account of a user, of an agency, of a BD, and the feature that asked for an agency's
+        // (reads meta JSON: small set, covered by the class index, kept on the ledger)
         $forfeit = DB::table(self::LEDGER)->where('leg_no', 1)->where('class', CoinLedgerClasses::BURN_FORFEIT)
             ->selectRaw("$ym m, unit, account_kind kind, COALESCE(JSON_UNQUOTE(JSON_EXTRACT(meta, '$.feature')), '') feat, COALESCE(SUM(-amount), 0) a, COALESCE(SUM(usd_value), 0) u")
             ->groupBy('m', 'unit', 'account_kind', 'feat')->get();
 
         // the user's side of every coin movement: what each feature took from users (spends) and gave to them (prizes, rewards)
-        $userLegs = DB::table(self::LEDGER)->where('leg_no', 1)->where('account_kind', 'user')->where('unit', 'coin')
-            ->selectRaw("$ym m, feature, class, COALESCE(legacy_type, '') type, COALESCE(SUM(CASE WHEN amount < 0 THEN -amount ELSE 0 END), 0) spent, COALESCE(SUM(CASE WHEN amount > 0 THEN amount ELSE 0 END), 0) got")
-            ->groupBy('m', 'feature', 'class', 'type')->get();
+        if ($useRollup) {
+            $userLegs = DB::table(self::ROLLUP)->where('leg_no', 1)->where('account_kind', 'user')->where('unit', 'coin')
+                ->selectRaw("month m, feature, class, legacy_type type, COALESCE(SUM(neg), 0) spent, COALESCE(SUM(pos), 0) got")
+                ->groupBy('month', 'feature', 'class', 'legacy_type')->get();
+        } else {
+            $userLegs = DB::table(self::LEDGER)->where('leg_no', 1)->where('account_kind', 'user')->where('unit', 'coin')
+                ->selectRaw("$ym m, feature, class, COALESCE(legacy_type, '') type, COALESCE(SUM(CASE WHEN amount < 0 THEN -amount ELSE 0 END), 0) spent, COALESCE(SUM(CASE WHEN amount > 0 THEN amount ELSE 0 END), 0) got")
+                ->groupBy('m', 'feature', 'class', 'type')->get();
+        }
 
         // a feature's own coins, by the account that holds them: the accounts of the feature (feature:<slug> and pool:<name>, any leg), what the app kept out of it (a burn_final
         // leg, burn:lucky_app_profit) and what the app issued for it (a mint leg: rewards, a pool topped up). Each leg belongs to the ONE feature that wrote it, so none counts twice.
         // The coins people hold are not here (a user leg is read for the issued coins only), and a pool is the feature's account, so what is still in it is not a profit: its feed is a mint leg that cancels it.
-        $flow = DB::table(self::LEDGER)->where('unit', 'coin')->where('feature', '<>', 'wallet')->whereNotIn('class', self::NOT_A_FEATURE)
-            ->where(fn ($q) => $q->whereIn('account_kind', ['feature', 'mint'])->orWhere(fn ($b) => $b->where('account_kind', 'burn')->where('class', CoinLedgerClasses::BURN_FINAL)))
-            ->selectRaw("$ym m, feature, account_kind kind, COALESCE(SUM(CASE WHEN amount > 0 THEN amount ELSE 0 END), 0) pos, COALESCE(SUM(CASE WHEN amount < 0 THEN -amount ELSE 0 END), 0) neg")
-            ->groupBy('m', 'feature', 'account_kind')->get();
+        if ($useRollup) {
+            $flow = DB::table(self::ROLLUP)->where('unit', 'coin')->where('feature', '<>', 'wallet')->whereNotIn('class', self::NOT_A_FEATURE)
+                ->where(fn ($q) => $q->whereIn('account_kind', ['feature', 'mint'])->orWhere(fn ($b) => $b->where('account_kind', 'burn')->where('class', CoinLedgerClasses::BURN_FINAL)))
+                ->selectRaw("month m, feature, account_kind kind, COALESCE(SUM(pos), 0) pos, COALESCE(SUM(neg), 0) neg")
+                ->groupBy('month', 'feature', 'account_kind')->get();
+        } else {
+            $flow = DB::table(self::LEDGER)->where('unit', 'coin')->where('feature', '<>', 'wallet')->whereNotIn('class', self::NOT_A_FEATURE)
+                ->where(fn ($q) => $q->whereIn('account_kind', ['feature', 'mint'])->orWhere(fn ($b) => $b->where('account_kind', 'burn')->where('class', CoinLedgerClasses::BURN_FINAL)))
+                ->selectRaw("$ym m, feature, account_kind kind, COALESCE(SUM(CASE WHEN amount > 0 THEN amount ELSE 0 END), 0) pos, COALESCE(SUM(CASE WHEN amount < 0 THEN -amount ELSE 0 END), 0) neg")
+                ->groupBy('m', 'feature', 'account_kind')->get();
+        }
 
         $fee = [];
         foreach ($burn as $r) {
@@ -305,9 +352,19 @@ final class AppProfitReport
             't' => AppEarnedIndicators::sum($name, $epoch, $to),
         ];
 
+        // the gift share is SUM(gift_logs.app_profit_coins): a 1.5M-row scan (6s+ each) on the live log; the monthly rollup answers it in ms
+        $gifts = null;
+        if (self::rollupReady() && SchemaProbe::hasTable('f_wallet__gift_profit_rollup')) {
+            $key = $now->format('Y-m');
+            $gifts = [
+                'm' => (float) (DB::table('f_wallet__gift_profit_rollup')->where('month', $key)->value('coins') ?? 0),
+                't' => (float) DB::table('f_wallet__gift_profit_rollup')->sum('coins'),
+            ];
+        }
+
         return [
             'target' => $read(AppEarnedIndicators::TARGET_SHARE_USD),
-            'gifts' => $read(AppEarnedIndicators::GIFT_SHARE_COINS),
+            'gifts' => $gifts ?? $read(AppEarnedIndicators::GIFT_SHARE_COINS),
         ];
     }
 
