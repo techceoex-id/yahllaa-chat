@@ -2,6 +2,7 @@
 
 namespace Modules\Events\Tests\Feature;
 
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -16,12 +17,15 @@ class WeeklyStarPageV35Test extends TestCase
         return json_decode((string) file_get_contents(base_path("Modules/{$module}/Resources/lang/{$locale}.json")), true, 512, JSON_THROW_ON_ERROR);
     }
 
+    #[Group('needs:EventWeeklyStar')]
     public function test_an_empty_reward_row_says_it_is_not_set_yet(): void
     {
         $this->assertSame('لم تُحدد بعد', $this->lang('EventWeeklyStar', 'ar')['weekly_star_page_not_set']);
         $this->assertSame('Not set yet', $this->lang('EventWeeklyStar', 'en')['weekly_star_page_not_set']);
     }
 
+    #[Group('needs:EventChargeKing')]
+    #[Group('needs:EventWeeklyStar')]
     public function test_the_countdown_units_are_the_whole_words_the_charge_king_uses(): void
     {
         $star = $this->lang('EventWeeklyStar', 'ar');
