@@ -557,6 +557,25 @@ if [ -f /tmp/add_teenpatti_foodwheel_games.php ]; then
   docker exec "$C" php artisan tinker --execute="foreach(DB::table('all_games')->whereIn('custom_id',['teenpatti','food-wheel'])->get(['id','custom_id','name','is_enable','type','screen_mode','url']) as \$g){ echo json_encode(\$g).PHP_EOL; }" 2>&1 | tail -5 || true
 fi
 
+# Wallet Teen Patti & Food Wheel: controller API, rute /api/mini-game/{game}/*, dan tabel arcade_game_rounds.
+if [ -f /tmp/ArcadeGameController.php ]; then
+  docker exec "$C" mkdir -p /app/app/Http/Controllers/MiniGame
+  docker cp /tmp/ArcadeGameController.php "$C:/app/app/Http/Controllers/MiniGame/ArcadeGameController.php" || echo "PERINGATAN: ArcadeGameController tidak tersalin"
+  docker exec "$C" php -l app/Http/Controllers/MiniGame/ArcadeGameController.php >/dev/null || echo "PERINGATAN: sintaks ArcadeGameController"
+fi
+if [ -f /tmp/mini-game-routes.php ]; then
+  docker cp /tmp/mini-game-routes.php "$C:/app/routes/mini-game.php" || echo "PERINGATAN: rute mini-game tidak tersalin"
+  docker exec "$C" php -l routes/mini-game.php >/dev/null || echo "PERINGATAN: sintaks rute mini-game"
+fi
+if [ -f /tmp/arcade_game_migration.php ]; then
+  docker cp /tmp/arcade_game_migration.php "$C:/app/database/migrations/2026_12_30_000000_create_arcade_game_rounds_table.php" || echo "PERINGATAN: migrasi arcade tidak tersalin"
+  docker exec "$C" php -l database/migrations/2026_12_30_000000_create_arcade_game_rounds_table.php >/dev/null || echo "PERINGATAN: sintaks migrasi arcade"
+  docker exec "$C" php artisan migrate --force 2>&1 | tail -8 || echo "PERINGATAN: migrate arcade gagal"
+  docker exec "$C" sh -c 'php artisan route:list --path=api/mini-game 2>/dev/null | head -8' || true
+  docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
+  timeout 90 docker exec "$C" php artisan octane:reload < /dev/null >/dev/null 2>&1 || true
+fi
+
 # PENANDATANGANAN AKHIR: semua berkas modul sudah ditulis di atas, jadi tanda tangan dibuat paling akhir supaya
 # loader tidak mematikan modul yang isinya berubah setelah ditandatangani.
 # Kunci publik lokal harus pas dengan kunci privat di /var/local/keys/local-signing.key; kalau tidak, semua

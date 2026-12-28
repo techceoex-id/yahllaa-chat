@@ -167,6 +167,29 @@ class AppServiceProvider extends ServiceProvider
     {
         // the week is Sunday to Saturday everywhere (#1314): the one place that says so
         \App\Support\FixedWeek::install();
+
+        // Pengaturan taruhan mini-game mandiri di Games > Games Settings (min, maks, dan nominal chip).
+        if (class_exists(\Modules\GamesUtd\Support\SettingFields::class)) {
+            $arcadeFields = [
+                'teenpatti_min_bet' => ['config' => 'teenpatti_min_bet', 'default' => 100, 'min' => 1, 'label' => 'Teen Patti: minimum bet', 'hint' => 'Smallest bet allowed on Teen Patti.'],
+                'teenpatti_max_bet' => ['config' => 'teenpatti_max_bet', 'default' => 100000, 'min' => 1, 'label' => 'Teen Patti: maximum bet', 'hint' => 'Largest bet allowed on Teen Patti.'],
+                'teenpatti_chip_1' => ['config' => 'teenpatti_chip_1', 'default' => 100, 'min' => 1, 'label' => 'Teen Patti: chip 1', 'hint' => 'First chip value shown on Teen Patti.'],
+                'teenpatti_chip_2' => ['config' => 'teenpatti_chip_2', 'default' => 1000, 'min' => 1, 'label' => 'Teen Patti: chip 2', 'hint' => 'Second chip value shown on Teen Patti.'],
+                'teenpatti_chip_3' => ['config' => 'teenpatti_chip_3', 'default' => 10000, 'min' => 1, 'label' => 'Teen Patti: chip 3', 'hint' => 'Third chip value shown on Teen Patti.'],
+                'teenpatti_chip_4' => ['config' => 'teenpatti_chip_4', 'default' => 50000, 'min' => 1, 'label' => 'Teen Patti: chip 4', 'hint' => 'Fourth chip value shown on Teen Patti.'],
+                'teenpatti_chip_5' => ['config' => 'teenpatti_chip_5', 'default' => 100000, 'min' => 1, 'label' => 'Teen Patti: chip 5', 'hint' => 'Fifth chip value shown on Teen Patti.'],
+                'food_wheel_min_bet' => ['config' => 'food_wheel_min_bet', 'default' => 10000, 'min' => 1, 'label' => 'Food Wheel: minimum bet', 'hint' => 'Smallest bet allowed on Food Wheel.'],
+                'food_wheel_max_bet' => ['config' => 'food_wheel_max_bet', 'default' => 100000, 'min' => 1, 'label' => 'Food Wheel: maximum bet', 'hint' => 'Largest bet allowed on Food Wheel.'],
+                'food_wheel_chip_1' => ['config' => 'food_wheel_chip_1', 'default' => 10000, 'min' => 1, 'label' => 'Food Wheel: chip 1', 'hint' => 'First chip value shown on Food Wheel.'],
+                'food_wheel_chip_2' => ['config' => 'food_wheel_chip_2', 'default' => 50000, 'min' => 1, 'label' => 'Food Wheel: chip 2', 'hint' => 'Second chip value shown on Food Wheel.'],
+                'food_wheel_chip_3' => ['config' => 'food_wheel_chip_3', 'default' => 100000, 'min' => 1, 'label' => 'Food Wheel: chip 3', 'hint' => 'Third chip value shown on Food Wheel.'],
+            ];
+            $arcadeOrder = 30;
+            foreach ($arcadeFields as $key => $field) {
+                \Modules\GamesUtd\Support\SettingFields::register($key, 'base', $field + ['order' => $arcadeOrder]);
+                $arcadeOrder++;
+            }
+        }
         // the AI assistant answers from the real prices and features, never from a guess
         if (! $this->app->routesAreCached()) {
             \Illuminate\Support\Facades\Route::get('api/ai/context', [\App\Http\Controllers\Api\AiContextController::class, 'index']);
