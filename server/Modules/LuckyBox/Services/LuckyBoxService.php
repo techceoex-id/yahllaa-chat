@@ -208,9 +208,6 @@ final class LuckyBoxService
             if ((int) $use->is_closed === 1 || (int) $use->not_used_num < 1 || (int) $use->end_at < $now) {
                 throw new LuckyBoxException(__('luckybox::feature.box_closed'));
             }
-            if ((int) $use->user_id === (int) $user->id) {
-                throw new LuckyBoxException(__('luckybox::feature.own_box'));
-            }
             if (BoxPick::query()->where('box_use_id', $use->id)->where('user_id', $user->id)->exists()) {
                 throw new LuckyBoxException(__('luckybox::feature.already_picked'));
             }
@@ -248,8 +245,9 @@ final class LuckyBoxService
                     'is_biggest' => 0,
                 ]);
 
+                $balanceAfter = null;
                 if ($reward > 0) {
-                    CoinCredit::credit($user, $reward, UserCoinLogType::LUCK_BOX, self::ITEM_NAME, 'lucky_box:pick:' . $pick->id);
+                    $balanceAfter = CoinCredit::credit($user, $reward, UserCoinLogType::LUCK_BOX, self::ITEM_NAME, 'lucky_box:pick:' . $pick->id);
                 }
 
                 $use->used_num = (int) $use->used_num + 1;
@@ -281,6 +279,7 @@ final class LuckyBoxService
                     'closed' => $closed,
                     'pick_id' => (int) $pick->id,
                     'is_biggest' => (bool) $pick->is_biggest,
+                    'balance' => $balanceAfter,
                 ];
             }
 
@@ -295,7 +294,7 @@ final class LuckyBoxService
             $use->not_used_num = max(0, (int) $use->not_used_num - 1);
             $use->save();
 
-            return ['use' => $use, 'kind' => 'super', 'coins' => 0, 'closed' => false, 'pick_id' => 0, 'is_biggest' => false];
+            return ['use' => $use, 'kind' => 'super', 'coins' => 0, 'closed' => false, 'pick_id' => 0, 'is_biggest' => false, 'balance' => null];
         });
 
         /** @var BoxUse $use */
@@ -332,6 +331,7 @@ final class LuckyBoxService
             'coins' => (int) $outcome['coins'],
             'closed' => (bool) $outcome['closed'],
             'is_biggest' => (bool) $outcome['is_biggest'],
+            'balance' => $outcome['balance'] ?? null,
         ];
     }
 

@@ -133,6 +133,9 @@ class _LuckyBoxHallPageState extends State<LuckyBoxHallPage> {
     }
     final type = reply.data?['type']?.toString() ?? 'normal';
     final coins = (reply.data?['coins'] as num?)?.toInt() ?? 0;
+    if (type != 'super' && coins > 0) {
+      unawaited(Places.call('wallet.balance', {'op': 'adjust', 'coins': coins}).catchError((_) => null));
+    }
     setState(() {
       _boxes = _boxes.where((b) => ((b['id'] as num?)?.toInt() ?? 0) != id).toList();
     });
@@ -175,6 +178,7 @@ class _LuckyBoxHallPageState extends State<LuckyBoxHallPage> {
         LuckyBoxRoomState.instance.upsertBox(venueId.toString(), box);
       }
     }
+    unawaited(Places.call('wallet.balance', {'op': 'changed'}).catchError((_) => null));
     _toast(LuckyBoxStrings.of('sent'));
     _loadBoxes();
   }

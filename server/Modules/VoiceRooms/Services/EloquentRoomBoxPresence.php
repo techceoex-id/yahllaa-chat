@@ -37,7 +37,6 @@ final class EloquentRoomBoxPresence implements RoomBoxPresence
                     ->where('not_used_num', '>', 0)
                     ->where('end_at', '>=', $now);
                 if ($viewerId !== null) {
-                    $q->where('user_id', '!=', $viewerId);
                     $q->whereDoesntHave('picks', fn ($q) => $q->where('user_id', $viewerId));
                 }
                 $q->limit(1);
@@ -64,7 +63,6 @@ final class EloquentRoomBoxPresence implements RoomBoxPresence
             ->whereIn('venue_id', $roomIds)
             ->where('not_used_num', '>', 0)
             ->where('end_at', '>=', now()->timestamp)
-            ->when($viewerId !== null, fn ($q) => $q->where('user_id', '!=', $viewerId))
             ->whereDoesntHave('picks', function ($q) use ($viewerId) {
                 $q->where('user_id', $viewerId);
             })
@@ -84,7 +82,6 @@ final class EloquentRoomBoxPresence implements RoomBoxPresence
             ->where('venue_id', $roomId)
             ->where('not_used_num', '>', 0)
             ->where('end_at', '>=', now()->timestamp)
-            ->when($viewerId !== null, fn ($q) => $q->where('user_id', '!=', $viewerId))
             ->whereDoesntHave('picks', function ($q) use ($viewerId) {
                 $q->where('user_id', $viewerId);
             })

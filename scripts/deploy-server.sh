@@ -103,6 +103,15 @@ if [ -f /tmp/voicerooms.tgz ]; then
   docker exec "$C" php artisan module:list 2>/dev/null | grep -iE "VoiceRooms" | head -2
 fi
 
+# Lucky Box custom (tidak bertanda tangan): seluruh modul diganti dari repo supaya perbaikan server ikut terpasang.
+if [ -f /tmp/luckybox.tgz ]; then
+  docker cp /tmp/luckybox.tgz "$C:/tmp/luckybox.tgz" || echo "PERINGATAN: arsip LuckyBox tidak tersalin"
+  docker exec "$C" sh -c 'rm -rf /tmp/luckybox-x && mkdir -p /tmp/luckybox-x && tar xzf /tmp/luckybox.tgz -C /tmp/luckybox-x && rm -rf /app/Modules/LuckyBox.old && mv /app/Modules/LuckyBox /app/Modules/LuckyBox.old && mv /tmp/luckybox-x/LuckyBox /app/Modules/LuckyBox && echo modul-luckybox-diganti' || echo "PERINGATAN: ganti LuckyBox gagal"
+  docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
+  timeout 180 docker exec "$C" php artisan migrate --force --no-interaction < /dev/null 2>&1 | tail -6 || echo "PERINGATAN: migrate LuckyBox gagal"
+  docker exec "$C" php artisan module:list 2>/dev/null | grep -iE "LuckyBox" | head -2
+fi
+
 # Sisa patch lama di /tmp bisa menyalin ulang MicService yang bukan versi asli: berkas itu dibuang, lalu versi asli dipasang.
 rm -f /tmp/MicService.php || true
 if [ -f /tmp/MicServiceOriginal.php ]; then

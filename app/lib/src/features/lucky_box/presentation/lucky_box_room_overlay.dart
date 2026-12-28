@@ -79,10 +79,8 @@ class _LuckyBoxRoomOverlayState extends State<LuckyBoxRoomOverlay> {
 
   List<Map<String, dynamic>> _activeBoxes(Map<String, List<Map<String, dynamic>>> rooms) {
     final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-    final myId = MyDataModel.getInstance().id;
     final list = (rooms[widget.roomId] ?? const <Map<String, dynamic>>[])
         .where((box) => !_claimed.contains(LuckyBoxRoomState.asInt(box['id'])))
-        .where((box) => myId == null || LuckyBoxRoomState.senderIdOf(box) != myId)
         .where((box) => LuckyBoxRoomState.isActive(box, now))
         .toList();
     list.sort((a, b) {
@@ -136,6 +134,9 @@ class _LuckyBoxRoomOverlayState extends State<LuckyBoxRoomOverlay> {
     final type = reply.data?['type']?.toString() ?? 'normal';
     final coins = LuckyBoxRoomState.asInt(reply.data?['coins']);
     final isBiggest = reply.data?['is_biggest'] == true;
+    if (type != 'super' && coins > 0) {
+      unawaited(Places.call('wallet.balance', {'op': 'adjust', 'coins': coins}).catchError((_) => null));
+    }
     final boxData = reply.data?['box'] is Map
         ? Map<String, dynamic>.from(reply.data!['box'] as Map)
         : Map<String, dynamic>.from(box);

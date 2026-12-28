@@ -69,10 +69,7 @@ class BoxController extends Controller
         } else {
             $query->whereNull('venue_id');
         }
-        if ($viewerId > 0) {
-            $query->where('user_id', '!=', $viewerId);
-        }
-
+        // Pengirim juga melihat kotaknya sendiri (dan tetap bisa mengklaimnya), selama belum pernah ia klaim.
         $boxes = $query->orderByDesc('id')->limit(100)->get();
 
         $list = $boxes->map(fn (BoxUse $use): array => BoxUseResource::payload($use, $viewerId ?: null))->values()->all();
@@ -146,6 +143,7 @@ class BoxController extends Controller
             'coins' => (int) $result['coins'],
             'closed' => (bool) $result['closed'],
             'is_biggest' => (bool) ($result['is_biggest'] ?? false),
+            'balance' => $result['balance'] ?? null,
         ]);
     }
 
