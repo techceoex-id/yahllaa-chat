@@ -1,0 +1,215 @@
+{
+    "contract": "2.1",
+    "slug": "family_center",
+    "kind": "feature",
+    "version": "1.0.0",
+    "name": {
+        "key": "family_center::feature.name"
+    },
+    "description": {
+        "key": "family_center::feature.description"
+    },
+    "app_switch": "family_center",
+    "requires": [
+        "base:users@1"
+    ],
+    "optional": [
+        "wallet",
+        "gifts",
+        "animated_media"
+    ],
+    "namespace": "Modules\\FamilyCenter",
+    "slots": {
+        "data": {
+            "tables": [
+                "families",
+                "family_members",
+                "family_join_requests",
+                "family_levels",
+                "family_reports"
+            ],
+            "grandfathered": [
+                "families",
+                "family_members",
+                "family_join_requests",
+                "family_levels",
+                "family_reports"
+            ],
+            "alters": [
+                {
+                    "table": "users",
+                    "kind": "other",
+                    "reason": "Modul Families menambah kolom users.family_id agar gift_logs mengisi receiver_family_id/sender_family_id."
+                },
+                {
+                    "table": "admin_menu",
+                    "kind": "dml",
+                    "reason": "Modul Families menanam menu sidebar Families sendiri."
+                },
+                {
+                    "table": "admin_permissions",
+                    "kind": "dml",
+                    "reason": "Modul Families menanam izin panel Families sendiri."
+                },
+                {
+                    "table": "admin_role_permissions",
+                    "kind": "dml",
+                    "reason": "Memberi izin panel Families ke role yang sudah ada."
+                },
+                {
+                    "table": "settings",
+                    "kind": "dml",
+                    "reason": "Modul Families menanam setting family_price (harga pembuatan keluarga)."
+                }
+            ]
+        },
+        "notification_types": [
+            {
+                "key": "families.join_request",
+                "audience": "user",
+                "channels": [
+                    "push",
+                    "in_app"
+                ],
+                "variables": [
+                    "app",
+                    "user",
+                    "family"
+                ],
+                "message_type": "family-join-request",
+                "type": "families_requests",
+                "texts": {
+                    "en": {
+                        "title": "{app}",
+                        "body": "{user} wants to join your family {family}"
+                    },
+                    "ar": {
+                        "title": "{app}",
+                        "body": "{user} يريد الانضمام إلى عائلتك {family}"
+                    }
+                }
+            },
+            {
+                "key": "families.join_accepted",
+                "audience": "user",
+                "channels": [
+                    "push",
+                    "in_app"
+                ],
+                "variables": [
+                    "app",
+                    "family"
+                ],
+                "message_type": "family-join-accepted",
+                "type": "families_requests",
+                "texts": {
+                    "en": {
+                        "title": "{app}",
+                        "body": "Your request to join {family} was accepted"
+                    },
+                    "ar": {
+                        "title": "{app}",
+                        "body": "تم قبول طلبك للانضمام إلى {family}"
+                    }
+                }
+            },
+            {
+                "key": "families.join_rejected",
+                "audience": "user",
+                "channels": [
+                    "push",
+                    "in_app"
+                ],
+                "variables": [
+                    "app",
+                    "family"
+                ],
+                "message_type": "family-join-rejected",
+                "type": "families_requests",
+                "texts": {
+                    "en": {
+                        "title": "{app}",
+                        "body": "Your request to join {family} was rejected"
+                    },
+                    "ar": {
+                        "title": "{app}",
+                        "body": "تم رفض طلبك للانضمام إلى {family}"
+                    }
+                }
+            },
+            {
+                "key": "families.admin_promoted",
+                "audience": "user",
+                "channels": [
+                    "push",
+                    "in_app"
+                ],
+                "variables": [
+                    "app",
+                    "family"
+                ],
+                "message_type": "family-admin",
+                "type": "families_membership",
+                "texts": {
+                    "en": {
+                        "title": "{app}",
+                        "body": "You are now an admin of {family}"
+                    },
+                    "ar": {
+                        "title": "{app}",
+                        "body": "أصبحت الآن مشرفاً في {family}"
+                    }
+                }
+            },
+            {
+                "key": "families.member_removed",
+                "audience": "user",
+                "channels": [
+                    "push",
+                    "in_app"
+                ],
+                "variables": [
+                    "app",
+                    "family"
+                ],
+                "message_type": "family-removed",
+                "type": "families_membership",
+                "texts": {
+                    "en": {
+                        "title": "{app}",
+                        "body": "You were removed from {family}"
+                    },
+                    "ar": {
+                        "title": "{app}",
+                        "body": "تمت إزالتك من {family}"
+                    }
+                }
+            },
+            {
+                "key": "families.level_up",
+                "audience": "user",
+                "channels": [
+                    "push",
+                    "in_app"
+                ],
+                "variables": [
+                    "app",
+                    "family",
+                    "level"
+                ],
+                "message_type": "family-level",
+                "type": "families_level",
+                "texts": {
+                    "en": {
+                        "title": "{app}",
+                        "body": "{family} reached {level}"
+                    },
+                    "ar": {
+                        "title": "{app}",
+                        "body": "وصلت {family} إلى {level}"
+                    }
+                }
+            }
+        ]
+    }
+}

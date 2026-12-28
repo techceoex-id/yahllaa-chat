@@ -16,6 +16,7 @@ import 'package:general/src/features/games_utd/games_utd_module.dart';
 import 'package:general/src/features/gift/gift_module.dart';
 import 'package:general/src/features/layout/layout_module.dart';
 import 'package:general/src/features/levels/levels_module.dart';
+import 'package:general/src/features/family/family_module.dart';
 import 'package:general/src/features/lucky_box/lucky_box_module.dart';
 import 'package:general/src/features/lucky_cashback/lucky_cashback_module.dart';
 import 'package:general/src/features/mall/mall_module.dart';
@@ -54,6 +55,7 @@ final List<FeatureModule> appModules = [
   MomentModule(),
   WalletModule(),
   LuckyBoxModule(),
+  FamilyModule(),
   VipFeatureModule(),
   PaymentGatewaysModule(),
   ChargeAgencyModule(),

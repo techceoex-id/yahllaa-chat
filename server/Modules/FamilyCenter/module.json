@@ -1,0 +1,14 @@
+{
+    "name": "FamilyCenter",
+    "alias": "familycenter",
+    "description": "Families: create or join a family, grow it with gifts, levels and rankings.",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\FamilyCenter\\Providers\\FamilyCenterServiceProvider",
+        "Modules\\FamilyCenter\\Providers\\RouteServiceProvider"
+    ],
+    "aliases": {},
+    "files": [],
+    "requires": []
+}

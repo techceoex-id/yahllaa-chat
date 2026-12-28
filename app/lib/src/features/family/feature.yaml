@@ -1,0 +1,8 @@
+# Families feature (server module `family_center`).
+id: family
+enabled: true
+paths: [features/family]
+requires: []
+guard: family ~ Family(Home|Detail|Module|Remote|EndPoints|Strings)
+modules:
+  - {class: FamilyModule, path: features/family/family_module.dart, order: 340}
