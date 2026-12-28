@@ -391,6 +391,7 @@ flutter:
     - lib/src/features/gift/assets/images/ic_gift_broadcast_lucky_bg.webp
     - lib/src/features/levels/assets/icons/levels.webp
     - lib/src/features/lucky_box/assets/icons/ic_lucky_bag_small.webp
+    - lib/src/features/lucky_box/assets/icons/ic_lucky_bag_red.webp
     - lib/src/features/lucky_cashback/assets/svga/multiple5.svga
     - lib/src/features/lucky_cashback/assets/svga/multiple10.svga
     - lib/src/features/lucky_cashback/assets/svga/multiple20.svga

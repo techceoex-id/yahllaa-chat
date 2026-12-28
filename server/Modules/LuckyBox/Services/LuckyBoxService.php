@@ -31,7 +31,7 @@ final class LuckyBoxService
     public const ITEM_NAME = 'lucky_box';
 
     /** @return array{use: BoxUse, balance: int} */
-    public static function send(User $sender, int $boxId, int $count, ?int $venueId = null): array
+    public static function send(User $sender, int $boxId, int $count, ?int $venueId = null, ?int $fromVenueId = null): array
     {
         $type = Box::query()->find($boxId);
         if (! $type || ! $type->enabled) {
@@ -57,6 +57,7 @@ final class LuckyBoxService
         } else {
             $venueId = null;
         }
+        $originVenueId = $venueId ?? (($fromVenueId !== null && $fromVenueId > 0) ? $fromVenueId : null);
 
         if ((int) $sender->coin_balance < $coins) {
             throw new LuckyBoxException(__('luckybox::feature.not_enough_coins'));
@@ -72,13 +73,14 @@ final class LuckyBoxService
         $minutes = max(1, min(43200, $minutes));
         $durationSeconds = $minutes * 60;
 
-        $result = DB::transaction(function () use ($sender, $type, $count, $coins, $durationSeconds, $venueId): array {
+        $result = DB::transaction(function () use ($sender, $type, $count, $coins, $durationSeconds, $venueId, $originVenueId): array {
             $now = now()->timestamp;
 
             $use = BoxUse::create([
                 'box_id' => (int) $type->id,
                 'user_id' => (int) $sender->id,
                 'venue_id' => $venueId,
+                'from_venue_id' => $originVenueId,
                 'type' => (int) $type->type,
                 'coins' => $coins,
                 'users_num' => $count,

@@ -706,6 +706,7 @@ class _LuckyBoxSendSheetState extends State<_LuckyBoxSendSheet> {
                                     boxId: '${selected['id']}',
                                     quantity: '$_quantity',
                                     venueId: _sendGlobal ? null : widget.venueId,
+                                    fromVenueId: widget.venueId,
                                   ),
                                 );
                               },

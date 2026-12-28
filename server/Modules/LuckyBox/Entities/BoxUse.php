@@ -20,6 +20,7 @@ class BoxUse extends Model
         'box_id' => 'integer',
         'user_id' => 'integer',
         'venue_id' => 'integer',
+        'from_venue_id' => 'integer',
         'type' => 'integer',
         'coins' => 'integer',
         'users_num' => 'integer',

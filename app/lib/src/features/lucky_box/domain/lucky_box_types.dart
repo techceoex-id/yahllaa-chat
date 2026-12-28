@@ -7,11 +7,13 @@ class LuckyBoxParam {
     required this.boxId,
     this.quantity = '1',
     this.venueId,
+    this.fromVenueId,
     String? idempotencyKey,
   }) : idempotencyKey = idempotencyKey ?? IdempotencyKey.generate();
 
   final String boxId;
   final String quantity;
   final String? venueId;
+  final String? fromVenueId;
   final String idempotencyKey;
 }

@@ -48,6 +48,8 @@ class LuckyBoxRemote {
           'box_id': int.tryParse(param.boxId) ?? param.boxId,
           'count': int.tryParse(param.quantity) ?? 1,
           if (param.venueId != null && param.venueId!.isNotEmpty) 'venue_id': int.tryParse(param.venueId!) ?? param.venueId,
+          if (param.fromVenueId != null && param.fromVenueId!.isNotEmpty)
+            'from_venue_id': int.tryParse(param.fromVenueId!) ?? param.fromVenueId,
         },
       ));
 

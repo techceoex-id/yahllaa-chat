@@ -92,6 +92,7 @@ class BoxController extends Controller
             'box_id' => ['required', 'integer', 'min:1'],
             'count' => ['nullable', 'integer', 'min:1', 'max:1000'],
             'venue_id' => ['nullable', 'integer', 'min:1'],
+            'from_venue_id' => ['nullable', 'integer', 'min:1'],
         ]);
 
         try {
@@ -100,6 +101,7 @@ class BoxController extends Controller
                 (int) $data['box_id'],
                 (int) ($data['count'] ?? 0) ?: 1,
                 isset($data['venue_id']) ? (int) $data['venue_id'] : null,
+                isset($data['from_venue_id']) ? (int) $data['from_venue_id'] : null,
             );
         } catch (LuckyBoxException $e) {
             return Common::apiResponse(false, $e->getMessage());

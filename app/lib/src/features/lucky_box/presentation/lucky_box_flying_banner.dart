@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:general/src/features/lucky_box/lucky_box_controller.dart';
 import 'package:general/src/features/lucky_box/lucky_box_strings.dart';
+import 'package:general/src/features/room/presentation/room_controller.dart' show RoomData;
+import 'package:general/src/features/room/room_routes.dart';
 
-const String _bannerIconAsset = 'lib/src/features/lucky_box/assets/icons/ic_lucky_bag_small.webp';
+const String _bannerIconAsset = 'lib/src/features/lucky_box/assets/icons/ic_lucky_bag_red.webp';
 const String _hallRoute = '/lucky-box/hall';
 
 /// Banner Lucky Box yang terbang melintasi bagian atas room saat ada kiriman global (Normal/Super)
-/// atau pengumuman pemenang Super Box. Bisa diketuk untuk membuka halaman arena Lucky Box.
+/// atau pengumuman pemenang Super Box. Menampilkan logo kantong, avatar dan nama pengirim;
+/// sekali ketuk langsung menuju room tempat Lucky Box dilempar (atau arena bila dikirim global dari arena).
 class LuckyBoxFlyingBanner extends StatefulWidget {
   const LuckyBoxFlyingBanner({super.key});
 
@@ -85,6 +88,19 @@ class _LuckyBoxFlyingBannerState extends State<LuckyBoxFlyingBanner> with Single
     }
   }
 
+  void _openTarget(BuildContext context, Map<String, dynamic> data) {
+    final box = data['box'] is Map ? Map<String, dynamic>.from(data['box'] as Map) : const <String, dynamic>{};
+    final rawVenue = box['from_venue_id'] ?? box['venue_id'];
+    final venueId = rawVenue is num ? rawVenue.toInt() : int.tryParse('${rawVenue ?? ''}');
+    if (venueId != null && venueId > 0) {
+      final currentId = RoomData.instance.room.id.toString();
+      if (currentId == venueId.toString()) return;
+      Navigator.of(context).pushNamed(RoomRoutes.roomHandlerScreen, arguments: venueId.toString());
+      return;
+    }
+    Navigator.of(context).pushNamed(_hallRoute);
+  }
+
   @override
   Widget build(BuildContext context) {
     final id = _currentId;
@@ -100,16 +116,16 @@ class _LuckyBoxFlyingBannerState extends State<LuckyBoxFlyingBanner> with Single
           ? const SizedBox.shrink()
           : GestureDetector(
               key: const ValueKey('lucky_box_flying_banner'),
-              onTap: () => Navigator.of(context).pushNamed(_hallRoute),
+              onTap: () => _openTarget(context, data),
               child: AnimatedBuilder(
                 animation: controller,
                 builder: (context, child) {
                   final t = Curves.easeInOutCubic.transform(controller.value);
-                  final x = -320 + (width + 660) * t;
+                  final x = -340 + (width + 700) * t;
                   return Transform.translate(offset: Offset(x, 0), child: child);
                 },
                 child: SizedBox(
-                  width: 300,
+                  width: 326,
                   child: _bannerContent(context, data),
                 ),
               ),
@@ -122,6 +138,8 @@ class _LuckyBoxFlyingBannerState extends State<LuckyBoxFlyingBanner> with Single
     final isSuper = ((box['type'] as num?)?.toInt() ?? 0) == 1;
     final sender = box['sender'] is Map ? Map<String, dynamic>.from(box['sender'] as Map) : const <String, dynamic>{};
     final senderName = sender['name']?.toString() ?? '';
+    final senderImage = sender['image_url']?.toString() ?? '';
+    final initial = senderName.trim().isEmpty ? '?' : senderName.trim().substring(0, 1);
     final coins = (box['coins'] as num?)?.toInt() ?? 0;
     final winnersRaw = data['winners'];
     final winners = winnersRaw is List ? winnersRaw.whereType<Map>().toList() : const <Map>[];
@@ -134,46 +152,49 @@ class _LuckyBoxFlyingBannerState extends State<LuckyBoxFlyingBanner> with Single
         wonCoins += (winner['coins'] as num?)?.toInt() ?? 0;
       }
       title = LuckyBoxStrings.of('super_banner');
-      subtitle = LuckyBoxStrings.of('super_banner_line', {
+      final line = LuckyBoxStrings.of('super_banner_line', {
         'count': '${winners.length}',
         'coins': LuckyBoxStrings.coins(wonCoins),
       });
+      subtitle = senderName.isEmpty ? line : '$senderName · $line';
     } else {
-      title = isSuper ? LuckyBoxStrings.of('banner_super') : LuckyBoxStrings.of('banner_global');
-      subtitle = LuckyBoxStrings.of('banner_sent', {
+      title = LuckyBoxStrings.of('banner_fly_sent', {
         'name': senderName,
         'coins': LuckyBoxStrings.coins(coins),
       });
+      subtitle = isSuper ? LuckyBoxStrings.of('banner_super') : '';
     }
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+      padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0xFFFFB300), Color(0xFFE65100)]),
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: const Color(0xFFFFF3C4), width: 1.6),
+        gradient: const LinearGradient(colors: [Color(0xFFF57C00), Color(0xFFD84315)]),
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(color: const Color(0xFFFFE082), width: 2),
         boxShadow: const [
-          BoxShadow(color: Color(0x66000000), blurRadius: 12, offset: Offset(0, 4)),
+          BoxShadow(color: Color(0x80000000), blurRadius: 14, offset: Offset(0, 5)),
         ],
       ),
       child: Row(
         children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: const BoxDecoration(color: Color(0xFFFFF8E1), shape: BoxShape.circle),
-            child: Center(
-              child: Image.asset(
-                _bannerIconAsset,
-                width: 30,
-                height: 30,
-                errorBuilder: (_, __, ___) => const Icon(
-                  Icons.monetization_on_rounded,
-                  color: Color(0xFFD4A017),
-                  size: 24,
-                ),
-              ),
+          Image.asset(
+            _bannerIconAsset,
+            width: 40,
+            height: 40,
+            errorBuilder: (_, __, ___) => const Icon(
+              Icons.card_giftcard_rounded,
+              color: Color(0xFFFFE082),
+              size: 34,
             ),
+          ),
+          const SizedBox(width: 6),
+          CircleAvatar(
+            radius: 17,
+            backgroundColor: const Color(0xFF5D4037),
+            backgroundImage: senderImage.isNotEmpty ? NetworkImage(senderImage) : null,
+            child: senderImage.isEmpty
+                ? Text(initial, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800))
+                : null,
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -185,20 +206,15 @@ class _LuckyBoxFlyingBannerState extends State<LuckyBoxFlyingBanner> with Single
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w900),
+                  style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800),
                 ),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Color(0xFFFFF8E1), fontSize: 11, fontWeight: FontWeight.w600),
-                ),
-                Text(
-                  LuckyBoxStrings.of('banner_tap'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 9),
-                ),
+                if (subtitle.isNotEmpty)
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Color(0xFFFFF8E1), fontSize: 10, fontWeight: FontWeight.w700),
+                  ),
               ],
             ),
           ),

@@ -47,6 +47,7 @@ class BoxUseResource extends JsonResource
             'type' => (int) $use->type,
             'box_id' => (int) $use->box_id,
             'venue_id' => $use->venue_id === null ? null : (int) $use->venue_id,
+            'from_venue_id' => $use->from_venue_id === null ? null : (int) $use->from_venue_id,
             'coins' => (int) $use->coins,
             'users_num' => (int) $use->users_num,
             'used_num' => (int) $use->used_num,
