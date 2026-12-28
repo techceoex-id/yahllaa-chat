@@ -7,12 +7,18 @@ namespace Modules\LuckyBox\Services;
 use App\Helpers\Common;
 use App\Services\SettingsService;
 
-/** Semua pengaturan Lucky Box dari panel: durasi kotak Normal, persen biaya Super, dan tempat ikon. */
+/** Semua pengaturan Lucky Box dari panel: durasi kotak Normal, persen biaya Super, tempat ikon, dan developer settings banner terbang. */
 final class LuckyBoxSettings
 {
     public const KEY_NORMAL_DURATION = 'lucky_box_normal_duration_hours';
     public const KEY_SUPER_PERCENT = 'lucky_box_super_percent';
     public const KEY_ICON_PLACE = 'lucky_box_icon_place';
+
+    public const KEY_BANNER_ENABLED = 'lucky_box_banner_enabled';
+    public const KEY_BANNER_ENTER_MS = 'lucky_box_banner_enter_ms';
+    public const KEY_BANNER_HOLD_MS = 'lucky_box_banner_hold_ms';
+    public const KEY_BANNER_EXIT_MS = 'lucky_box_banner_exit_ms';
+    public const KEY_BANNER_EXTRA = 'lucky_box_banner_extra';
 
     public const NORMAL_DURATION_DEFAULT = 24;
     public const NORMAL_DURATION_MIN = 1;
@@ -25,24 +31,25 @@ final class LuckyBoxSettings
     public const ICON_PLACE_DEFAULT = 'both';
     public const ICON_PLACES = ['arena', 'room', 'both'];
 
+    public const BANNER_ENABLED_DEFAULT = 1;
+    public const BANNER_ENTER_DEFAULT = 1200;
+    public const BANNER_ENTER_MIN = 200;
+    public const BANNER_ENTER_MAX = 5000;
+    public const BANNER_HOLD_DEFAULT = 3000;
+    public const BANNER_HOLD_MIN = 0;
+    public const BANNER_HOLD_MAX = 15000;
+    public const BANNER_EXIT_DEFAULT = 1200;
+    public const BANNER_EXIT_MIN = 200;
+    public const BANNER_EXIT_MAX = 5000;
+
     public static function normalDurationHours(): int
     {
-        $value = Common::getSettingValue(self::KEY_NORMAL_DURATION);
-        if (! is_numeric($value)) {
-            return self::NORMAL_DURATION_DEFAULT;
-        }
-
-        return max(self::NORMAL_DURATION_MIN, min(self::NORMAL_DURATION_MAX, (int) $value));
+        return self::intSetting(self::KEY_NORMAL_DURATION, self::NORMAL_DURATION_DEFAULT, self::NORMAL_DURATION_MIN, self::NORMAL_DURATION_MAX);
     }
 
     public static function superPercent(): int
     {
-        $value = Common::getSettingValue(self::KEY_SUPER_PERCENT);
-        if (! is_numeric($value)) {
-            return self::SUPER_PERCENT_DEFAULT;
-        }
-
-        return max(self::SUPER_PERCENT_MIN, min(self::SUPER_PERCENT_MAX, (int) $value));
+        return self::intSetting(self::KEY_SUPER_PERCENT, self::SUPER_PERCENT_DEFAULT, self::SUPER_PERCENT_MIN, self::SUPER_PERCENT_MAX);
     }
 
     public static function iconPlace(): string
@@ -52,13 +59,66 @@ final class LuckyBoxSettings
         return in_array($value, self::ICON_PLACES, true) ? $value : self::ICON_PLACE_DEFAULT;
     }
 
-    /** @return array{normal_duration_hours: int, super_percent: int, icon_place: string} */
+    public static function bannerEnabled(): bool
+    {
+        $value = Common::getSettingValue(self::KEY_BANNER_ENABLED);
+        if ($value === null || $value === '') {
+            return self::BANNER_ENABLED_DEFAULT === 1;
+        }
+
+        return (int) $value === 1;
+    }
+
+    public static function bannerEnterMs(): int
+    {
+        return self::intSetting(self::KEY_BANNER_ENTER_MS, self::BANNER_ENTER_DEFAULT, self::BANNER_ENTER_MIN, self::BANNER_ENTER_MAX);
+    }
+
+    public static function bannerHoldMs(): int
+    {
+        return self::intSetting(self::KEY_BANNER_HOLD_MS, self::BANNER_HOLD_DEFAULT, self::BANNER_HOLD_MIN, self::BANNER_HOLD_MAX);
+    }
+
+    public static function bannerExitMs(): int
+    {
+        return self::intSetting(self::KEY_BANNER_EXIT_MS, self::BANNER_EXIT_DEFAULT, self::BANNER_EXIT_MIN, self::BANNER_EXIT_MAX);
+    }
+
+    /** Extra data JSON bebas untuk developer (disimpan sebagai JSON object). */
+    public static function bannerExtraRaw(): string
+    {
+        $value = Common::getSettingValue(self::KEY_BANNER_EXTRA);
+        if (! is_string($value) || trim($value) === '') {
+            return '{}';
+        }
+        $decoded = json_decode($value, true);
+        if (! is_array($decoded)) {
+            return '{}';
+        }
+
+        return (string) json_encode($decoded, JSON_UNESCAPED_UNICODE);
+    }
+
+    /** @return array<string,mixed> */
+    public static function bannerExtra(): array
+    {
+        $decoded = json_decode(self::bannerExtraRaw(), true);
+
+        return is_array($decoded) ? $decoded : [];
+    }
+
+    /** @return array{normal_duration_hours: int, super_percent: int, icon_place: string, banner_enabled: int, banner_enter_ms: int, banner_hold_ms: int, banner_exit_ms: int, banner_extra: string} */
     public static function payload(): array
     {
         return [
             'normal_duration_hours' => self::normalDurationHours(),
             'super_percent' => self::superPercent(),
             'icon_place' => self::iconPlace(),
+            'banner_enabled' => self::bannerEnabled() ? 1 : 0,
+            'banner_enter_ms' => self::bannerEnterMs(),
+            'banner_hold_ms' => self::bannerHoldMs(),
+            'banner_exit_ms' => self::bannerExitMs(),
+            'banner_extra' => self::bannerExtraRaw(),
         ];
     }
 
@@ -85,5 +145,45 @@ final class LuckyBoxSettings
                 $settings->set(self::KEY_ICON_PLACE, $place);
             }
         }
+
+        if (array_key_exists(self::KEY_BANNER_ENABLED, $data)) {
+            $settings->set(self::KEY_BANNER_ENABLED, (int) $data[self::KEY_BANNER_ENABLED] === 1 ? '1' : '0');
+        }
+
+        if (array_key_exists(self::KEY_BANNER_ENTER_MS, $data)) {
+            $value = (int) $data[self::KEY_BANNER_ENTER_MS];
+            $value = max(self::BANNER_ENTER_MIN, min(self::BANNER_ENTER_MAX, $value));
+            $settings->set(self::KEY_BANNER_ENTER_MS, (string) $value);
+        }
+
+        if (array_key_exists(self::KEY_BANNER_HOLD_MS, $data)) {
+            $value = (int) $data[self::KEY_BANNER_HOLD_MS];
+            $value = max(self::BANNER_HOLD_MIN, min(self::BANNER_HOLD_MAX, $value));
+            $settings->set(self::KEY_BANNER_HOLD_MS, (string) $value);
+        }
+
+        if (array_key_exists(self::KEY_BANNER_EXIT_MS, $data)) {
+            $value = (int) $data[self::KEY_BANNER_EXIT_MS];
+            $value = max(self::BANNER_EXIT_MIN, min(self::BANNER_EXIT_MAX, $value));
+            $settings->set(self::KEY_BANNER_EXIT_MS, (string) $value);
+        }
+
+        if (array_key_exists(self::KEY_BANNER_EXTRA, $data)) {
+            $raw = trim((string) ($data[self::KEY_BANNER_EXTRA] ?? ''));
+            $decoded = $raw === '' ? [] : json_decode($raw, true);
+            if (is_array($decoded)) {
+                $settings->set(self::KEY_BANNER_EXTRA, (string) json_encode($decoded, JSON_UNESCAPED_UNICODE));
+            }
+        }
+    }
+
+    private static function intSetting(string $key, int $default, int $min, int $max): int
+    {
+        $value = Common::getSettingValue($key);
+        if (! is_numeric($value)) {
+            return $default;
+        }
+
+        return max($min, min($max, (int) $value));
     }
 }

@@ -57,6 +57,13 @@ class _LuckyBoxFlyingBannerState extends State<LuckyBoxFlyingBanner> with Single
       if (!mounted || _currentId != null) return;
       if (LuckyBoxVariables.activeBanners.isEmpty) return;
 
+      if (!LuckyBoxVariables.bannerEnabled) {
+        for (final id in List<String>.from(LuckyBoxVariables.activeBanners)) {
+          LuckyBoxVariables.removeBanner(id);
+        }
+        return;
+      }
+
       final id = LuckyBoxVariables.activeBanners.first;
       if (LuckyBoxVariables.bannerData[id] == null) {
         LuckyBoxVariables.removeBanner(id);
@@ -64,9 +71,10 @@ class _LuckyBoxFlyingBannerState extends State<LuckyBoxFlyingBanner> with Single
       }
 
       _controller?.dispose();
+      final totalMs = LuckyBoxVariables.bannerTotalMs.clamp(600, 25000).toInt();
       final controller = AnimationController(
         vsync: this,
-        duration: const Duration(milliseconds: 5200),
+        duration: Duration(milliseconds: totalMs),
       );
       _controller = controller;
       setState(() => _currentId = id);
@@ -120,12 +128,32 @@ class _LuckyBoxFlyingBannerState extends State<LuckyBoxFlyingBanner> with Single
               child: AnimatedBuilder(
                 animation: controller,
                 builder: (context, child) {
-                  final t = Curves.easeInOutCubic.transform(controller.value);
-                  final x = -340 + (width + 700) * t;
+                  final extraWidth = LuckyBoxVariables.bannerExtra['width'];
+                  final bannerWidth = extraWidth is num ? extraWidth.toDouble().clamp(220.0, width).toDouble() : 326.0;
+                  final enterMs = LuckyBoxVariables.bannerEnterMs;
+                  final holdMs = LuckyBoxVariables.bannerHoldMs;
+                  final exitMs = LuckyBoxVariables.bannerExitMs;
+                  final totalMs = (enterMs + holdMs + exitMs).clamp(1, 30000).toInt();
+                  final elapsed = controller.value * totalMs;
+                  final startX = width + 24.0;
+                  final centerX = (width - bannerWidth) / 2.0;
+                  final endX = -bannerWidth - 24.0;
+                  double x;
+                  if (elapsed < enterMs) {
+                    final p = (elapsed / enterMs).clamp(0.0, 1.0).toDouble();
+                    x = startX + (centerX - startX) * Curves.easeOutCubic.transform(p);
+                  } else if (elapsed < enterMs + holdMs) {
+                    x = centerX;
+                  } else {
+                    final p = ((elapsed - enterMs - holdMs) / exitMs).clamp(0.0, 1.0).toDouble();
+                    x = centerX + (endX - centerX) * Curves.easeInCubic.transform(p);
+                  }
                   return Transform.translate(offset: Offset(x, 0), child: child);
                 },
                 child: SizedBox(
-                  width: 326,
+                  width: LuckyBoxVariables.bannerExtra['width'] is num
+                      ? (LuckyBoxVariables.bannerExtra['width'] as num).toDouble().clamp(220.0, width).toDouble()
+                      : 326.0,
                   child: _bannerContent(context, data),
                 ),
               ),

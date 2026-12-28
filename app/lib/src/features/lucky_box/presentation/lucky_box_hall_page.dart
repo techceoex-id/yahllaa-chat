@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:general/src/core/index.dart';
 import 'package:general/src/features/lucky_box/data/lucky_box_remote.dart';
 import 'package:general/src/features/lucky_box/domain/lucky_box_types.dart';
+import 'package:general/src/features/lucky_box/lucky_box_controller.dart';
 import 'package:general/src/features/lucky_box/lucky_box_events.dart';
 import 'package:general/src/features/lucky_box/lucky_box_room_state.dart';
 import 'package:general/src/features/lucky_box/lucky_box_strings.dart';
@@ -73,8 +74,10 @@ class _LuckyBoxHallPageState extends State<LuckyBoxHallPage> {
     final reply = await _remote.config();
     if (!mounted || !reply.ok || reply.data == null) return;
     final data = reply.data!;
+    final settingsMap = data['settings'] is Map ? Map<String, dynamic>.from(data['settings'] as Map) : const <String, dynamic>{};
+    LuckyBoxVariables.applySettings(settingsMap);
     setState(() {
-      _settings = data['settings'] is Map ? Map<String, dynamic>.from(data['settings'] as Map) : const {};
+      _settings = settingsMap;
       final rawTypes = data['types'];
       _types = rawTypes is List
           ? rawTypes.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()

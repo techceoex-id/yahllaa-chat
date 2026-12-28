@@ -30,6 +30,16 @@ import 'package:general/src/features/room/api.dart'
 /// Rute halaman arena Lucky Box; room membukanya lewat [RoomBoxesRoutes.hall] dengan argumen `venue_id`.
 const String luckyBoxHallRoute = '/lucky-box/hall';
 
+Future<void> _loadBannerSettings() async {
+  try {
+    final reply = await di<LuckyBoxRemote>().config();
+    if (reply.ok && reply.data != null) {
+      final raw = reply.data!['settings'];
+      if (raw is Map) LuckyBoxVariables.applySettings(Map<String, dynamic>.from(raw));
+    }
+  } catch (_) {}
+}
+
 Future<void> _loadRoomExtraData(String roomId) async {
   try {
     final reply = await di<LuckyBoxRemote>().roomExtraData(roomId);
@@ -87,9 +97,11 @@ class LuckyBoxModule implements FeatureModule, LanguageAware {
   @override
   void registerDependencies(GetIt di) {
     di.registerLazySingleton<LuckyBoxRemote>(() => LuckyBoxRemote(DioFactory()));
+    _loadBannerSettings();
 
     RoomExtraDataRequests.provide((roomId) {
       LuckyBoxRoomState.instance.setActiveRoom(roomId);
+      _loadBannerSettings();
       _loadRoomExtraData(roomId);
     });
 

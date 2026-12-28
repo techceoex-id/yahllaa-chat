@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 /// Variabel global Lucky Box untuk banner yang sedang tampil di room (dipakai slot banner room).
@@ -18,6 +20,41 @@ class LuckyBoxVariables {
 
   /// Dinaikkan setiap daftar banner berubah supaya widget banner menggambar ulang.
   static final ValueNotifier<int> activeBannersNotifier = ValueNotifier<int>(0);
+
+  // Developer settings dari panel (Lucky Box settings): banner terbang.
+  static bool bannerEnabled = true;
+  static int bannerEnterMs = 1200;
+  static int bannerHoldMs = 3000;
+  static int bannerExitMs = 1200;
+  static Map<String, dynamic> bannerExtra = <String, dynamic>{};
+
+  static int get bannerTotalMs => bannerEnterMs + bannerHoldMs + bannerExitMs;
+
+  static void applySettings(Map<String, dynamic>? settings) {
+    if (settings == null) return;
+    if (settings['banner_enabled'] != null) {
+      final value = settings['banner_enabled'];
+      bannerEnabled = value == true || (value is num && value.toInt() == 1) || value.toString() == '1';
+    }
+    bannerEnterMs = _intInRange(settings['banner_enter_ms'], bannerEnterMs, 200, 5000);
+    bannerHoldMs = _intInRange(settings['banner_hold_ms'], bannerHoldMs, 0, 15000);
+    bannerExitMs = _intInRange(settings['banner_exit_ms'], bannerExitMs, 200, 5000);
+    final rawExtra = settings['banner_extra'];
+    if (rawExtra is Map) {
+      bannerExtra = Map<String, dynamic>.from(rawExtra);
+    } else if (rawExtra is String && rawExtra.trim().isNotEmpty) {
+      try {
+        final decoded = jsonDecode(rawExtra);
+        if (decoded is Map) bannerExtra = Map<String, dynamic>.from(decoded);
+      } catch (_) {}
+    }
+  }
+
+  static int _intInRange(dynamic raw, int fallback, int min, int max) {
+    final value = raw is num ? raw.toInt() : int.tryParse('${raw ?? ''}');
+    if (value == null) return fallback;
+    return value < min ? min : (value > max ? max : value);
+  }
 
   static void showBanner(String id, Map<String, dynamic> data, {int seconds = 10}) {
     bannerData[id] = Map<String, dynamic>.from(data);
