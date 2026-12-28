@@ -533,6 +533,21 @@ if [ -f /tmp/ImportLevelImages.php ]; then
   fi
 fi
 
+# Mini-game mandiri Teen Patti & Food Wheel: halaman statis di public/mini-game + baris katalog All Games.
+if [ -f /tmp/minigames.tgz ]; then
+  docker cp /tmp/minigames.tgz "$C:/tmp/minigames.tgz" || echo "PERINGATAN: arsip minigames tidak tersalin"
+  docker exec "$C" sh -c 'rm -rf /tmp/minigames-x && mkdir -p /tmp/minigames-x && tar xzf /tmp/minigames.tgz -C /tmp/minigames-x && mkdir -p /app/public/mini-game && rm -rf /app/public/mini-game/teenpatti /app/public/mini-game/food-wheel && cp -a /tmp/minigames-x/teenpatti /app/public/mini-game/teenpatti && cp -a /tmp/minigames-x/food-wheel /app/public/mini-game/food-wheel && chown -R www-data:www-data /app/public/mini-game/teenpatti /app/public/mini-game/food-wheel && chmod -R u+rwX,go+rX /app/public/mini-game/teenpatti /app/public/mini-game/food-wheel && echo mini-games-disalin'
+fi
+if [ -f /tmp/add_teenpatti_foodwheel_games.php ]; then
+  docker cp /tmp/add_teenpatti_foodwheel_games.php "$C:/app/database/migrations/2026_12_29_000000_add_teenpatti_and_food_wheel_games.php" || echo "PERINGATAN: migrasi minigames tidak tersalin"
+  docker exec "$C" php -l database/migrations/2026_12_29_000000_add_teenpatti_and_food_wheel_games.php >/dev/null || echo "PERINGATAN: sintaks migrasi minigames"
+  docker exec "$C" php artisan migrate --force 2>&1 | tail -8 || echo "PERINGATAN: migrate minigames gagal"
+  docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
+  timeout 90 docker exec "$C" php artisan octane:reload < /dev/null >/dev/null 2>&1 || true
+  docker exec "$C" sh -c 'curl -s -o /dev/null -w "teenpatti-page %{http_code}\n" http://127.0.0.1:8000/mini-game/teenpatti/index.html; curl -s -o /dev/null -w "foodwheel-page %{http_code}\n" http://127.0.0.1:8000/mini-game/food-wheel/index.html'
+  docker exec "$C" php artisan tinker --execute="foreach(DB::table('all_games')->whereIn('custom_id',['teenpatti','food-wheel'])->get(['id','custom_id','name','is_enable','type','screen_mode','url']) as \$g){ echo json_encode(\$g).PHP_EOL; }" 2>&1 | tail -5 || true
+fi
+
 # PENANDATANGANAN AKHIR: semua berkas modul sudah ditulis di atas, jadi tanda tangan dibuat paling akhir supaya
 # loader tidak mematikan modul yang isinya berubah setelah ditandatangani.
 for f in voice_rooms mall games_utd; do
