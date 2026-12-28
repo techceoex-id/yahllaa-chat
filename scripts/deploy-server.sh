@@ -58,11 +58,12 @@ if [ -f /tmp/gamesutd.tgz ]; then
 fi
 
 
-# VipCenter sempat tertinggal mati di storage/app/modules_statuses.json (modul sendiri, bukan nama katalog). Dinyalakan lagi.
-timeout 60 docker exec "$C" php artisan module:enable VipCenter --no-interaction < /dev/null >/dev/null 2>&1 || true
+# Hanya satu modul VIP yang boleh aktif: modul Vip resmi dipakai aplikasi, VipCenter lama dimatikan.
+timeout 60 docker exec "$C" php artisan module:disable VipCenter --no-interaction < /dev/null >/dev/null 2>&1 || true
+timeout 60 docker exec "$C" php artisan module:enable Vip --no-interaction < /dev/null >/dev/null 2>&1 || true
 timeout 120 docker exec "$C" php artisan feature:cache --no-interaction < /dev/null >/dev/null 2>&1 || true
 timeout 90 docker exec "$C" php artisan octane:reload < /dev/null >/dev/null 2>&1 || true
-docker exec "$C" php artisan module:list 2>/dev/null | grep -iE "VipCenter" | head -2
+docker exec "$C" php artisan module:list 2>/dev/null | grep -iE "Vip" | head -3
 
 # Modul Games lama dimatikan sekali: GamesUtd 2.3.x sudah memuat katalog games, jadi layar panelnya dobel dan
 # registri fitur menolak membeku. Datanya tidak dihapus.
@@ -70,7 +71,8 @@ docker exec "$C" php artisan module:disable Games >/dev/null 2>&1 || true
 docker exec "$C" php artisan optimize:clear >/dev/null 2>&1 || true
 docker exec "$C" php artisan feature:cache 2>&1 | tail -4 || true
 docker exec "$C" php artisan appgo:sync 2>&1 | tail -6 || true
-timeout 60 docker exec "$C" php artisan module:enable VipCenter --no-interaction < /dev/null >/dev/null 2>&1 || true
+timeout 60 docker exec "$C" php artisan module:enable Vip --no-interaction < /dev/null >/dev/null 2>&1 || true
+timeout 60 docker exec "$C" php artisan module:disable VipCenter --no-interaction < /dev/null >/dev/null 2>&1 || true
 timeout 120 docker exec "$C" php artisan feature:cache --no-interaction < /dev/null >/dev/null 2>&1 || true
 timeout 90 docker exec "$C" php artisan octane:reload < /dev/null >/dev/null 2>&1 || true
 docker exec "$C" php artisan module:list 2>/dev/null | grep -E "\[Disabled\]" | head -5
@@ -344,7 +346,7 @@ if [ -d /tmp/vipcenter/VipCenter ]; then
     fi
   fi
   echo "saklar modul: $SF"
-  docker exec "$C" php -r '$f=$argv[1]; $m=is_file($f)?json_decode((string) file_get_contents($f), true):array(); if(!is_array($m)){$m=array();} $m["VipCenter"]=true; ksort($m); file_put_contents($f, json_encode($m, JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES)); echo "VipCenter: nyala (".count($m)." modul)".PHP_EOL;' "$SF" || fail "tulis saklar VipCenter" 42
+  docker exec "$C" php -r '$f=$argv[1]; $m=is_file($f)?json_decode((string) file_get_contents($f), true):array(); if(!is_array($m)){$m=array();} $m["VipCenter"]=false; $m["Vip"]=true; ksort($m); file_put_contents($f, json_encode($m, JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES)); echo "VipCenter: mati, Vip: nyala (".count($m)." modul)".PHP_EOL;' "$SF" || fail "tulis saklar VipCenter" 42
 
   # A stray switch file made by an earlier run: only VipCenter in it, at the path the app does NOT read.
   if [ "$SF" != "/app/modules_statuses.json" ]; then
@@ -542,13 +544,13 @@ echo "=== modul mati (harus kosong) ==="
 docker exec "$C" php artisan module:list 2>/dev/null | grep -E "\[Disabled\]" | head -6 || true
 docker exec "$C" sh -c 'curl -s -o /dev/null -w "rooms-api %{http_code}\n" http://127.0.0.1:8000/api/rooms'
 
-# Modul Vip dari zip user mendaftarkan slug vipcenter yang sama dengan VipCenter, jadi registri fitur menolak
-# keduanya dan VIP mati. Vip dimatikan, VipCenter yang dipakai.
-timeout 60 docker exec "$C" php artisan module:disable Vip --no-interaction < /dev/null >/dev/null 2>&1 || true
-timeout 60 docker exec "$C" php artisan module:enable VipCenter --no-interaction < /dev/null >/dev/null 2>&1 || true
-# NYALAKAN ULANG SAKLAR: sync dan pemeriksaan tanda tangan sempat mematikan VipCenter. Dinyalakan paling akhir
-# supaya status yang tersimpan adalah status final.
-timeout 60 docker exec "$C" php artisan module:enable VipCenter --no-interaction < /dev/null >/dev/null 2>&1 || true
+# Aplikasi memakai format respons modul Vip resmi (slug vipcenter). VipCenter lama dimatikan agar rute /api/v1/vip
+# tidak tertimpa controller yang bentuk responsnya berbeda.
+timeout 60 docker exec "$C" php artisan module:enable Vip --no-interaction < /dev/null >/dev/null 2>&1 || true
+timeout 60 docker exec "$C" php artisan module:disable VipCenter --no-interaction < /dev/null >/dev/null 2>&1 || true
+# Pastikan status final tersimpan: Vip nyala, VipCenter mati.
+timeout 60 docker exec "$C" php artisan module:enable Vip --no-interaction < /dev/null >/dev/null 2>&1 || true
+timeout 60 docker exec "$C" php artisan module:disable VipCenter --no-interaction < /dev/null >/dev/null 2>&1 || true
 timeout 120 docker exec "$C" php artisan feature:cache --no-interaction < /dev/null >/dev/null 2>&1 || true
 timeout 90 docker exec "$C" php artisan octane:reload < /dev/null >/dev/null 2>&1 || true
 echo "=== saklar akhir ==="
