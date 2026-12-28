@@ -9,6 +9,7 @@ import 'package:general/src/features/lucky_box/lucky_box_controller.dart';
 import 'package:general/src/features/lucky_box/lucky_box_events.dart';
 import 'package:general/src/features/lucky_box/lucky_box_room_state.dart';
 import 'package:general/src/features/lucky_box/lucky_box_strings.dart';
+import 'package:general/src/features/lucky_box/presentation/lucky_box_flying_banner.dart';
 import 'package:general/src/features/lucky_box/presentation/lucky_box_hall_page.dart';
 import 'package:general/src/features/lucky_box/presentation/lucky_box_room_overlay.dart';
 import 'package:general/src/features/room/api.dart'
@@ -17,10 +18,12 @@ import 'package:general/src/features/room/api.dart'
         RoomExtraDataListener,
         RoomExtraDataRequests,
         RoomMessage,
+        RoomOverlay,
         RoomTool,
         RoomToolPlacement,
         RoomWireHandler,
         roomExtraDataListeners,
+        roomOverlays,
         roomTools,
         roomWireHandlers;
 
@@ -47,15 +50,11 @@ void _handleLuckyBoxFrame(String type, RoomMessage message) {
   final rawBox = data['box'];
   final box = rawBox is Map ? Map<String, dynamic>.from(rawBox) : null;
 
-  if (box != null && (type == 'bannerSuperBox' || type == 'winnerLuckyBox')) {
+  final isSuperBox = box != null && LuckyBoxRoomState.asInt(box['type']) == 1;
+  if (box != null && (type == 'bannerSuperBox' || type == 'bannerLuckyBox' || (type == 'winnerLuckyBox' && isSuperBox))) {
     final boxId = LuckyBoxRoomState.asInt(box['id']);
     if (boxId > 0) {
-      final id = 'box$boxId';
-      if (!LuckyBoxVariables.activeBanners.contains(id)) {
-        LuckyBoxVariables.activeBanners.add(id);
-        LuckyBoxVariables.bannerIndexMap[id] = LuckyBoxVariables.activeBanners.length - 1;
-      }
-      LuckyBoxVariables.activeBannersNotifier.value++;
+      LuckyBoxVariables.showBanner('box$boxId', data);
     }
   }
 
@@ -102,7 +101,14 @@ class LuckyBoxModule implements FeatureModule, LanguageAware {
       builder: (context, room) => LuckyBoxRoomOverlay(roomId: room.roomId),
     ));
 
-    for (final type in const ['showluckybox', 'winnerLuckyBox', 'hideluckybox', 'bannerSuperBox']) {
+    roomOverlays.register(RoomOverlay(
+      id: 'lucky_box_banner',
+      order: 41,
+      feature: 'luckybox',
+      builder: (context, room) => const LuckyBoxFlyingBanner(),
+    ));
+
+    for (final type in const ['showluckybox', 'winnerLuckyBox', 'hideluckybox', 'bannerSuperBox', 'bannerLuckyBox']) {
       roomWireHandlers.register(RoomWireHandler(
         id: type,
         feature: 'luckybox',

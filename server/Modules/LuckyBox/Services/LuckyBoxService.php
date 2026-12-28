@@ -111,10 +111,12 @@ final class LuckyBoxService
                 self::broadcastPublicRooms((int) $sender->id, 'bannerSuperBox', $payload, (int) $use->venue_id);
             }
         } else {
-            // kotak global: tampil di arena dan di semua room publik
+            // kotak global: tampil di arena dan di semua room publik, plus banner terbang
             self::broadcastPublicRooms((int) $sender->id, 'showluckybox', $payload);
             if ((int) $use->type === self::TYPE_SUPER) {
                 self::broadcastPublicRooms((int) $sender->id, 'bannerSuperBox', $payload);
+            } else {
+                self::broadcastPublicRooms((int) $sender->id, 'bannerLuckyBox', $payload);
             }
         }
 
