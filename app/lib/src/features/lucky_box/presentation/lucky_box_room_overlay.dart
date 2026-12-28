@@ -8,8 +8,8 @@ import 'package:general/src/features/lucky_box/lucky_box_strings.dart';
 
 const String _boxIconAsset = 'lib/src/features/lucky_box/assets/icons/ic_lucky_bag_small.webp';
 
-/// Kotak Lucky Box yang tampil langsung di dalam voice room: jumlah koin, koin yang didapat per penangkap,
-/// sisa waktu dan tombol klaim (`Tangkap` untuk Normal, `Ikut Daftar` untuk Super).
+/// Ikon kantong koin kecil di sisi kanan voice room. Saat ada Lucky Box aktif, ikon tampil dengan badge jumlah
+/// kotak; sekali ketuk langsung klaim kotak pertama dan koin acak sesuai keberuntungan masuk ke saldo.
 class LuckyBoxRoomOverlay extends StatefulWidget {
   const LuckyBoxRoomOverlay({super.key, required this.roomId});
 
@@ -22,7 +22,8 @@ class LuckyBoxRoomOverlay extends StatefulWidget {
 class _LuckyBoxRoomOverlayState extends State<LuckyBoxRoomOverlay> {
   LuckyBoxRemote get _remote => di<LuckyBoxRemote>();
 
-  final Set<int> _picking = <int>{};
+  final Set<int> _claimed = <int>{};
+  bool _picking = false;
   Timer? _tick;
   Timer? _refresh;
 
@@ -44,6 +45,7 @@ class _LuckyBoxRoomOverlayState extends State<LuckyBoxRoomOverlay> {
   void didUpdateWidget(covariant LuckyBoxRoomOverlay oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.roomId != widget.roomId) {
+      _claimed.clear();
       LuckyBoxRoomState.instance.clearRoom(oldWidget.roomId);
       LuckyBoxRoomState.instance.setActiveRoom(widget.roomId);
       _refreshBoxes();
@@ -72,14 +74,31 @@ class _LuckyBoxRoomOverlayState extends State<LuckyBoxRoomOverlay> {
     }
   }
 
-  Future<void> _pick(BuildContext context, Map<String, dynamic> box) async {
-    final id = LuckyBoxRoomState.asInt(box['id']);
-    if (id <= 0 || _picking.contains(id)) return;
-    setState(() => _picking.add(id));
+  List<Map<String, dynamic>> _activeBoxes(Map<String, List<Map<String, dynamic>>> rooms) {
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final list = (rooms[widget.roomId] ?? const <Map<String, dynamic>>[])
+        .where((box) => !_claimed.contains(LuckyBoxRoomState.asInt(box['id'])))
+        .where((box) => LuckyBoxRoomState.isActive(box, now))
+        .toList();
+    list.sort((a, b) {
+      final typeA = LuckyBoxRoomState.asInt(a['type']);
+      final typeB = LuckyBoxRoomState.asInt(b['type']);
+      if (typeA != typeB) return typeA.compareTo(typeB); // kotak Normal didahulukan
+      return LuckyBoxRoomState.asInt(a['end_at']).compareTo(LuckyBoxRoomState.asInt(b['end_at']));
+    });
+    return list;
+  }
 
+  Future<void> _claimFirst(BuildContext context, List<Map<String, dynamic>> boxes) async {
+    if (_picking || boxes.isEmpty) return;
+    final box = boxes.first;
+    final id = LuckyBoxRoomState.asInt(box['id']);
+    if (id <= 0) return;
+
+    setState(() => _picking = true);
     final reply = await _remote.pick(id);
     if (!mounted) return;
-    setState(() => _picking.remove(id));
+    setState(() => _picking = false);
 
     if (!reply.ok) {
       AppToast.error(context, reply.message.isEmpty ? LuckyBoxStrings.of('pick_failed') : reply.message);
@@ -89,6 +108,7 @@ class _LuckyBoxRoomOverlayState extends State<LuckyBoxRoomOverlay> {
 
     final type = reply.data?['type']?.toString() ?? 'normal';
     final coins = LuckyBoxRoomState.asInt(reply.data?['coins']);
+    setState(() => _claimed.add(id));
     LuckyBoxRoomState.instance.removeBox(widget.roomId, id);
     AppToast.success(
       context,
@@ -102,161 +122,75 @@ class _LuckyBoxRoomOverlayState extends State<LuckyBoxRoomOverlay> {
   @override
   Widget build(BuildContext context) {
     return Positioned(
-      left: 8,
-      bottom: 92,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 236),
-        child: ValueListenableBuilder<Map<String, List<Map<String, dynamic>>>>(
-          valueListenable: LuckyBoxRoomState.instance.rooms,
-          builder: (context, rooms, _) {
-            final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-            final boxes = (rooms[widget.roomId] ?? const <Map<String, dynamic>>[])
-                .where((box) => LuckyBoxRoomState.isActive(box, now))
-                .take(2)
-                .toList();
-            if (boxes.isEmpty) return const SizedBox.shrink();
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final box in boxes)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: _buildCard(context, box, now),
-                  ),
-              ],
-            );
-          },
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCard(BuildContext context, Map<String, dynamic> box, int now) {
-    final id = LuckyBoxRoomState.asInt(box['id']);
-    final isSuper = LuckyBoxRoomState.asInt(box['type']) == 1;
-    final coins = LuckyBoxRoomState.asInt(box['coins']);
-    final usersNumRaw = LuckyBoxRoomState.asInt(box['users_num'], 1);
-    final usersNum = usersNumRaw > 0 ? usersNumRaw : 1;
-    final share = LuckyBoxRoomState.asInt(box['share']);
-    final per = share > 0 ? share : (isSuper ? 0 : coins ~/ usersNum);
-    final used = LuckyBoxRoomState.asInt(box['used_num']);
-    final left = LuckyBoxRoomState.asInt(box['not_used_num'], usersNum);
-    final endAt = LuckyBoxRoomState.asInt(box['end_at']);
-    final diff = endAt > 0 ? endAt - now : 0;
-    final remaining = diff > 0 ? diff : 0;
-    final expired = endAt > 0 && endAt <= now;
-    final sender = box['sender'] is Map ? Map<String, dynamic>.from(box['sender'] as Map) : const <String, dynamic>{};
-    final senderId = sender['id']?.toString() ?? '';
-    final myId = MyDataModel.getInstance().id.toString();
-    final isOwner = senderId.isNotEmpty && senderId == myId;
-    final picking = _picking.contains(id);
-    final canPick = !expired && !isOwner && !picking && left > 0;
-    final title = isSuper ? LuckyBoxStrings.of('super') : LuckyBoxStrings.of('normal');
-    final actionLabel = isSuper ? LuckyBoxStrings.of('join_draw') : LuckyBoxStrings.of('open');
-
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: const Color(0xE6201A14),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isSuper ? const Color(0xFFFFC107) : const Color(0xFFFF8A00),
-          width: 1.2,
-        ),
-        boxShadow: const [
-          BoxShadow(color: Color(0x66000000), blurRadius: 10, offset: Offset(0, 4)),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Image.asset(
-                _boxIconAsset,
-                width: 38,
-                height: 38,
-                errorBuilder: (_, __, ___) => Icon(Icons.card_giftcard, color: Colors.orange.shade300, size: 34),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Text(
-                          'Lucky Box',
-                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
-                        ),
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                          decoration: BoxDecoration(
-                            color: isSuper ? const Color(0xFF7E57C2) : const Color(0xFFFF8A00),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            title,
-                            style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w600),
-                          ),
-                        ),
+      right: 10,
+      bottom: 250,
+      child: ValueListenableBuilder<Map<String, List<Map<String, dynamic>>>>(
+        valueListenable: LuckyBoxRoomState.instance.rooms,
+        builder: (context, rooms, _) {
+          final boxes = _activeBoxes(rooms);
+          if (boxes.isEmpty) return const SizedBox.shrink();
+          return Tooltip(
+            message: LuckyBoxStrings.of('title'),
+            child: GestureDetector(
+              key: const ValueKey('lucky_box_bag_icon'),
+              onTap: _picking ? null : () => _claimFirst(context, boxes),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    width: 54,
+                    height: 54,
+                    decoration: BoxDecoration(
+                      color: const Color(0xD91A1420),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: const Color(0xFFFFC107), width: 1.6),
+                      boxShadow: const [
+                        BoxShadow(color: Color(0x66000000), blurRadius: 10, offset: Offset(0, 4)),
                       ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${LuckyBoxStrings.coins(coins)} ${LuckyBoxStrings.of('coins')}',
-                      style: const TextStyle(color: Color(0xFFFFD54F), fontWeight: FontWeight.bold, fontSize: 13),
+                    child: Center(
+                      child: _picking
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(strokeWidth: 2.2, color: Color(0xFFFFC107)),
+                            )
+                          : Image.asset(
+                              _boxIconAsset,
+                              width: 42,
+                              height: 42,
+                              errorBuilder: (_, __, ___) => const Icon(
+                                Icons.savings_rounded,
+                                color: Color(0xFFFFC107),
+                                size: 32,
+                              ),
+                            ),
                     ),
-                    if (!isSuper && per > 0)
-                      Text(
-                        LuckyBoxStrings.of('share_each', {'coins': LuckyBoxStrings.coins(per)}),
-                        style: const TextStyle(color: Colors.white70, fontSize: 11),
+                  ),
+                  Positioned(
+                    top: -4,
+                    right: -4,
+                    child: Container(
+                      constraints: const BoxConstraints(minWidth: 20),
+                      height: 20,
+                      padding: const EdgeInsets.symmetric(horizontal: 5),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE53935),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.white, width: 1.4),
                       ),
-                    Text(
-                      '${LuckyBoxStrings.of('ends_in', {'time': LuckyBoxStrings.duration(remaining)})} · '
-                      '${LuckyBoxStrings.of('catchers', {'used': '$used', 'total': '$usersNum'})}',
-                      style: const TextStyle(color: Colors.white60, fontSize: 10),
+                      child: Text(
+                        '${boxes.length}',
+                        style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800),
+                      ),
                     ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          if (isOwner)
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              decoration: BoxDecoration(color: Colors.white12, borderRadius: BorderRadius.circular(10)),
-              child: Text(
-                LuckyBoxStrings.of('your_box'),
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w600),
-              ),
-            )
-          else
-            SizedBox(
-              height: 32,
-              child: FilledButton(
-                onPressed: canPick ? () => _pick(context, box) : null,
-                style: FilledButton.styleFrom(
-                  backgroundColor: isSuper ? const Color(0xFF7E57C2) : const Color(0xFFFF8A00),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                ),
-                child: picking
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                      )
-                    : Text(actionLabel),
+                  ),
+                ],
               ),
             ),
-        ],
+          );
+        },
       ),
     );
   }

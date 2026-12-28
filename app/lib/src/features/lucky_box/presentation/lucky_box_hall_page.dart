@@ -330,7 +330,6 @@ class _LuckyBoxHallPageState extends State<LuckyBoxHallPage> {
     final notUsed = (box['not_used_num'] as num?)?.toInt() ?? 0;
     final endAt = (box['end_at'] as num?)?.toInt() ?? 0;
     final remaining = endAt - _nowSeconds;
-    final isOwner = box['is_owner'] == true;
     final sender = box['sender'] is Map ? Map<String, dynamic>.from(box['sender'] as Map) : const <String, dynamic>{};
     final senderName = sender['name']?.toString() ?? '';
     final imageUrl = sender['image_url']?.toString() ?? '';
@@ -338,44 +337,26 @@ class _LuckyBoxHallPageState extends State<LuckyBoxHallPage> {
     final picking = _picking.contains(id);
     final expired = endAt > 0 && remaining <= 0;
 
-    final Widget action;
-    if (isOwner) {
-      action = Container(
-        height: 42,
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF3F4F6),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: _boxLine),
+    final Widget action = SizedBox(
+      height: 42,
+      child: FilledButton(
+        onPressed: (!expired && !picking) ? () => _pick(box) : null,
+        style: FilledButton.styleFrom(
+          backgroundColor: _boxGreen,
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
         ),
-        child: Text(
-          LuckyBoxStrings.of('your_box'),
-          style: const TextStyle(color: _boxMuted, fontWeight: FontWeight.w700, fontSize: 13),
-        ),
-      );
-    } else {
-      action = SizedBox(
-        height: 42,
-        child: FilledButton(
-          onPressed: (!expired && !picking) ? () => _pick(box) : null,
-          style: FilledButton.styleFrom(
-            backgroundColor: _boxGreen,
-            foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
-          ),
-          child: picking
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                )
-              : Text(isSuper ? LuckyBoxStrings.of('join_draw') : LuckyBoxStrings.of('open')),
-        ),
-      );
-    }
+        child: picking
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+              )
+            : Text(isSuper ? LuckyBoxStrings.of('join_draw') : LuckyBoxStrings.of('open')),
+      ),
+    );
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),

@@ -139,9 +139,6 @@ final class LuckyBoxService
             if ((int) $use->is_closed === 1 || (int) $use->not_used_num < 1 || (int) $use->end_at < $now) {
                 throw new LuckyBoxException(__('luckybox::feature.box_closed'));
             }
-            if ((int) $use->user_id === (int) $user->id) {
-                throw new LuckyBoxException(__('luckybox::feature.own_box'));
-            }
             if (BoxPick::query()->where('box_use_id', $use->id)->where('user_id', $user->id)->exists()) {
                 throw new LuckyBoxException(__('luckybox::feature.already_picked'));
             }
@@ -155,20 +152,38 @@ final class LuckyBoxService
 
             if ((int) $use->type === self::TYPE_NORMAL) {
                 $share = intdiv((int) $use->coins, max(1, (int) $use->users_num));
+                $remainingCatchers = max(1, (int) $use->not_used_num);
+                $unusedCoins = max(0, (int) $use->unused_coins);
+                if ($unusedCoins <= 0) {
+                    $reward = 0;
+                } elseif ($remainingCatchers <= 1) {
+                    // Penangkap terakhir mendapat seluruh sisa koin.
+                    $reward = $unusedCoins;
+                } else {
+                    // Koin acak sesuai keberuntungan di sekitar rata-rata, tetap menyisakan jatah penangkap lain.
+                    $average = $unusedCoins / $remainingCatchers;
+                    $luckPercent = random_int(35, 190);
+                    $reward = (int) floor($average * $luckPercent / 100);
+                    $maxForThis = max(1, $unusedCoins - ($remainingCatchers - 1));
+                    $minForThis = min($maxForThis, max(1, (int) floor($average * 0.2)));
+                    $reward = max($minForThis, min($reward, $maxForThis));
+                    $reward = min($reward, $unusedCoins);
+                }
+
                 $pick = BoxPick::create([
                     'box_use_id' => (int) $use->id,
                     'user_id' => (int) $user->id,
-                    'coins' => $share,
+                    'coins' => $reward,
                     'is_winner' => 1,
                 ]);
 
-                if ($share > 0) {
-                    CoinCredit::credit($user, $share, UserCoinLogType::LUCK_BOX, self::ITEM_NAME, 'lucky_box:pick:' . $pick->id);
+                if ($reward > 0) {
+                    CoinCredit::credit($user, $reward, UserCoinLogType::LUCK_BOX, self::ITEM_NAME, 'lucky_box:pick:' . $pick->id);
                 }
 
                 $use->used_num = (int) $use->used_num + 1;
                 $use->not_used_num = max(0, (int) $use->not_used_num - 1);
-                $use->used_coins = (int) $use->used_coins + $share;
+                $use->used_coins = (int) $use->used_coins + $reward;
                 $use->unused_coins = max(0, (int) $use->coins - (int) $use->used_coins);
 
                 $closed = false;
@@ -185,7 +200,7 @@ final class LuckyBoxService
                 }
                 $use->save();
 
-                return ['use' => $use, 'kind' => 'normal', 'coins' => $share, 'closed' => $closed, 'pick_id' => (int) $pick->id];
+                return ['use' => $use, 'kind' => 'normal', 'coins' => $reward, 'closed' => $closed, 'pick_id' => (int) $pick->id];
             }
 
             // Super: ikut daftar tunggu; pemenang diundi saat end_at.
