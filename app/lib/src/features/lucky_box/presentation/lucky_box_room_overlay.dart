@@ -160,7 +160,7 @@ class _LuckyBoxRoomOverlayState extends State<LuckyBoxRoomOverlay> {
                               width: 42,
                               height: 42,
                               errorBuilder: (_, __, ___) => const Icon(
-                                Icons.savings_rounded,
+                                Icons.monetization_on_rounded,
                                 color: Color(0xFFFFC107),
                                 size: 32,
                               ),
