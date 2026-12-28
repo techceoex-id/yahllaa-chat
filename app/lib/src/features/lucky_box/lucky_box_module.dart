@@ -17,10 +17,11 @@ import 'package:general/src/features/room/api.dart'
         RoomExtraDataListener,
         RoomExtraDataRequests,
         RoomMessage,
-        RoomOverlay,
+        RoomTool,
+        RoomToolPlacement,
         RoomWireHandler,
         roomExtraDataListeners,
-        roomOverlays,
+        roomTools,
         roomWireHandlers;
 
 /// Rute halaman arena Lucky Box; room membukanya lewat [RoomBoxesRoutes.hall] dengan argumen `venue_id`.
@@ -93,10 +94,11 @@ class LuckyBoxModule implements FeatureModule, LanguageAware {
       _loadRoomExtraData(roomId);
     });
 
-    roomOverlays.register(RoomOverlay(
-      id: 'lucky_box',
+    roomTools.register(RoomTool(
+      id: 'lucky_box_bag',
       order: 40,
       feature: 'luckybox',
+      placement: RoomToolPlacement.floating,
       builder: (context, room) => LuckyBoxRoomOverlay(roomId: room.roomId),
     ));
 

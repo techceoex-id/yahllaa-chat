@@ -121,15 +121,12 @@ class _LuckyBoxRoomOverlayState extends State<LuckyBoxRoomOverlay> {
 
   @override
   Widget build(BuildContext context) {
-    return Positioned(
-      right: 10,
-      bottom: 250,
-      child: ValueListenableBuilder<Map<String, List<Map<String, dynamic>>>>(
-        valueListenable: LuckyBoxRoomState.instance.rooms,
-        builder: (context, rooms, _) {
-          final boxes = _activeBoxes(rooms);
-          if (boxes.isEmpty) return const SizedBox.shrink();
-          return Tooltip(
+    return ValueListenableBuilder<Map<String, List<Map<String, dynamic>>>>(
+      valueListenable: LuckyBoxRoomState.instance.rooms,
+      builder: (context, rooms, _) {
+        final boxes = _activeBoxes(rooms);
+        if (boxes.isEmpty) return const SizedBox.shrink();
+        return Tooltip(
             message: LuckyBoxStrings.of('title'),
             child: GestureDetector(
               key: const ValueKey('lucky_box_bag_icon'),
@@ -190,8 +187,7 @@ class _LuckyBoxRoomOverlayState extends State<LuckyBoxRoomOverlay> {
               ),
             ),
           );
-        },
-      ),
+      },
     );
   }
 }
