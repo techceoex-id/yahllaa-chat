@@ -55,6 +55,8 @@ jobs:
           tar czf /tmp/specialid.tgz -C server/Modules SpecialId
           tar czf /tmp/gamesutd.tgz -C server/Modules GamesUtd
           tar czf /tmp/mall.tgz -C server/Modules Mall
+          tar czf /tmp/luckybox.tgz -C server/Modules LuckyBox
+          scp -q -i ~/.ssh/unduh -P "$port" /tmp/luckybox.tgz "$user@$UNDUH_HOST:/tmp/luckybox.tgz"
           scp -q -i ~/.ssh/unduh -P "$port" /tmp/specialid.tgz "$user@$UNDUH_HOST:/tmp/specialid.tgz"
           scp -q -i ~/.ssh/unduh -P "$port" /tmp/gamesutd.tgz "$user@$UNDUH_HOST:/tmp/gamesutd.tgz"
           scp -q -i ~/.ssh/unduh -P "$port" /tmp/mall.tgz "$user@$UNDUH_HOST:/tmp/mall.tgz"
