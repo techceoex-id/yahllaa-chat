@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:general/src/core/index.dart';
+import 'package:general/src/core/base/places.dart';
 import 'package:general/src/features/lucky_box/data/lucky_box_remote.dart';
 import 'package:general/src/features/lucky_box/lucky_box_room_state.dart';
 import 'package:general/src/features/lucky_box/lucky_box_strings.dart';
