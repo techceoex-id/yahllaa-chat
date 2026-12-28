@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\SpecialId\Providers;
 
+use App\Support\UserIdFields;
 use Illuminate\Support\ServiceProvider;
 use Modules\SpecialId\Services\SpecialIds;
 
@@ -25,6 +26,18 @@ class SpecialIdServiceProvider extends ServiceProvider
             'specialid',
             fn (array $userIds): array => SpecialIds::held($userIds)
         );
+
+        // Nomor tampil user adalah ID khusus yang sedang dipakai (kalau ada), bukan uid akun biasa.
+        // Ini membuat kartu user dan sheet profil room menampilkan ID khusus tanpa menunggu app membaca blok special_id.
+        UserIdFields::contribute('specialid', function (?\App\Models\User $user): array {
+            if ($user === null) {
+                return [];
+            }
+            $worn = SpecialIds::wornFor((int) $user->id);
+            $value = is_array($worn) ? trim((string) ($worn['value'] ?? '')) : '';
+
+            return $value !== '' ? ['uid' => $value] : [];
+        });
 
         // Kartu user membawa ID khusus yang sedang dipakai (kalau ada), supaya app bisa menggambar piringannya.
         foreach (['user_v1', 'user_v2', 'my_data', 'show_user', 'short_user', 'data_user', 'mini_user', 'profile_rooms', 'search_user', 'user_search_page', 'user_search_v1'] as $payload) {
