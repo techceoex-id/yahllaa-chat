@@ -550,7 +550,24 @@ fi
 
 # PENANDATANGANAN AKHIR: semua berkas modul sudah ditulis di atas, jadi tanda tangan dibuat paling akhir supaya
 # loader tidak mematikan modul yang isinya berubah setelah ditandatangani.
-for f in voice_rooms mall games_utd; do
+# Kunci publik lokal harus pas dengan kunci privat di /var/local/keys/local-signing.key; kalau tidak, semua
+# tanda tangan lokal ditolak dan modul (mis. Wallet) dianggap tidak valid sehingga menu panel ikut 404.
+cat > /tmp/fix_local_pub.php <<'PHP'
+<?php
+$f = '/var/local/keys/local-signing.key';
+$p = '/app/app/Features/signing-local.pub';
+if (is_file($f)) {
+    $sk = base64_decode(trim((string) file_get_contents($f)), true);
+    if ($sk !== false && strlen($sk) === SODIUM_CRYPTO_SIGN_SECRETKEYBYTES) {
+        $pk = sodium_crypto_sign_publickey_from_secretkey($sk);
+        file_put_contents($p, base64_encode($pk) . "\n");
+        echo 'local signing pub key id ' . substr(hash('sha256', $pk), 0, 16) . PHP_EOL;
+    }
+}
+PHP
+docker cp /tmp/fix_local_pub.php "$C:/tmp/fix_local_pub.php" || echo "PERINGATAN: fix_local_pub.php tidak tersalin"
+docker exec "$C" php /tmp/fix_local_pub.php 2>&1 | tail -2 || echo "PERINGATAN: perbaiki kunci publik lokal gagal"
+for f in wallet mall gifts voice_rooms games_utd; do
   timeout 180 docker exec -e FEATURE_LOCAL_SIGNING_KEY=/var/local/keys/local-signing.key "$C" php artisan feature:catalogue "$f" --sign-local --no-interaction < /dev/null 2>&1 | tail -2 || echo "PERINGATAN: sign-local $f gagal"
 done
 timeout 120 docker exec "$C" php artisan feature:cache --no-interaction < /dev/null >/dev/null 2>&1 || true
