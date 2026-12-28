@@ -198,7 +198,7 @@ class _FamilyDetailPageState extends State<FamilyDetailPage> {
     return Text(
       '${FamilyStrings.of('level')}: ${level['name'] ?? '-'}'
       '${exp != null ? ' · ${FamilyStrings.of('experience')}: ${FamilyStrings.number((exp as num).toInt())}' : ''}',
-      style: const TextStyle(fontSize: 13, color: ColorManager.textSecondary),
+      style: const TextStyle(fontSize: 13, color: ColorManager.secondaryText),
     );
   }
 
@@ -328,7 +328,7 @@ class _FamilyDetailPageState extends State<FamilyDetailPage> {
                                 _levelLine(family),
                                 Text(
                                   FamilyStrings.of('members_count', {'count': '${family['member_count'] ?? 0}'}),
-                                  style: const TextStyle(fontSize: 12, color: ColorManager.textSecondary),
+                                  style: const TextStyle(fontSize: 12, color: ColorManager.secondaryText),
                                 ),
                               ],
                             ),

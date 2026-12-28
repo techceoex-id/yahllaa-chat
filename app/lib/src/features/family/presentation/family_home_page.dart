@@ -150,7 +150,7 @@ class _FamilyHomePageState extends State<FamilyHomePage> with SingleTickerProvid
               Text(FamilyStrings.of('create'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
               Text(FamilyStrings.of('price', {'price': FamilyStrings.number(price)}),
-                  style: const TextStyle(fontSize: 13, color: ColorManager.textSecondary)),
+                  style: const TextStyle(fontSize: 13, color: ColorManager.secondaryText)),
               const SizedBox(height: 12),
               TextField(controller: nameCtrl, maxLength: 100, decoration: InputDecoration(labelText: FamilyStrings.of('name'))),
               TextField(controller: introCtrl, maxLength: 500, maxLines: 2, decoration: InputDecoration(labelText: FamilyStrings.of('intro'))),
@@ -320,7 +320,7 @@ class _FamilyHomePageState extends State<FamilyHomePage> with SingleTickerProvid
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.groups_outlined, size: 56, color: ColorManager.textSecondary),
+              const Icon(Icons.groups_outlined, size: 56, color: ColorManager.secondaryText),
               const SizedBox(height: 12),
               Text(FamilyStrings.of('not_in_family'), textAlign: TextAlign.center),
               const SizedBox(height: 16),
