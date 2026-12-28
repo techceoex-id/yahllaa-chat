@@ -15,7 +15,6 @@ Route::post('game/{slug}/bet', [MiniGameController::class, 'bet'])->middleware('
 
 /* Teen Patti & Food Wheel: saldo wallet Yahllaa Chat, taruhan dan hasil ronde di server. */
 Route::prefix('mini-game/{game}')
-    ->where('game', 'teenpatti|food-wheel')
     ->middleware('throttle:240,1')
     ->group(function (): void {
         Route::get('me', [ArcadeGameController::class, 'me']);
