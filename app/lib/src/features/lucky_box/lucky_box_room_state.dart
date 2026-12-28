@@ -29,7 +29,22 @@ class LuckyBoxRoomState {
     return int.tryParse(text);
   }
 
-  /// Kotak masih bisa diklaim: belum ditutup, sisa penangkap > 0 dan belum lewat waktu.
+  /// Waktu hitung mundur selesai dan kotak mulai bisa diklaim.
+  static int claimAtOf(Map<String, dynamic> box) {
+    final raw = asInt(box['claim_at']);
+    return raw > 0 ? raw : asInt(box['start_at']);
+  }
+
+  static bool isClaimable(Map<String, dynamic> box, int nowSeconds) {
+    return isActive(box, nowSeconds) && claimAtOf(box) <= nowSeconds;
+  }
+
+  static int senderIdOf(Map<String, dynamic> box) {
+    final sender = box['sender'] is Map ? Map<String, dynamic>.from(box['sender'] as Map) : const <String, dynamic>{};
+    return asInt(sender['id']);
+  }
+
+  /// Kotak masih tampil di room: belum ditutup, sisa penangkap > 0 dan belum lewat masa klaim.
   static bool isActive(Map<String, dynamic> box, int nowSeconds) {
     if (box['is_closed'] == true) return false;
     if (asInt(box['not_used_num'], 1) <= 0) return false;

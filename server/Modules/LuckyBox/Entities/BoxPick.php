@@ -20,6 +20,7 @@ class BoxPick extends Model
         'user_id' => 'integer',
         'coins' => 'integer',
         'is_winner' => 'boolean',
+        'is_biggest' => 'boolean',
     ];
 
     public function user(): BelongsTo

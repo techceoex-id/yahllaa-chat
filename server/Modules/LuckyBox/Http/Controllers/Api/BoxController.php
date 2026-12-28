@@ -69,6 +69,9 @@ class BoxController extends Controller
         } else {
             $query->whereNull('venue_id');
         }
+        if ($viewerId > 0) {
+            $query->where('user_id', '!=', $viewerId);
+        }
 
         $boxes = $query->orderByDesc('id')->limit(100)->get();
 
@@ -142,6 +145,7 @@ class BoxController extends Controller
             'type' => $result['type'],
             'coins' => (int) $result['coins'],
             'closed' => (bool) $result['closed'],
+            'is_biggest' => (bool) ($result['is_biggest'] ?? false),
         ]);
     }
 
@@ -172,7 +176,7 @@ class BoxController extends Controller
             ->filter(fn (BoxPick $pick): bool => $pick->boxUse !== null)
             ->map(fn (BoxPick $pick): array => array_merge(
                 BoxUseResource::payload($pick->boxUse, $userId),
-                ['my_pick' => ['coins' => (int) $pick->coins, 'is_winner' => (bool) $pick->is_winner]],
+                ['my_pick' => ['coins' => (int) $pick->coins, 'is_winner' => (bool) $pick->is_winner, 'is_biggest' => (bool) $pick->is_biggest]],
             ))
             ->values()
             ->all();

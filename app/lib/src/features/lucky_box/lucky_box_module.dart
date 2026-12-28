@@ -9,6 +9,7 @@ import 'package:general/src/features/lucky_box/lucky_box_controller.dart';
 import 'package:general/src/features/lucky_box/lucky_box_events.dart';
 import 'package:general/src/features/lucky_box/lucky_box_room_state.dart';
 import 'package:general/src/features/lucky_box/lucky_box_strings.dart';
+import 'package:general/src/features/lucky_box/presentation/lucky_box_claim_notice.dart';
 import 'package:general/src/features/lucky_box/presentation/lucky_box_flying_banner.dart';
 import 'package:general/src/features/lucky_box/presentation/lucky_box_hall_page.dart';
 import 'package:general/src/features/lucky_box/presentation/lucky_box_room_overlay.dart';
@@ -118,6 +119,13 @@ class LuckyBoxModule implements FeatureModule, LanguageAware {
       order: 41,
       feature: 'luckybox',
       builder: (context, room) => const LuckyBoxFlyingBanner(),
+    ));
+
+    roomOverlays.register(RoomOverlay(
+      id: 'lucky_box_claim_notice',
+      order: 42,
+      feature: 'luckybox',
+      builder: (context, room) => const LuckyBoxClaimNoticeOverlay(),
     ));
 
     for (final type in const ['showluckybox', 'winnerLuckyBox', 'hideluckybox', 'bannerSuperBox', 'bannerLuckyBox']) {

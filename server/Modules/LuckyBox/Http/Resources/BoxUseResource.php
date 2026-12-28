@@ -33,14 +33,28 @@ class BoxUseResource extends JsonResource
 
         $joined = false;
         $picksCount = null;
+        $myPick = null;
+        $biggest = null;
         if ($use->relationLoaded('picks')) {
             $picksCount = $use->picks->count();
             if ($viewerId !== null) {
                 $joined = $use->picks->contains(fn (BoxPick $p): bool => (int) $p->user_id === $viewerId);
+                $mine = $use->picks->first(fn (BoxPick $p): bool => (int) $p->user_id === $viewerId);
+                if ($mine) {
+                    $myPick = ['coins' => (int) $mine->coins, 'is_biggest' => (bool) $mine->is_biggest];
+                }
+            }
+            $winnerPicks = $use->picks->filter(fn (BoxPick $p): bool => (bool) $p->is_winner && (int) $p->coins > 0);
+            if ($winnerPicks->isNotEmpty()) {
+                $top = $winnerPicks->sortByDesc('coins')->first();
+                $biggest = ['user_id' => (int) $top->user_id, 'coins' => (int) $top->coins];
             }
         }
 
         $avatar = $owner ? Avatar::of($owner) : null;
+        $claimAt = (int) ($use->claim_at ?: $use->start_at);
+        $average = (int) $use->type === 0 && (int) $use->users_num > 0 ? intdiv((int) $use->coins, (int) $use->users_num) : 0;
+        $minShare = $average > 0 ? max(1, (int) floor($average * 0.5)) : 0;
 
         return [
             'id' => (int) $use->id,
@@ -56,13 +70,19 @@ class BoxUseResource extends JsonResource
             'unused_coins' => (int) $use->unused_coins,
             'is_closed' => (bool) $use->is_closed,
             'is_expired' => (int) $use->end_at < $now,
+            'is_ready' => $now >= $claimAt,
+            'claim_at' => $claimAt,
+            'claim_window_seconds' => (int) \Modules\LuckyBox\Services\LuckyBoxService::CLAIM_WINDOW_SECONDS,
             'start_at' => (int) $use->start_at,
             'end_at' => (int) $use->end_at,
             'is_owner' => $viewerId !== null && (int) $use->user_id === $viewerId,
             'is_joined' => $joined,
             'is_followed' => isset(self::$followed[(int) $use->user_id]),
             'picks_count' => $picksCount,
-            'share' => (int) $use->type === 0 && (int) $use->users_num > 0 ? intdiv((int) $use->coins, (int) $use->users_num) : 0,
+            'my_pick' => $myPick,
+            'biggest' => $biggest,
+            'share' => $average,
+            'min_share' => $minShare,
             'sender' => $owner ? [
                 'id' => (int) $owner->id,
                 'name' => (string) $owner->name,

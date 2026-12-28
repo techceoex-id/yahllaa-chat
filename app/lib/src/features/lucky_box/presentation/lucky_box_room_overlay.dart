@@ -5,6 +5,7 @@ import 'package:general/src/core/index.dart';
 import 'package:general/src/features/lucky_box/data/lucky_box_remote.dart';
 import 'package:general/src/features/lucky_box/lucky_box_room_state.dart';
 import 'package:general/src/features/lucky_box/lucky_box_strings.dart';
+import 'package:general/src/features/lucky_box/presentation/lucky_box_claim_notice.dart';
 
 const String _boxIconAsset = 'lib/src/features/lucky_box/assets/icons/ic_lucky_bag_small.webp';
 const String _redBagAsset = 'lib/src/features/lucky_box/assets/icons/ic_lucky_bag_red.webp';
@@ -78,11 +79,21 @@ class _LuckyBoxRoomOverlayState extends State<LuckyBoxRoomOverlay> {
 
   List<Map<String, dynamic>> _activeBoxes(Map<String, List<Map<String, dynamic>>> rooms) {
     final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final myId = MyDataModel.getInstance().id;
     final list = (rooms[widget.roomId] ?? const <Map<String, dynamic>>[])
         .where((box) => !_claimed.contains(LuckyBoxRoomState.asInt(box['id'])))
+        .where((box) => myId == null || LuckyBoxRoomState.senderIdOf(box) != myId)
         .where((box) => LuckyBoxRoomState.isActive(box, now))
         .toList();
     list.sort((a, b) {
+      final readyA = LuckyBoxRoomState.isClaimable(a, now);
+      final readyB = LuckyBoxRoomState.isClaimable(b, now);
+      if (readyA != readyB) return readyA ? -1 : 1; // yang sudah bisa diklaim didahulukan
+      if (!readyA) {
+        final claimA = LuckyBoxRoomState.claimAtOf(a);
+        final claimB = LuckyBoxRoomState.claimAtOf(b);
+        if (claimA != claimB) return claimA.compareTo(claimB);
+      }
       final typeA = LuckyBoxRoomState.asInt(a['type']);
       final typeB = LuckyBoxRoomState.asInt(b['type']);
       if (typeA != typeB) return typeA.compareTo(typeB); // kotak Normal didahulukan
@@ -101,7 +112,13 @@ class _LuckyBoxRoomOverlayState extends State<LuckyBoxRoomOverlay> {
 
   Future<void> _claimFirst(BuildContext context, List<Map<String, dynamic>> boxes) async {
     if (_picking || boxes.isEmpty) return;
-    final box = boxes.first;
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final claimable = boxes.where((b) => LuckyBoxRoomState.isClaimable(b, now)).toList();
+    if (claimable.isEmpty) {
+      AppToast.info(context, LuckyBoxStrings.of('not_ready'));
+      return;
+    }
+    final box = claimable.first;
     final id = LuckyBoxRoomState.asInt(box['id']);
     if (id <= 0) return;
 
@@ -118,6 +135,7 @@ class _LuckyBoxRoomOverlayState extends State<LuckyBoxRoomOverlay> {
 
     final type = reply.data?['type']?.toString() ?? 'normal';
     final coins = LuckyBoxRoomState.asInt(reply.data?['coins']);
+    final isBiggest = reply.data?['is_biggest'] == true;
     final boxData = reply.data?['box'] is Map
         ? Map<String, dynamic>.from(reply.data!['box'] as Map)
         : Map<String, dynamic>.from(box);
@@ -128,6 +146,9 @@ class _LuckyBoxRoomOverlayState extends State<LuckyBoxRoomOverlay> {
 
     setState(() => _claimed.add(id));
     LuckyBoxRoomState.instance.removeBox(widget.roomId, id);
+    if (type != 'super') {
+      LuckyBoxClaimNotice.show(coins: coins, isBiggest: isBiggest);
+    }
 
     await _showClaimDialog(
       context,
@@ -135,6 +156,7 @@ class _LuckyBoxRoomOverlayState extends State<LuckyBoxRoomOverlay> {
       senderImageUrl: senderImage,
       coins: coins,
       isSuper: type == 'super',
+      isBiggest: isBiggest,
       originVenueId: originVenueId,
     );
     _refreshBoxes();
@@ -146,6 +168,7 @@ class _LuckyBoxRoomOverlayState extends State<LuckyBoxRoomOverlay> {
     required String senderImageUrl,
     required int coins,
     required bool isSuper,
+    required bool isBiggest,
     int? originVenueId,
   }) async {
     final title = isSuper ? LuckyBoxStrings.of('banner_super') : LuckyBoxStrings.of('claim_dialog_title');
@@ -242,6 +265,20 @@ class _LuckyBoxRoomOverlayState extends State<LuckyBoxRoomOverlay> {
                       height: 1.5,
                     ),
                   ),
+                  if (!isSuper && isBiggest) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFD54F),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        LuckyBoxStrings.of('biggest_badge'),
+                        style: const TextStyle(color: Color(0xFF4A2500), fontSize: 12, fontWeight: FontWeight.w900),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 18),
                   GestureDetector(
                     key: const ValueKey('lucky_box_claim_thanks'),
@@ -296,6 +333,12 @@ class _LuckyBoxRoomOverlayState extends State<LuckyBoxRoomOverlay> {
       builder: (context, rooms, _) {
         final boxes = _activeBoxes(rooms);
         if (boxes.isEmpty) return const SizedBox.shrink();
+        final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+        final displayBox = boxes.first;
+        final claimAt = LuckyBoxRoomState.claimAtOf(displayBox);
+        final locked = claimAt > now;
+        final endAt = LuckyBoxRoomState.asInt(displayBox['end_at']);
+        final remaining = locked ? claimAt - now : (endAt > 0 ? endAt - now : 0);
         return Tooltip(
           message: LuckyBoxStrings.of('title'),
           child: GestureDetector(
@@ -304,34 +347,57 @@ class _LuckyBoxRoomOverlayState extends State<LuckyBoxRoomOverlay> {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                Container(
-                  width: 54,
-                  height: 54,
-                  decoration: BoxDecoration(
-                    color: const Color(0xD91A1420),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: const Color(0xFFFFC107), width: 1.6),
-                    boxShadow: const [
-                      BoxShadow(color: Color(0x66000000), blurRadius: 10, offset: Offset(0, 4)),
-                    ],
-                  ),
-                  child: Center(
-                    child: _picking
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(strokeWidth: 2.2, color: Color(0xFFFFC107)),
-                          )
-                        : Image.asset(
-                            _boxIconAsset,
-                            width: 42,
-                            height: 42,
-                            errorBuilder: (_, __, ___) => const Icon(
-                              Icons.monetization_on_rounded,
-                              color: Color(0xFFFFC107),
-                              size: 32,
+                Opacity(
+                  opacity: locked ? 0.7 : 1,
+                  child: Container(
+                    width: 54,
+                    height: 54,
+                    decoration: BoxDecoration(
+                      color: const Color(0xD91A1420),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: const Color(0xFFFFC107), width: 1.6),
+                      boxShadow: const [
+                        BoxShadow(color: Color(0x66000000), blurRadius: 10, offset: Offset(0, 4)),
+                      ],
+                    ),
+                    child: Center(
+                      child: _picking
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(strokeWidth: 2.2, color: Color(0xFFFFC107)),
+                            )
+                          : Image.asset(
+                              _boxIconAsset,
+                              width: 42,
+                              height: 42,
+                              errorBuilder: (_, __, ___) => const Icon(
+                                Icons.monetization_on_rounded,
+                                color: Color(0xFFFFC107),
+                                size: 32,
+                              ),
                             ),
-                          ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: -27,
+                  left: -20,
+                  right: -20,
+                  child: Center(
+                    child: Container(
+                      key: const ValueKey('lucky_box_icon_timer'),
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: locked ? const Color(0xE6B71C1C) : const Color(0xE61B5E20),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.white, width: 1),
+                      ),
+                      child: Text(
+                        LuckyBoxStrings.shortClock(remaining),
+                        style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800),
+                      ),
+                    ),
                   ),
                 ),
                 Positioned(

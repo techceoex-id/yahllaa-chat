@@ -19,7 +19,16 @@ final class RoomBoxVenues
     public static function register(): void
     {
         FeatureCalls::register('box_venue.find', 'rooms', fn (?string $uid, int|string|null $id) => app(RoomStage::class)->findRoom($uid, $id));
-        FeatureCalls::register('box_venue.members', 'rooms', fn (int $venueId): array => app(RoomPresence::class)->visitorIdsOf($venueId));
+        FeatureCalls::register('box_venue.members', 'rooms', function (int $venueId): array {
+            $presence = app(RoomPresence::class);
+            $ids = $presence->userIdsIn($venueId);
+            $ownerId = $presence->ownerIdOf($venueId);
+            if ($ownerId !== null && $ownerId > 0) {
+                $ids[] = $ownerId;
+            }
+
+            return array_values(array_unique(array_map('intval', $ids)));
+        });
         FeatureCalls::register('box_venue.card', 'rooms', fn (int $venueId): array => app(RoomStage::class)->bannerCard($venueId));
         FeatureCalls::register('box_venue.frame', 'rooms', function (int $venueId, int $userId, string $frame): void {
             app(RoomStage::class)->sendFrame($venueId, $userId, $frame);

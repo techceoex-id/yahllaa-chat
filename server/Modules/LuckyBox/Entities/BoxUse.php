@@ -28,9 +28,11 @@ class BoxUse extends Model
         'not_used_num' => 'integer',
         'used_coins' => 'integer',
         'unused_coins' => 'integer',
+        'shares' => 'array',
         'is_closed' => 'boolean',
         'start_at' => 'integer',
         'end_at' => 'integer',
+        'claim_at' => 'integer',
     ];
 
     public function user(): BelongsTo

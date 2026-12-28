@@ -51,7 +51,7 @@
         "schedules": [
             {
                 "command": "luckybox:close-expired",
-                "every": "5 minutes"
+                "every": "1 minute"
             }
         ],
         "panel_screens": [

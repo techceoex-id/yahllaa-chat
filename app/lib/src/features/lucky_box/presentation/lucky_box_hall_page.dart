@@ -331,8 +331,11 @@ class _LuckyBoxHallPageState extends State<LuckyBoxHallPage> {
     final isSuper = type == 1;
     final coins = (box['coins'] as num?)?.toInt() ?? 0;
     final notUsed = (box['not_used_num'] as num?)?.toInt() ?? 0;
+    final claimAt = LuckyBoxRoomState.claimAtOf(box);
     final endAt = (box['end_at'] as num?)?.toInt() ?? 0;
     final remaining = endAt - _nowSeconds;
+    final waitRemaining = claimAt - _nowSeconds;
+    final locked = claimAt > _nowSeconds;
     final sender = box['sender'] is Map ? Map<String, dynamic>.from(box['sender'] as Map) : const <String, dynamic>{};
     final senderName = sender['name']?.toString() ?? '';
     final imageUrl = sender['image_url']?.toString() ?? '';
@@ -343,12 +346,12 @@ class _LuckyBoxHallPageState extends State<LuckyBoxHallPage> {
     final Widget action = SizedBox(
       height: 42,
       child: FilledButton(
-        onPressed: (!expired && !picking) ? () => _pick(box) : null,
+        onPressed: (!expired && !locked && !picking) ? () => _pick(box) : null,
         style: FilledButton.styleFrom(
           backgroundColor: _boxGreen,
           foregroundColor: Colors.white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
           textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
         ),
         child: picking
@@ -357,7 +360,16 @@ class _LuckyBoxHallPageState extends State<LuckyBoxHallPage> {
                 height: 18,
                 child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
               )
-            : Text(isSuper ? LuckyBoxStrings.of('join_draw') : LuckyBoxStrings.of('open')),
+            : locked
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.lock_clock_rounded, size: 15),
+                      const SizedBox(width: 4),
+                      Text(LuckyBoxStrings.shortClock(waitRemaining)),
+                    ],
+                  )
+                : Text(isSuper ? LuckyBoxStrings.of('join_draw') : LuckyBoxStrings.of('open')),
       ),
     );
 
@@ -440,8 +452,16 @@ class _LuckyBoxHallPageState extends State<LuckyBoxHallPage> {
                         const Icon(Icons.access_time, color: _boxMuted, size: 14),
                         const SizedBox(width: 3),
                         Text(
-                          expired ? LuckyBoxStrings.of('expired') : LuckyBoxStrings.clock(remaining),
-                          style: const TextStyle(color: _boxMuted, fontSize: 11, fontWeight: FontWeight.w600),
+                          expired
+                              ? LuckyBoxStrings.of('expired')
+                              : (locked
+                                  ? LuckyBoxStrings.of('opens_in', {'time': LuckyBoxStrings.shortClock(waitRemaining)})
+                                  : LuckyBoxStrings.clock(remaining)),
+                          style: TextStyle(
+                            color: locked ? const Color(0xFFB71C1C) : _boxMuted,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ],
                     ),
@@ -698,7 +718,25 @@ class _LuckyBoxSendSheetState extends State<_LuckyBoxSendSheet> {
                             () => setState(() => _quantity = value),
                           ),
                       ]),
-                      const SizedBox(height: 28),
+                      if (selected != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: Builder(builder: (_) {
+                            final coins = (selected['coins'] as num?)?.toInt() ?? 0;
+                            final effectiveCount = coins > 0 && _quantity > coins ? coins : _quantity;
+                            final average = effectiveCount > 0 ? coins ~/ effectiveCount : 0;
+                            final minShare = average > 0 ? (average * 0.5).floor().clamp(1, average).toInt() : 0;
+                            return Text(
+                              LuckyBoxStrings.of('send_summary', {
+                                'coins': LuckyBoxStrings.coins(coins),
+                                'count': '$effectiveCount',
+                                'min': LuckyBoxStrings.coins(minShare),
+                              }),
+                              style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 11, fontWeight: FontWeight.w600),
+                            );
+                          }),
+                        ),
+                      const SizedBox(height: 22),
                       GestureDetector(
                         onTap: selected == null
                             ? null

@@ -51,6 +51,11 @@ class LuckyBoxStrings {
     'claim_dialog_joined': {'id': 'Anda berhasil masuk daftar tunggu Super Box dari "{name}".', 'en': 'You joined the Super Box waiting list from "{name}".', 'ar': 'انضممت إلى قائمة صندوق السوبر من "{name}".'},
     'claim_dialog_thanks': {'id': 'Terima kasih', 'en': 'Thank you', 'ar': 'شكراً'},
     'claim_dialog_more': {'id': 'Lihat lebih banyak >', 'en': 'See more >', 'ar': 'شاهد المزيد >'},
+    'claim_notice': {'id': 'Saya mendapatkan {coins} koin', 'en': 'I got {coins} coins', 'ar': 'حصلت على {coins} كوينز'},
+    'biggest_badge': {'id': 'Pembagian terbesar!', 'en': 'Biggest share!', 'ar': 'أكبر نصيب!'},
+    'not_ready': {'id': 'Hitung mundur belum selesai. Tunggu sampai waktunya habis.', 'en': 'The countdown is not finished yet. Wait until it ends.', 'ar': 'لم ينته العد التنازلي بعد. انتظر حتى ينتهي.'},
+    'opens_in': {'id': 'Buka dalam {time}', 'en': 'Opens in {time}', 'ar': 'يفتح خلال {time}'},
+    'send_summary': {'id': 'Total {coins} koin · {count} penerima · min {min} koin/orang', 'en': 'Total {coins} coins · {count} recipients · min {min} coins/person', 'ar': 'الإجمالي {coins} كوينز · {count} مستلم · الحد الأدنى {min} كوينز/شخص'},
     'choose_type': {'id': 'Pilih jenis kotak', 'en': 'Choose a box type', 'ar': 'اختر نوع الصندوق'},
     'choose_count': {'id': 'Jumlah penangkap: {count}', 'en': 'Catchers: {count}', 'ar': 'عدد المشاركين: {count}'},
     'send': {'id': 'Kirim', 'en': 'Send', 'ar': 'إرسال'},
@@ -99,6 +104,15 @@ class LuckyBoxStrings {
     final m = ((safe % 3600) ~/ 60).toString().padLeft(2, '0');
     final s = (safe % 60).toString().padLeft(2, '0');
     return '$h:$m:$s';
+  }
+
+  static String shortClock(int seconds) {
+    final safe = seconds > 0 ? seconds : 0;
+    final h = safe ~/ 3600;
+    final m = ((safe % 3600) ~/ 60).toString().padLeft(2, '0');
+    final s = (safe % 60).toString().padLeft(2, '0');
+    if (h > 0) return '${h.toString().padLeft(2, '0')}:$m:$s';
+    return '$m:$s';
   }
 
   static String durationText(int minutes) {

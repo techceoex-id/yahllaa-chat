@@ -1,12 +1,22 @@
 @php
     use Carbon\Carbon;
     $badge = fn (string $tone, string $text) => new \Illuminate\Support\HtmlString(\Illuminate\Support\Facades\Blade::render('<x-panel.badge :tone="$tone">{{ $text }}</x-panel.badge>', ['tone' => $tone, 'text' => $text]));
-    $pickRows = $use->picks->map(fn ($pick) => [
-        'user_id' => $pick->user_id,
-        'user' => optional($pick->user)->name ?? ('#' . $pick->user_id),
-        'coins' => number_format((int) $pick->coins),
-        'winner' => $pick->is_winner ? $badge('success', __('luckybox::feature.pick_winner')) : $badge('neutral', '-'),
-    ])->all();
+    $pickRows = $use->picks->map(function ($pick) use ($badge) {
+        $marks = [];
+        if ($pick->is_winner) {
+            $marks[] = (string) $badge('success', __('luckybox::feature.pick_winner'));
+        }
+        if ($pick->is_biggest) {
+            $marks[] = (string) $badge('warning', __('luckybox::feature.pick_biggest'));
+        }
+
+        return [
+            'user_id' => $pick->user_id,
+            'user' => optional($pick->user)->name ?? ('#' . $pick->user_id),
+            'coins' => number_format((int) $pick->coins),
+            'winner' => $marks !== [] ? new \Illuminate\Support\HtmlString(implode(' ', $marks)) : $badge('neutral', '-'),
+        ];
+    })->all();
 @endphp
 
 <x-panel.page-head :title="__('luckybox::feature.box_detail')" />

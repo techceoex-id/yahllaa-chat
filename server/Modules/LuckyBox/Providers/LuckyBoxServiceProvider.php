@@ -28,7 +28,7 @@ class LuckyBoxServiceProvider extends ServiceProvider
         }
 
         $this->app->booted(function (): void {
-            $this->app->make(Schedule::class)->command('luckybox:close-expired')->everyFiveMinutes()->withoutOverlapping();
+            $this->app->make(Schedule::class)->command('luckybox:close-expired')->everyMinute()->withoutOverlapping();
         });
     }
 }
