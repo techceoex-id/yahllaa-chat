@@ -206,11 +206,12 @@ class ArcadeGameController extends Controller
                     return $this->betAnswer($user, $game, $row, $betData, true);
                 }
 
-                $debit = CoinDebit::charge(
+                // COIN_GAME is a merged ledger type (its log row is folded by a queue job), so the
+                // once-only guard is the round lock + bet key list above, not a ledger idempotency key.
+                $balanceAfter = CoinDebit::chargeMerged(
                     $user,
                     $amount,
                     UserCoinLogType::COIN_GAME,
-                    'mg:' . ($game === 'teenpatti' ? 'tp' : 'fw') . ':' . $user->getKey() . ':' . $key,
                     $config['title'],
                 );
 
@@ -225,7 +226,7 @@ class ArcadeGameController extends Controller
                     'updated_at' => now(),
                 ]);
 
-                return $this->betAnswer($user, $game, $row, $betData, false, (int) $debit->balanceAfter);
+                return $this->betAnswer($user, $game, $row, $betData, false, $balanceAfter);
             });
         } catch (NotInfMoneyException) {
             return $this->fail('Koin tidak cukup.', 402);
@@ -283,12 +284,12 @@ class ArcadeGameController extends Controller
 
             $balance = $this->balance($user);
             if ($win > 0) {
+                // Settled once under the round row lock; COIN_GAME cannot carry a ledger key.
                 $balance = (int) CoinCredit::credit(
                     $user,
                     $win,
                     UserCoinLogType::COIN_GAME,
                     $config['title'],
-                    'mg:' . ($game === 'teenpatti' ? 'tp' : 'fw') . ':' . $user->getKey() . ':' . $roundKey . ':win',
                 );
             }
 
