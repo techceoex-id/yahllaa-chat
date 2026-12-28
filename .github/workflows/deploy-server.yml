@@ -69,6 +69,10 @@ jobs:
           tar czf /tmp/minigames.tgz -C server/public/mini-game teenpatti food-wheel
           scp -q -i ~/.ssh/unduh -P "$port" /tmp/minigames.tgz "$user@$UNDUH_HOST:/tmp/minigames.tgz"
           scp -q -i ~/.ssh/unduh -P "$port" server/database/migrations/2026_12_29_000000_add_teenpatti_and_food_wheel_games.php "$user@$UNDUH_HOST:/tmp/add_teenpatti_foodwheel_games.php"
+          # Wallet Teen Patti & Food Wheel: API server, rute, dan tabel ronde.
+          scp -q -i ~/.ssh/unduh -P "$port" server/app/Http/Controllers/MiniGame/ArcadeGameController.php "$user@$UNDUH_HOST:/tmp/ArcadeGameController.php"
+          scp -q -i ~/.ssh/unduh -P "$port" server/routes/mini-game.php "$user@$UNDUH_HOST:/tmp/mini-game-routes.php"
+          scp -q -i ~/.ssh/unduh -P "$port" server/database/migrations/2026_12_30_000000_create_arcade_game_rounds_table.php "$user@$UNDUH_HOST:/tmp/arcade_game_migration.php"
 
           scp -q -i ~/.ssh/unduh -P "$port" server/app/Providers/AppServiceProvider.php "$user@$UNDUH_HOST:/tmp/AppServiceProvider.php"
           # Izin panel: satu slug fitur boleh disebut dua folder (Vip lama dan VipCenter).
