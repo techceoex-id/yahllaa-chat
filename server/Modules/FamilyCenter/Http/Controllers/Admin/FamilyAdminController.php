@@ -85,7 +85,7 @@ class FamilyAdminController extends MainController
             $user = User::find($id);
 
             return $user ? [$user->id => $user->name . ' (UID: ' . $user->uid . ')'] : [];
-        })->required();
+        })->ajax('/api/search/users3', 'id', 'name')->rules('required|integer|exists:users,id');
         $form->textarea('intro', __('family_center::feature.intro'))->rules('max:500');
         $form->textarea('notice', __('family_center::feature.notice'))->rules('max:500');
         $form->image('image', __('family_center::feature.picture'))->uniqueName();
