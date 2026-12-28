@@ -1,6 +1,6 @@
 <x-panel.page-head :title="__('luckybox::feature.settings_title')" :description="__('luckybox::feature.settings_description')" />
 
-<form action="{{ route('admin.lucky-box-settings.update') }}" method="POST">
+<form action="{{ route('admin.lucky-box-settings.update') }}" method="POST" enctype="multipart/form-data">
     @csrf
     <x-panel.form-section :title="__('luckybox::feature.settings_title')" :description="__('luckybox::feature.settings_description')" icon="fas fa-gift">
         <x-panel.field :label="__('luckybox::feature.normal_duration')" for="lucky_box_normal_duration_hours" :hint="__('luckybox::feature.normal_duration_hint')">
@@ -56,9 +56,99 @@
             <input class="pnl-input" type="text" id="lucky_box_banner_feature_key" value="luckybox.banner" readonly>
         </x-panel.field>
 
-        <x-panel.field :label="__('luckybox::feature.banner_extra')" for="lucky_box_banner_extra" :hint="__('luckybox::feature.banner_extra_hint')">
-            <textarea class="pnl-textarea" id="lucky_box_banner_extra" name="lucky_box_banner_extra" rows="4" dir="ltr">{{ $settings['banner_extra'] }}</textarea>
+        @php
+            $bannerExtra = [];
+            $decodedExtra = json_decode((string) $settings['banner_extra'], true);
+            if (is_array($decodedExtra)) {
+                $bannerExtra = $decodedExtra;
+            }
+            if ($bannerExtra === []) {
+                $bannerExtra = ['head' => 'avatar', 'Text1' => 'text'];
+            }
+        @endphp
+
+        <x-panel.field :label="__('luckybox::feature.banner_svga')" for="lucky_box_banner_svga_file" :hint="__('luckybox::feature.banner_svga_hint')" :error="$errors->first('lucky_box_banner_svga_file')">
+            @if ($settings['banner_svga'] !== '')
+                <div style="margin-bottom:8px">
+                    <a href="{{ $settings['banner_svga_url'] }}" target="_blank" rel="noopener" dir="ltr">{{ $settings['banner_svga'] }}</a>
+                </div>
+            @else
+                <div class="pnl-hint" style="margin-bottom:8px">{{ __('luckybox::feature.banner_svga_empty') }}</div>
+            @endif
+            <input class="pnl-input" type="file" id="lucky_box_banner_svga_file" name="lucky_box_banner_svga_file" accept=".svga">
+            @if ($settings['banner_svga'] !== '')
+                <label style="display:flex;align-items:center;gap:8px;margin-top:8px">
+                    <input type="checkbox" name="lucky_box_banner_svga_reset" value="1">
+                    <span>{{ __('luckybox::feature.banner_svga_reset') }}</span>
+                </label>
+            @endif
+        </x-panel.field>
+
+        <x-panel.field :label="__('luckybox::feature.banner_extra')" :hint="__('luckybox::feature.banner_extra_hint')">
+            <table class="pnl-table pnl-kv" id="lucky_box_banner_extra_table">
+                <thead>
+                <tr>
+                    <th>{{ __('luckybox::feature.key') }}</th>
+                    <th>{{ __('luckybox::feature.value') }}</th>
+                    <th class="w-act"></th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach ($bannerExtra as $extraKey => $extraValue)
+                    <tr>
+                        <td data-label="{{ __('luckybox::feature.key') }}">
+                            <input class="pnl-input" name="lucky_box_banner_extra[keys][]" value="{{ $extraKey }}" aria-label="{{ __('luckybox::feature.key') }}">
+                        </td>
+                        <td data-label="{{ __('luckybox::feature.value') }}">
+                            <input class="pnl-input" name="lucky_box_banner_extra[values][]" value="{{ is_scalar($extraValue) ? $extraValue : json_encode($extraValue) }}" aria-label="{{ __('luckybox::feature.value') }}">
+                        </td>
+                        <td class="w-act">
+                            <button type="button" class="pnl-btn pnl-btn--sm js-luckybox-extra-remove"><i class="fa fa-trash"></i> {{ __('luckybox::feature.remove') }}</button>
+                        </td>
+                    </tr>
+                @endforeach
+                </tbody>
+                <tfoot>
+                <tr>
+                    <td colspan="3">
+                        <button type="button" class="pnl-btn pnl-btn--sm pnl-btn--primary" id="lucky_box_banner_extra_add"><i class="fa fa-plus"></i> {{ __('luckybox::feature.add') }}</button>
+                    </td>
+                </tr>
+                </tfoot>
+            </table>
+            <template id="lucky_box_banner_extra_tpl">
+                <tr>
+                    <td data-label="{{ __('luckybox::feature.key') }}">
+                        <input class="pnl-input" name="lucky_box_banner_extra[keys][]" value="" aria-label="{{ __('luckybox::feature.key') }}">
+                    </td>
+                    <td data-label="{{ __('luckybox::feature.value') }}">
+                        <input class="pnl-input" name="lucky_box_banner_extra[values][]" value="" aria-label="{{ __('luckybox::feature.value') }}">
+                    </td>
+                    <td class="w-act">
+                        <button type="button" class="pnl-btn pnl-btn--sm js-luckybox-extra-remove"><i class="fa fa-trash"></i> {{ __('luckybox::feature.remove') }}</button>
+                    </td>
+                </tr>
+            </template>
         </x-panel.field>
     </x-panel.form-section>
     <x-panel.save-bar attached :more="false" />
 </form>
+
+<script>
+    (function () {
+        var table = document.getElementById('lucky_box_banner_extra_table');
+        var add = document.getElementById('lucky_box_banner_extra_add');
+        var tpl = document.getElementById('lucky_box_banner_extra_tpl');
+        if (!table || !add || !tpl) return;
+        add.addEventListener('click', function () {
+            var row = tpl.content.firstElementChild.cloneNode(true);
+            table.querySelector('tbody').appendChild(row);
+        });
+        table.addEventListener('click', function (event) {
+            var button = event.target.closest('.js-luckybox-extra-remove');
+            if (!button) return;
+            var row = button.closest('tr');
+            if (row) row.remove();
+        });
+    })();
+</script>

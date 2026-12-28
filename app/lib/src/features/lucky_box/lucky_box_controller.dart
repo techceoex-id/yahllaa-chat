@@ -26,9 +26,18 @@ class LuckyBoxVariables {
   static int bannerEnterMs = 1200;
   static int bannerHoldMs = 3000;
   static int bannerExitMs = 1200;
+  static String bannerSvgaUrl = '';
   static Map<String, dynamic> bannerExtra = <String, dynamic>{};
 
   static int get bannerTotalMs => bannerEnterMs + bannerHoldMs + bannerExitMs;
+
+  /// Angka dari extra data panel; nilai key/value disimpan sebagai teks, jadi "326" juga dibaca sebagai angka.
+  static double? bannerExtraNumber(String key) {
+    final raw = bannerExtra[key];
+    if (raw is num) return raw.toDouble();
+    if (raw is String) return double.tryParse(raw.trim());
+    return null;
+  }
 
   static void applySettings(Map<String, dynamic>? settings) {
     if (settings == null) return;
@@ -47,6 +56,15 @@ class LuckyBoxVariables {
         final decoded = jsonDecode(rawExtra);
         if (decoded is Map) bannerExtra = Map<String, dynamic>.from(decoded);
       } catch (_) {}
+    }
+    final rawUrl = settings['banner_svga_url'];
+    final rawPath = settings['banner_svga'];
+    if (rawUrl is String && rawUrl.trim().isNotEmpty) {
+      bannerSvgaUrl = rawUrl.trim();
+    } else if (rawPath is String && rawPath.trim().isNotEmpty) {
+      bannerSvgaUrl = rawPath.trim();
+    } else if (settings.containsKey('banner_svga_url') || settings.containsKey('banner_svga')) {
+      bannerSvgaUrl = '';
     }
   }
 

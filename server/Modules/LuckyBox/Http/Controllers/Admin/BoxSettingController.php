@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Modules\LuckyBox\Http\Controllers\Admin;
 
 use App\Admin\Controllers\MainController;
+use App\Services\Media\MediaTypeDetector;
+use App\Services\Media\MediaUploader;
+use App\Services\SettingsService;
 use Encore\Admin\Auth\Permission;
 use Encore\Admin\Layout\Content;
 use Illuminate\Http\RedirectResponse;
@@ -40,17 +43,57 @@ class BoxSettingController extends MainController
             LuckyBoxSettings::KEY_BANNER_ENTER_MS => ['required', 'integer', 'min:' . LuckyBoxSettings::BANNER_ENTER_MIN, 'max:' . LuckyBoxSettings::BANNER_ENTER_MAX],
             LuckyBoxSettings::KEY_BANNER_HOLD_MS => ['required', 'integer', 'min:' . LuckyBoxSettings::BANNER_HOLD_MIN, 'max:' . LuckyBoxSettings::BANNER_HOLD_MAX],
             LuckyBoxSettings::KEY_BANNER_EXIT_MS => ['required', 'integer', 'min:' . LuckyBoxSettings::BANNER_EXIT_MIN, 'max:' . LuckyBoxSettings::BANNER_EXIT_MAX],
-            LuckyBoxSettings::KEY_BANNER_EXTRA => ['nullable', 'string'],
+            LuckyBoxSettings::KEY_BANNER_SVGA => ['nullable'],
+            LuckyBoxSettings::KEY_BANNER_EXTRA => ['nullable'],
+            'lucky_box_banner_svga_file' => ['nullable', 'file', 'max:' . (MediaUploader::MAX_SIZE_MB * 1024)],
+            'lucky_box_banner_svga_reset' => ['nullable', 'boolean'],
         ]);
 
-        $extra = trim((string) ($data[LuckyBoxSettings::KEY_BANNER_EXTRA] ?? ''));
-        if ($extra !== '') {
-            $decoded = json_decode($extra, true);
-            if (json_last_error() !== JSON_ERROR_NONE || ! is_array($decoded)) {
+        $rawExtra = $request->input(LuckyBoxSettings::KEY_BANNER_EXTRA);
+        if (is_array($rawExtra)) {
+            $keys = is_array($rawExtra['keys'] ?? null) ? $rawExtra['keys'] : [];
+            $values = is_array($rawExtra['values'] ?? null) ? $rawExtra['values'] : [];
+            $extraMap = [];
+            foreach ($keys as $index => $key) {
+                $name = trim((string) $key);
+                if ($name === '') {
+                    continue;
+                }
+                $value = $values[$index] ?? '';
+                $extraMap[$name] = trim((string) (is_scalar($value) ? $value : ''));
+            }
+            $data[LuckyBoxSettings::KEY_BANNER_EXTRA] = (string) json_encode((object) $extraMap, JSON_UNESCAPED_UNICODE);
+        } else {
+            $extra = trim((string) ($rawExtra ?? ''));
+            if ($extra !== '') {
+                $decoded = json_decode($extra, true);
+                if (json_last_error() !== JSON_ERROR_NONE || ! is_array($decoded)) {
+                    throw ValidationException::withMessages([
+                        LuckyBoxSettings::KEY_BANNER_EXTRA => __('luckybox::feature.banner_extra_invalid'),
+                    ]);
+                }
+            }
+            $data[LuckyBoxSettings::KEY_BANNER_EXTRA] = $extra;
+        }
+
+        $settings = app(SettingsService::class);
+        if (! empty($data['lucky_box_banner_svga_reset'])) {
+            $settings->set(LuckyBoxSettings::KEY_BANNER_SVGA, '');
+        } elseif ($request->hasFile('lucky_box_banner_svga_file')) {
+            $file = $request->file('lucky_box_banner_svga_file');
+            if (MediaTypeDetector::detect($file) !== 'svga') {
                 throw ValidationException::withMessages([
-                    LuckyBoxSettings::KEY_BANNER_EXTRA => __('luckybox::feature.banner_extra_invalid'),
+                    'lucky_box_banner_svga_file' => __('luckybox::feature.banner_svga_invalid'),
                 ]);
             }
+            try {
+                $uploaded = MediaUploader::upload($file);
+            } catch (\Throwable $e) {
+                throw ValidationException::withMessages([
+                    'lucky_box_banner_svga_file' => __('luckybox::feature.banner_svga_invalid'),
+                ]);
+            }
+            $settings->set(LuckyBoxSettings::KEY_BANNER_SVGA, (string) $uploaded['path']);
         }
 
         LuckyBoxSettings::save($data);

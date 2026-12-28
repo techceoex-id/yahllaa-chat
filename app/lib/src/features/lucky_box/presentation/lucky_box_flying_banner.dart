@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:general/src/features/lucky_box/lucky_box_controller.dart';
+import 'package:general/src/features/lucky_box/presentation/lucky_box_banner_svga.dart';
 import 'package:general/src/features/lucky_box/lucky_box_strings.dart';
 import 'package:general/src/features/room/presentation/room_controller.dart' show RoomData;
 import 'package:general/src/features/room/room_routes.dart';
@@ -116,6 +117,9 @@ class _LuckyBoxFlyingBannerState extends State<LuckyBoxFlyingBanner> with Single
     final data = id == null ? null : LuckyBoxVariables.bannerData[id];
     final width = MediaQuery.of(context).size.width;
     final topInset = MediaQuery.of(context).padding.top;
+    final extraWidth = LuckyBoxVariables.bannerExtraNumber('width');
+    final bannerWidth = extraWidth != null ? extraWidth.clamp(220.0, width).toDouble() : 326.0;
+    final extraHeight = LuckyBoxVariables.bannerExtraNumber('height');
 
     return Positioned(
       top: topInset + 68,
@@ -128,8 +132,6 @@ class _LuckyBoxFlyingBannerState extends State<LuckyBoxFlyingBanner> with Single
               child: AnimatedBuilder(
                 animation: controller,
                 builder: (context, child) {
-                  final extraWidth = LuckyBoxVariables.bannerExtra['width'];
-                  final bannerWidth = extraWidth is num ? extraWidth.toDouble().clamp(220.0, width).toDouble() : 326.0;
                   final enterMs = LuckyBoxVariables.bannerEnterMs;
                   final holdMs = LuckyBoxVariables.bannerHoldMs;
                   final exitMs = LuckyBoxVariables.bannerExitMs;
@@ -151,17 +153,15 @@ class _LuckyBoxFlyingBannerState extends State<LuckyBoxFlyingBanner> with Single
                   return Transform.translate(offset: Offset(x, 0), child: child);
                 },
                 child: SizedBox(
-                  width: LuckyBoxVariables.bannerExtra['width'] is num
-                      ? (LuckyBoxVariables.bannerExtra['width'] as num).toDouble().clamp(220.0, width).toDouble()
-                      : 326.0,
-                  child: _bannerContent(context, data),
+                  width: bannerWidth,
+                  child: _bannerContent(context, data, bannerWidth, extraHeight),
                 ),
               ),
             ),
     );
   }
 
-  Widget _bannerContent(BuildContext context, Map<String, dynamic> data) {
+  Widget _bannerContent(BuildContext context, Map<String, dynamic> data, double bannerWidth, double? bannerHeight) {
     final box = data['box'] is Map ? Map<String, dynamic>.from(data['box'] as Map) : const <String, dynamic>{};
     final isSuper = ((box['type'] as num?)?.toInt() ?? 0) == 1;
     final sender = box['sender'] is Map ? Map<String, dynamic>.from(box['sender'] as Map) : const <String, dynamic>{};
@@ -193,6 +193,33 @@ class _LuckyBoxFlyingBannerState extends State<LuckyBoxFlyingBanner> with Single
       subtitle = isSuper ? LuckyBoxStrings.of('banner_super') : '';
     }
 
+    final fallback = _gradientBanner(
+      senderName: senderName,
+      senderImage: senderImage,
+      initial: initial,
+      title: title,
+      subtitle: subtitle,
+    );
+    if (LuckyBoxVariables.bannerSvgaUrl.isEmpty) return fallback;
+
+    return LuckyBoxBannerSvga(
+      url: LuckyBoxVariables.bannerSvgaUrl,
+      senderName: senderName,
+      senderImage: senderImage,
+      keyMap: Map<String, dynamic>.from(LuckyBoxVariables.bannerExtra),
+      width: bannerWidth,
+      height: bannerHeight,
+      fallback: fallback,
+    );
+  }
+
+  Widget _gradientBanner({
+    required String senderName,
+    required String senderImage,
+    required String initial,
+    required String title,
+    required String subtitle,
+  }) {
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
       decoration: BoxDecoration(

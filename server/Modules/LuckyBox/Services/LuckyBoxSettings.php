@@ -18,6 +18,7 @@ final class LuckyBoxSettings
     public const KEY_BANNER_ENTER_MS = 'lucky_box_banner_enter_ms';
     public const KEY_BANNER_HOLD_MS = 'lucky_box_banner_hold_ms';
     public const KEY_BANNER_EXIT_MS = 'lucky_box_banner_exit_ms';
+    public const KEY_BANNER_SVGA = 'lucky_box_banner_svga';
     public const KEY_BANNER_EXTRA = 'lucky_box_banner_extra';
 
     public const NORMAL_DURATION_DEFAULT = 24;
@@ -84,6 +85,21 @@ final class LuckyBoxSettings
         return self::intSetting(self::KEY_BANNER_EXIT_MS, self::BANNER_EXIT_DEFAULT, self::BANNER_EXIT_MIN, self::BANNER_EXIT_MAX);
     }
 
+    /** Path file SVGA banner yang diunggah dari panel; kosong berarti banner bawaan aplikasi dipakai. */
+    public static function bannerSvga(): string
+    {
+        $value = Common::getSettingValue(self::KEY_BANNER_SVGA);
+
+        return is_string($value) ? trim($value) : '';
+    }
+
+    public static function bannerSvgaUrl(): string
+    {
+        $path = self::bannerSvga();
+
+        return $path === '' ? '' : (string) getImagePath($path);
+    }
+
     /** Extra data JSON bebas untuk developer (disimpan sebagai JSON object). */
     public static function bannerExtraRaw(): string
     {
@@ -96,7 +112,7 @@ final class LuckyBoxSettings
             return '{}';
         }
 
-        return (string) json_encode($decoded, JSON_UNESCAPED_UNICODE);
+        return (string) json_encode((object) $decoded, JSON_UNESCAPED_UNICODE);
     }
 
     /** @return array<string,mixed> */
@@ -107,7 +123,7 @@ final class LuckyBoxSettings
         return is_array($decoded) ? $decoded : [];
     }
 
-    /** @return array{normal_duration_hours: int, super_percent: int, icon_place: string, banner_enabled: int, banner_enter_ms: int, banner_hold_ms: int, banner_exit_ms: int, banner_extra: string} */
+    /** @return array{normal_duration_hours: int, super_percent: int, icon_place: string, banner_enabled: int, banner_enter_ms: int, banner_hold_ms: int, banner_exit_ms: int, banner_svga: string, banner_svga_url: string, banner_extra: string} */
     public static function payload(): array
     {
         return [
@@ -118,6 +134,8 @@ final class LuckyBoxSettings
             'banner_enter_ms' => self::bannerEnterMs(),
             'banner_hold_ms' => self::bannerHoldMs(),
             'banner_exit_ms' => self::bannerExitMs(),
+            'banner_svga' => self::bannerSvga(),
+            'banner_svga_url' => self::bannerSvgaUrl(),
             'banner_extra' => self::bannerExtraRaw(),
         ];
     }
@@ -172,7 +190,7 @@ final class LuckyBoxSettings
             $raw = trim((string) ($data[self::KEY_BANNER_EXTRA] ?? ''));
             $decoded = $raw === '' ? [] : json_decode($raw, true);
             if (is_array($decoded)) {
-                $settings->set(self::KEY_BANNER_EXTRA, (string) json_encode($decoded, JSON_UNESCAPED_UNICODE));
+                $settings->set(self::KEY_BANNER_EXTRA, (string) json_encode((object) $decoded, JSON_UNESCAPED_UNICODE));
             }
         }
     }
