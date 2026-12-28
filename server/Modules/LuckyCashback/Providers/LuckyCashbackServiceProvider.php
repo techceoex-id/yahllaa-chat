@@ -43,18 +43,6 @@ class LuckyCashbackServiceProvider extends ServiceProvider
         User::resolveRelationUsing('luckyCashbackRounds', fn (User $u) => $u->hasMany(LuckyCashbackRound::class, 'sender_id'));
 
         // the ban a panel operator can set on sending gifts already guards the send route ('banned:send_gift', the gifts' own)
-        \App\Support\ThrottleMessages::register('lucky_cashback', 'Please wait a moment before sending more gifts');
 
-        // A burst of sends is what a combo is; a machine loop is not. The send was 240/min per account, which two accounts
-        // could run non-stop and keep every PHP worker busy (the panel shared them and timed out). 60/min per account and
-        // 100/min per IP still allow a real combo while a loop is answered with 429 instead of loading the whole server.
-        \Illuminate\Support\Facades\RateLimiter::for('lucky_cashback', function (\Illuminate\Http\Request $request) {
-            $userId = $request->user()?->getAuthIdentifier();
-
-            return [
-                \Illuminate\Cache\RateLimiting\Limit::perMinute(60)->by('lcb:u:' . ($userId ?? $request->ip())),
-                \Illuminate\Cache\RateLimiting\Limit::perMinute(100)->by('lcb:ip:' . $request->ip()),
-            ];
-        });
     }
 }
