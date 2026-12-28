@@ -198,7 +198,7 @@ class _FamilyDetailPageState extends State<FamilyDetailPage> {
     return Text(
       '${FamilyStrings.of('level')}: ${level['name'] ?? '-'}'
       '${exp != null ? ' · ${FamilyStrings.of('experience')}: ${FamilyStrings.number((exp as num).toInt())}' : ''}',
-      style: const TextStyle(fontSize: 13, color: ColorManager.secondaryText),
+      style: TextStyle(fontSize: 13, color: ColorManager.secondaryText),
     );
   }
 
@@ -316,7 +316,7 @@ class _FamilyDetailPageState extends State<FamilyDetailPage> {
                             radius: 32,
                             backgroundColor: ColorManager.primary.withValues(alpha: 0.15),
                             backgroundImage: (family['image_url']?.toString() ?? '').isNotEmpty ? NetworkImage(family['image_url'].toString()) : null,
-                            child: (family['image_url']?.toString() ?? '').isEmpty ? const Icon(Icons.groups, size: 30, color: ColorManager.primary) : null,
+                            child: (family['image_url']?.toString() ?? '').isEmpty ? Icon(Icons.groups, size: 30, color: ColorManager.primary) : null,
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -328,7 +328,7 @@ class _FamilyDetailPageState extends State<FamilyDetailPage> {
                                 _levelLine(family),
                                 Text(
                                   FamilyStrings.of('members_count', {'count': '${family['member_count'] ?? 0}'}),
-                                  style: const TextStyle(fontSize: 12, color: ColorManager.secondaryText),
+                                  style: TextStyle(fontSize: 12, color: ColorManager.secondaryText),
                                 ),
                               ],
                             ),
