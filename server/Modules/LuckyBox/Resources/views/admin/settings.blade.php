@@ -67,7 +67,7 @@
             }
         @endphp
 
-        <x-panel.field :label="__('luckybox::feature.banner_svga')" for="lucky_box_banner_svga_file" :hint="__('luckybox::feature.banner_svga_hint')" :error="$errors->first('lucky_box_banner_svga_file')">
+        <x-panel.field :label="__('luckybox::feature.banner_svga')" for="lucky_box_banner_svga_file" :hint="__('luckybox::feature.banner_svga_hint')" :error="isset($errors) ? $errors->first('lucky_box_banner_svga_file') : null">
             @if ($settings['banner_svga'] !== '')
                 <div style="margin-bottom:8px">
                     <a href="{{ $settings['banner_svga_url'] }}" target="_blank" rel="noopener" dir="ltr">{{ $settings['banner_svga'] }}</a>
