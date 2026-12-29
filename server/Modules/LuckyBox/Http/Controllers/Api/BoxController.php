@@ -69,7 +69,9 @@ class BoxController extends Controller
         } else {
             $query->whereNull('venue_id');
         }
-        // Pengirim juga melihat kotaknya sendiri (dan tetap bisa mengklaimnya), selama belum pernah ia klaim.
+        if ($viewerId > 0) {
+            $query->where('user_id', '!=', $viewerId);
+        }
         $boxes = $query->orderByDesc('id')->limit(100)->get();
 
         $list = $boxes->map(fn (BoxUse $use): array => BoxUseResource::payload($use, $viewerId ?: null))->values()->all();

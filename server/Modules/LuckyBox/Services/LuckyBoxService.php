@@ -204,6 +204,10 @@ final class LuckyBoxService
                 throw new LuckyBoxException(__('luckybox::feature.box_closed'));
             }
 
+            if ((int) $use->user_id === (int) $user->id) {
+                throw new LuckyBoxException(__('luckybox::feature.own_box'));
+            }
+
             $now = now()->timestamp;
             if ((int) $use->is_closed === 1 || (int) $use->not_used_num < 1 || (int) $use->end_at < $now) {
                 throw new LuckyBoxException(__('luckybox::feature.box_closed'));
