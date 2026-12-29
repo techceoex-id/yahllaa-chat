@@ -350,9 +350,8 @@ class _LuckyBoxHallPageState extends State<LuckyBoxHallPage> {
     final notUsed = (box['not_used_num'] as num?)?.toInt() ?? 0;
     final endAt = (box['end_at'] as num?)?.toInt() ?? 0;
     final remaining = endAt - _nowSeconds;
-    final isOwner = box['is_owner'] == true;
     final isJoined = box['is_joined'] == true;
-    final showList = isOwner || isJoined || notUsed <= 0;
+    final showList = isJoined || notUsed <= 0;
     final sender = box['sender'] is Map ? Map<String, dynamic>.from(box['sender'] as Map) : const <String, dynamic>{};
     final senderName = sender['name']?.toString() ?? '';
     final imageUrl = sender['image_url']?.toString() ?? '';
@@ -380,9 +379,7 @@ class _LuckyBoxHallPageState extends State<LuckyBoxHallPage> {
                 child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
               )
             : Text(
-                isOwner
-                    ? LuckyBoxStrings.of('your_box')
-                    : (showList ? LuckyBoxStrings.of('view_list') : (isSuper ? LuckyBoxStrings.of('join_draw') : LuckyBoxStrings.of('open'))),
+                showList ? LuckyBoxStrings.of('view_list') : (isSuper ? LuckyBoxStrings.of('join_draw') : LuckyBoxStrings.of('open')),
               ),
       ),
     );

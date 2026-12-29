@@ -1,9 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:general/src/features/lucky_box/lucky_box_controller.dart';
 import 'package:general/src/features/lucky_box/presentation/lucky_box_banner_svga.dart';
 import 'package:general/src/features/lucky_box/lucky_box_strings.dart';
-import 'package:general/src/features/room/presentation/room_controller.dart' show RoomData;
-import 'package:general/src/features/room/room_routes.dart';
+import 'package:general/src/features/room/presentation/share/open_shared_room.dart';
 
 const String _bannerIconAsset = 'lib/src/features/lucky_box/assets/icons/ic_lucky_bag_red.webp';
 const String _hallRoute = '/lucky-box/hall';
@@ -102,9 +103,9 @@ class _LuckyBoxFlyingBannerState extends State<LuckyBoxFlyingBanner> with Single
     final rawVenue = box['from_venue_id'] ?? box['venue_id'];
     final venueId = rawVenue is num ? rawVenue.toInt() : int.tryParse('${rawVenue ?? ''}');
     if (venueId != null && venueId > 0) {
-      final currentId = RoomData.instance.room.id.toString();
-      if (currentId == venueId.toString()) return;
-      Navigator.of(context).pushNamed(RoomRoutes.roomHandlerScreen, arguments: venueId.toString());
+      // Pakai alur yang sama dengan share room: keluar dulu dari room sekarang
+      // dengan benar, baru masuk ke room tujuan supaya tidak macet di room lama.
+      unawaited(openSharedRoomFromChat(venueId.toString()));
       return;
     }
     Navigator.of(context).pushNamed(_hallRoute);
@@ -128,7 +129,10 @@ class _LuckyBoxFlyingBannerState extends State<LuckyBoxFlyingBanner> with Single
           ? const SizedBox.shrink()
           : GestureDetector(
               key: const ValueKey('lucky_box_flying_banner'),
-              onTap: () => _openTarget(context, data),
+              onTap: () {
+                LuckyBoxVariables.removeBanner(id);
+                _openTarget(context, data);
+              },
               child: AnimatedBuilder(
                 animation: controller,
                 builder: (context, child) {

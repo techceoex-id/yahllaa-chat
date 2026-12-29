@@ -37,7 +37,7 @@ class LuckyBoxRoomState {
 
   static bool isClaimable(Map<String, dynamic> box, int nowSeconds) {
     if (!isActive(box, nowSeconds)) return false;
-    if (box['is_owner'] == true || box['is_joined'] == true) return false;
+    if (box['is_joined'] == true) return false;
     if (asInt(box['not_used_num'], 1) <= 0) return false;
     return true;
   }
