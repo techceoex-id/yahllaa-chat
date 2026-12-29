@@ -99,34 +99,44 @@ class BikiniEngine
     {
         $board = [];
         for ($col = 0; $col < 5; $col++) {
-            $reel = [];
-            for ($row = 0; $row < 4; $row++) {
-                $roll = random_int(1, 100);
-                if ($roll <= 5) {
-                    $reel[] = self::WILD;
-                } elseif ($roll <= 20) {
-                    $reel[] = 0;
-                } elseif ($roll <= 35) {
-                    $reel[] = 1;
-                } elseif ($roll <= 50) {
-                    $reel[] = 2;
-                } elseif ($roll <= 65) {
-                    $reel[] = 3;
-                } elseif ($roll <= 79) {
-                    $reel[] = 4;
-                } elseif ($roll <= 84) {
-                    $reel[] = 5;
-                } elseif ($roll <= 89) {
-                    $reel[] = 6;
-                } elseif ($roll <= 93) {
-                    $reel[] = 7;
-                } elseif ($roll <= 97) {
-                    $reel[] = 8;
-                } else {
-                    $reel[] = 9;
+            $reel = [null, null, null, null];
+            // Wild stack seperti game aslinya: saat free spin jauh lebih sering muncul wild panjang/full reel.
+            $wildChance = $free ? 650 : 120;
+            if (random_int(1, 1000) <= $wildChance) {
+                $len = random_int(1, 4);
+                $start = random_int(0, 4 - $len);
+                for ($row = $start; $row < $start + $len; $row++) {
+                    $reel[$row] = self::WILD;
                 }
             }
-            if (random_int(1, 1000) <= 130) {
+            for ($row = 0; $row < 4; $row++) {
+                if ($reel[$row] !== null) {
+                    continue;
+                }
+                $roll = random_int(1, 100);
+                if ($roll <= 20) {
+                    $reel[$row] = 0;
+                } elseif ($roll <= 40) {
+                    $reel[$row] = 1;
+                } elseif ($roll <= 60) {
+                    $reel[$row] = 2;
+                } elseif ($roll <= 78) {
+                    $reel[$row] = 3;
+                } elseif ($roll <= 94) {
+                    $reel[$row] = 4;
+                } elseif ($roll <= 97) {
+                    $reel[$row] = 5;
+                } elseif ($roll <= 98) {
+                    $reel[$row] = 6;
+                } elseif ($roll <= 99) {
+                    $reel[$row] = 7;
+                } elseif ($roll <= 100) {
+                    $reel[$row] = 8;
+                } else {
+                    $reel[$row] = 9;
+                }
+            }
+            if (random_int(1, 1000) <= ($free ? 70 : 110)) {
                 $reel[random_int(0, 3)] = self::SCATTER;
             }
             $board[] = $reel;
@@ -212,9 +222,10 @@ class BikiniEngine
             } else {
                 $target = random_int(480, 750) / 100;
             }
+            $target *= 0.90;
             // Selisih pembayaran berjalan hanya menggeser target sedikit, bukan mengunci ke 0.
             $drift = max(-0.10, min(0.10, $drift));
-            $scale = ($rate / 90.0) * (1.0 - $drift);
+            $scale = ($rate / 90.0) * (1.0 - $drift * 0.8);
             $scale = max(0.55, min(1.5, $scale));
             $target *= $scale;
 
