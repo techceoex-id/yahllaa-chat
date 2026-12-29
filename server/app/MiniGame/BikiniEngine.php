@@ -211,7 +211,20 @@ class BikiniEngine
         } else {
             // Target bayaran per putaran: lebih banyak menang kecil, sesekali menang besar.
             $roll = random_int(1, 1000);
-            if ($roll <= 260) {
+            if ($free) {
+                // Saat free spin/scatter: sesekali BIG WIN (>=30x bet) seperti game aslinya.
+                if ($roll <= 80) {
+                    $target = 0.0;
+                } elseif ($roll <= 650) {
+                    $target = random_int(30, 180) / 100;
+                } elseif ($roll <= 880) {
+                    $target = random_int(180, 400) / 100;
+                } elseif ($roll <= 955) {
+                    $target = random_int(400, 900) / 100;
+                } else {
+                    $target = random_int(3000, 7000) / 100;
+                }
+            } elseif ($roll <= 260) {
                 $target = 0.0;
             } elseif ($roll <= 810) {
                 $target = random_int(25, 135) / 100;
@@ -222,12 +235,15 @@ class BikiniEngine
             } else {
                 $target = random_int(480, 750) / 100;
             }
-            $target *= 0.90;
+            $target *= 0.74;
             // Selisih pembayaran berjalan hanya menggeser target sedikit, bukan mengunci ke 0.
             $drift = max(-0.10, min(0.10, $drift));
             $scale = ($rate / 90.0) * (1.0 - $drift * 0.8);
             $scale = max(0.55, min(1.5, $scale));
             $target *= $scale;
+            if ($free && $target >= 20.0) {
+                $target = max(32.0, $target);
+            }
 
             $best = null;
             for ($i = 0; $i < 28; $i++) {
