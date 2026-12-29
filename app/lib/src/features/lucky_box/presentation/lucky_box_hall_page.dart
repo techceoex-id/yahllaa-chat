@@ -9,6 +9,7 @@ import 'package:general/src/features/lucky_box/lucky_box_controller.dart';
 import 'package:general/src/features/lucky_box/lucky_box_events.dart';
 import 'package:general/src/features/lucky_box/lucky_box_room_state.dart';
 import 'package:general/src/features/lucky_box/lucky_box_strings.dart';
+import 'package:general/src/features/lucky_box/presentation/lucky_box_picks_dialog.dart';
 
 const Color _boxGreen = Color(0xFF0B5E46);
 const Color _boxBg = Color(0xFFF1F2F4);
@@ -137,9 +138,20 @@ class _LuckyBoxHallPageState extends State<LuckyBoxHallPage> {
     if (type != 'super' && coins > 0) {
       unawaited(Places.call('wallet.balance', {'op': 'adjust', 'coins': coins}).catchError((_) => null));
     }
-    setState(() {
-      _boxes = _boxes.where((b) => ((b['id'] as num?)?.toInt() ?? 0) != id).toList();
-    });
+    final updated = reply.data?['box'];
+    if (updated is Map) {
+      final updatedBox = Map<String, dynamic>.from(updated);
+      setState(() {
+        final list = List<Map<String, dynamic>>.from(_boxes);
+        final index = list.indexWhere((b) => ((b['id'] as num?)?.toInt() ?? 0) == id);
+        if (index >= 0) {
+          list[index] = updatedBox;
+        } else {
+          list.insert(0, updatedBox);
+        }
+        _boxes = list;
+      });
+    }
     _toast(type == 'super'
         ? LuckyBoxStrings.of('joined')
         : LuckyBoxStrings.of('picked', {'coins': LuckyBoxStrings.coins(coins)}));
@@ -336,11 +348,11 @@ class _LuckyBoxHallPageState extends State<LuckyBoxHallPage> {
     final isSuper = type == 1;
     final coins = (box['coins'] as num?)?.toInt() ?? 0;
     final notUsed = (box['not_used_num'] as num?)?.toInt() ?? 0;
-    final claimAt = LuckyBoxRoomState.claimAtOf(box);
     final endAt = (box['end_at'] as num?)?.toInt() ?? 0;
     final remaining = endAt - _nowSeconds;
-    final waitRemaining = claimAt - _nowSeconds;
-    final locked = claimAt > _nowSeconds;
+    final isOwner = box['is_owner'] == true;
+    final isJoined = box['is_joined'] == true;
+    final showList = isOwner || isJoined || notUsed <= 0;
     final sender = box['sender'] is Map ? Map<String, dynamic>.from(box['sender'] as Map) : const <String, dynamic>{};
     final senderName = sender['name']?.toString() ?? '';
     final imageUrl = sender['image_url']?.toString() ?? '';
@@ -351,7 +363,9 @@ class _LuckyBoxHallPageState extends State<LuckyBoxHallPage> {
     final Widget action = SizedBox(
       height: 42,
       child: FilledButton(
-        onPressed: (!expired && !locked && !picking) ? () => _pick(box) : null,
+        onPressed: picking
+            ? null
+            : (showList ? () => showLuckyBoxPicksDialog(context, box) : (expired ? null : () => _pick(box))),
         style: FilledButton.styleFrom(
           backgroundColor: _boxGreen,
           foregroundColor: Colors.white,
@@ -365,16 +379,11 @@ class _LuckyBoxHallPageState extends State<LuckyBoxHallPage> {
                 height: 18,
                 child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
               )
-            : locked
-                ? Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.lock_clock_rounded, size: 15),
-                      const SizedBox(width: 4),
-                      Text(LuckyBoxStrings.shortClock(waitRemaining)),
-                    ],
-                  )
-                : Text(isSuper ? LuckyBoxStrings.of('join_draw') : LuckyBoxStrings.of('open')),
+            : Text(
+                isOwner
+                    ? LuckyBoxStrings.of('your_box')
+                    : (showList ? LuckyBoxStrings.of('view_list') : (isSuper ? LuckyBoxStrings.of('join_draw') : LuckyBoxStrings.of('open'))),
+              ),
       ),
     );
 
@@ -457,13 +466,9 @@ class _LuckyBoxHallPageState extends State<LuckyBoxHallPage> {
                         const Icon(Icons.access_time, color: _boxMuted, size: 14),
                         const SizedBox(width: 3),
                         Text(
-                          expired
-                              ? LuckyBoxStrings.of('expired')
-                              : (locked
-                                  ? LuckyBoxStrings.of('opens_in', {'time': LuckyBoxStrings.shortClock(waitRemaining)})
-                                  : LuckyBoxStrings.clock(remaining)),
-                          style: TextStyle(
-                            color: locked ? const Color(0xFFB71C1C) : _boxMuted,
+                          expired ? LuckyBoxStrings.of('expired') : LuckyBoxStrings.clock(remaining),
+                          style: const TextStyle(
+                            color: _boxMuted,
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                           ),

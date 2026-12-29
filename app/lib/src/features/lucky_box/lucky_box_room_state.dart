@@ -29,14 +29,17 @@ class LuckyBoxRoomState {
     return int.tryParse(text);
   }
 
-  /// Waktu hitung mundur selesai dan kotak mulai bisa diklaim.
+  /// Kotak bisa diklaim langsung sejak dikirim (tidak ada hitung mundur tunggu).
   static int claimAtOf(Map<String, dynamic> box) {
-    final raw = asInt(box['claim_at']);
-    return raw > 0 ? raw : asInt(box['start_at']);
+    final raw = asInt(box['start_at']);
+    return raw > 0 ? raw : asInt(box['claim_at']);
   }
 
   static bool isClaimable(Map<String, dynamic> box, int nowSeconds) {
-    return isActive(box, nowSeconds) && claimAtOf(box) <= nowSeconds;
+    if (!isActive(box, nowSeconds)) return false;
+    if (box['is_owner'] == true || box['is_joined'] == true) return false;
+    if (asInt(box['not_used_num'], 1) <= 0) return false;
+    return true;
   }
 
   static int senderIdOf(Map<String, dynamic> box) {
@@ -44,10 +47,9 @@ class LuckyBoxRoomState {
     return asInt(sender['id']);
   }
 
-  /// Kotak masih tampil di room: belum ditutup, sisa penangkap > 0 dan belum lewat masa klaim.
+  /// Kotak masih tampil di room sampai masa 5 menitnya habis, meskipun semua bagian sudah diklaim.
   static bool isActive(Map<String, dynamic> box, int nowSeconds) {
     if (box['is_closed'] == true) return false;
-    if (asInt(box['not_used_num'], 1) <= 0) return false;
     final endAt = asInt(box['end_at']);
     if (endAt > 0 && endAt <= nowSeconds) return false;
     return true;

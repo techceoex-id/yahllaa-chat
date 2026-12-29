@@ -7,6 +7,7 @@ import 'package:general/src/features/lucky_box/data/lucky_box_remote.dart';
 import 'package:general/src/features/lucky_box/lucky_box_room_state.dart';
 import 'package:general/src/features/lucky_box/lucky_box_strings.dart';
 import 'package:general/src/features/lucky_box/presentation/lucky_box_claim_notice.dart';
+import 'package:general/src/features/lucky_box/presentation/lucky_box_picks_dialog.dart';
 
 const String _boxIconAsset = 'lib/src/features/lucky_box/assets/icons/ic_lucky_bag_small.webp';
 const String _redBagAsset = 'lib/src/features/lucky_box/assets/icons/ic_lucky_bag_red.webp';
@@ -26,7 +27,6 @@ class LuckyBoxRoomOverlay extends StatefulWidget {
 class _LuckyBoxRoomOverlayState extends State<LuckyBoxRoomOverlay> {
   LuckyBoxRemote get _remote => di<LuckyBoxRemote>();
 
-  final Set<int> _claimed = <int>{};
   bool _picking = false;
   Timer? _tick;
   Timer? _refresh;
@@ -49,7 +49,6 @@ class _LuckyBoxRoomOverlayState extends State<LuckyBoxRoomOverlay> {
   void didUpdateWidget(covariant LuckyBoxRoomOverlay oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.roomId != widget.roomId) {
-      _claimed.clear();
       LuckyBoxRoomState.instance.clearRoom(oldWidget.roomId);
       LuckyBoxRoomState.instance.setActiveRoom(widget.roomId);
       _refreshBoxes();
@@ -81,21 +80,15 @@ class _LuckyBoxRoomOverlayState extends State<LuckyBoxRoomOverlay> {
   List<Map<String, dynamic>> _activeBoxes(Map<String, List<Map<String, dynamic>>> rooms) {
     final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
     final list = (rooms[widget.roomId] ?? const <Map<String, dynamic>>[])
-        .where((box) => !_claimed.contains(LuckyBoxRoomState.asInt(box['id'])))
         .where((box) => LuckyBoxRoomState.isActive(box, now))
         .toList();
     list.sort((a, b) {
       final readyA = LuckyBoxRoomState.isClaimable(a, now);
       final readyB = LuckyBoxRoomState.isClaimable(b, now);
-      if (readyA != readyB) return readyA ? -1 : 1; // yang sudah bisa diklaim didahulukan
-      if (!readyA) {
-        final claimA = LuckyBoxRoomState.claimAtOf(a);
-        final claimB = LuckyBoxRoomState.claimAtOf(b);
-        if (claimA != claimB) return claimA.compareTo(claimB);
-      }
+      if (readyA != readyB) return readyA ? -1 : 1;
       final typeA = LuckyBoxRoomState.asInt(a['type']);
       final typeB = LuckyBoxRoomState.asInt(b['type']);
-      if (typeA != typeB) return typeA.compareTo(typeB); // kotak Normal didahulukan
+      if (typeA != typeB) return typeA.compareTo(typeB);
       return LuckyBoxRoomState.asInt(a['end_at']).compareTo(LuckyBoxRoomState.asInt(b['end_at']));
     });
     return list;
@@ -114,7 +107,7 @@ class _LuckyBoxRoomOverlayState extends State<LuckyBoxRoomOverlay> {
     final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
     final claimable = boxes.where((b) => LuckyBoxRoomState.isClaimable(b, now)).toList();
     if (claimable.isEmpty) {
-      AppToast.info(context, LuckyBoxStrings.of('not_ready'));
+      await showLuckyBoxPicksDialog(context, boxes.first);
       return;
     }
     final box = claimable.first;
@@ -146,8 +139,7 @@ class _LuckyBoxRoomOverlayState extends State<LuckyBoxRoomOverlay> {
     final senderImage = sender['image_url']?.toString() ?? '';
     final originVenueId = _originVenueOf(boxData) ?? _originVenueOf(box);
 
-    setState(() => _claimed.add(id));
-    LuckyBoxRoomState.instance.removeBox(widget.roomId, id);
+    LuckyBoxRoomState.instance.upsertBox(widget.roomId, boxData);
     if (type != 'super') {
       LuckyBoxClaimNotice.show(coins: coins, isBiggest: isBiggest);
     }
@@ -337,10 +329,8 @@ class _LuckyBoxRoomOverlayState extends State<LuckyBoxRoomOverlay> {
         if (boxes.isEmpty) return const SizedBox.shrink();
         final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
         final displayBox = boxes.first;
-        final claimAt = LuckyBoxRoomState.claimAtOf(displayBox);
-        final locked = claimAt > now;
         final endAt = LuckyBoxRoomState.asInt(displayBox['end_at']);
-        final remaining = locked ? claimAt - now : (endAt > 0 ? endAt - now : 0);
+        final remaining = endAt > 0 ? endAt - now : 0;
         return Tooltip(
           message: LuckyBoxStrings.of('title'),
           child: GestureDetector(
@@ -350,7 +340,7 @@ class _LuckyBoxRoomOverlayState extends State<LuckyBoxRoomOverlay> {
               clipBehavior: Clip.none,
               children: [
                 Opacity(
-                  opacity: locked ? 0.7 : 1,
+                  opacity: 1,
                   child: Container(
                     width: 54,
                     height: 54,
@@ -391,7 +381,7 @@ class _LuckyBoxRoomOverlayState extends State<LuckyBoxRoomOverlay> {
                       key: const ValueKey('lucky_box_icon_timer'),
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: locked ? const Color(0xE6B71C1C) : const Color(0xE61B5E20),
+                        color: const Color(0xE61B5E20),
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: Colors.white, width: 1),
                       ),

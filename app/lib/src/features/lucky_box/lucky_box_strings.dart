@@ -71,6 +71,13 @@ class LuckyBoxStrings {
     'history_picked': {'id': 'Ditangkap', 'en': 'Caught', 'ar': 'تم فتحه'},
     'won': {'id': 'Menang {coins}', 'en': 'Won {coins}', 'ar': 'ربح {coins}'},
     'waiting_draw': {'id': 'Menunggu undian', 'en': 'Waiting for the draw', 'ar': 'بانتظار السحب'},
+    'picks_title': {'id': 'Daftar Pengklaim', 'en': 'Claimers', 'ar': 'المطالبون'},
+    'no_picks': {'id': 'Belum ada yang klaim.', 'en': 'No one has claimed yet.', 'ar': 'لم يطالب أحد بعد.'},
+    'claimed': {'id': 'Sudah Diklaim', 'en': 'Claimed', 'ar': 'تمت المطالبة'},
+    'view_list': {'id': 'Lihat Daftar', 'en': 'View List', 'ar': 'عرض القائمة'},
+    'you': {'id': 'Anda', 'en': 'You', 'ar': 'أنت'},
+    'close': {'id': 'Tutup', 'en': 'Close', 'ar': 'إغلاق'},
+    'not_won': {'id': 'Tidak menang', 'en': 'Not selected', 'ar': 'لم يتم اختياره'},
   };
 
   static String of(String key, [Map<String, String> values = const {}]) {

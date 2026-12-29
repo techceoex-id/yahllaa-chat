@@ -58,19 +58,19 @@ class BoxController extends Controller
         $now = now()->timestamp;
 
         $query = BoxUse::query()
-            ->with(['user' => fn ($q) => $q->select(['id', 'name', 'uid']), 'box'])
+            ->with([
+                'user' => fn ($q) => $q->select(['id', 'name', 'uid']),
+                'box',
+                'picks' => fn ($q) => $q->orderBy('id'),
+                'picks.user' => fn ($q) => $q->select(['id', 'name', 'uid']),
+            ])
             ->where('is_closed', 0)
-            ->where('not_used_num', '>', 0)
-            ->where('end_at', '>=', $now)
-            ->whereDoesntHave('picks', fn ($q) => $q->where('user_id', $viewerId));
+            ->where('end_at', '>=', $now);
 
         if ($venueId !== null && $venueId !== '') {
             $query->where('venue_id', (int) $venueId);
         } else {
             $query->whereNull('venue_id');
-        }
-        if ($viewerId > 0) {
-            $query->where('user_id', '!=', $viewerId);
         }
         $boxes = $query->orderByDesc('id')->limit(100)->get();
 
@@ -134,7 +134,7 @@ class BoxController extends Controller
             return Common::apiResponse(false, $e->getMessage());
         }
 
-        $use = $result['box']->load(['user', 'box']);
+        $use = $result['box']->load(['user', 'box', 'picks.user']);
         $message = $result['type'] === 'super'
             ? __('luckybox::feature.joined_super')
             : __('luckybox::feature.pick_success', ['coins' => number_format($result['coins'])]);

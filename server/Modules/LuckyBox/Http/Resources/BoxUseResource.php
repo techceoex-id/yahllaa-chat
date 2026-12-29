@@ -41,7 +41,7 @@ class BoxUseResource extends JsonResource
                 $joined = $use->picks->contains(fn (BoxPick $p): bool => (int) $p->user_id === $viewerId);
                 $mine = $use->picks->first(fn (BoxPick $p): bool => (int) $p->user_id === $viewerId);
                 if ($mine) {
-                    $myPick = ['coins' => (int) $mine->coins, 'is_biggest' => (bool) $mine->is_biggest];
+                    $myPick = ['coins' => (int) $mine->coins, 'is_winner' => (bool) $mine->is_winner, 'is_biggest' => (bool) $mine->is_biggest];
                 }
             }
             $winnerPicks = $use->picks->filter(fn (BoxPick $p): bool => (bool) $p->is_winner && (int) $p->coins > 0);
@@ -52,9 +52,28 @@ class BoxUseResource extends JsonResource
         }
 
         $avatar = $owner ? Avatar::of($owner) : null;
-        $claimAt = (int) ($use->claim_at ?: $use->start_at);
+        $claimAt = (int) ($use->start_at ?: $use->claim_at);
         $average = (int) $use->type === 0 && (int) $use->users_num > 0 ? intdiv((int) $use->coins, (int) $use->users_num) : 0;
         $minShare = $average > 0 ? max(1, (int) floor($average * 0.5)) : 0;
+        $picks = [];
+        if ($use->relationLoaded('picks')) {
+            $picks = $use->picks->map(function (BoxPick $pick): array {
+                $user = $pick->relationLoaded('user') ? $pick->user : null;
+                $pickAvatar = $user ? Avatar::of($user) : null;
+
+                return [
+                    'id' => (int) $pick->id,
+                    'user_id' => (int) $pick->user_id,
+                    'name' => $user ? (string) $user->name : '',
+                    'uid' => $user ? (string) ($user->uid ?? '') : '',
+                    'image' => (string) ($pickAvatar ?? ''),
+                    'image_url' => (string) (getImagePath($pickAvatar) ?? ''),
+                    'coins' => (int) $pick->coins,
+                    'is_winner' => (bool) $pick->is_winner,
+                    'is_biggest' => (bool) $pick->is_biggest,
+                ];
+            })->values()->all();
+        }
 
         return [
             'id' => (int) $use->id,
@@ -70,7 +89,7 @@ class BoxUseResource extends JsonResource
             'unused_coins' => (int) $use->unused_coins,
             'is_closed' => (bool) $use->is_closed,
             'is_expired' => (int) $use->end_at < $now,
-            'is_ready' => $now >= $claimAt,
+            'is_ready' => $now >= (int) $use->start_at,
             'claim_at' => $claimAt,
             'claim_window_seconds' => (int) \Modules\LuckyBox\Services\LuckyBoxService::CLAIM_WINDOW_SECONDS,
             'start_at' => (int) $use->start_at,
@@ -79,6 +98,7 @@ class BoxUseResource extends JsonResource
             'is_joined' => $joined,
             'is_followed' => isset(self::$followed[(int) $use->user_id]),
             'picks_count' => $picksCount,
+            'picks' => $picks,
             'my_pick' => $myPick,
             'biggest' => $biggest,
             'share' => $average,

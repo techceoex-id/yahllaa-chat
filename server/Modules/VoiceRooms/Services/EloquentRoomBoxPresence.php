@@ -21,7 +21,7 @@ final class EloquentRoomBoxPresence implements RoomBoxPresence
     {
         return match ($shape) {
             self::FLAG => ['boxUse:id,venue_id,is_closed,not_used_num,end_at'],
-            self::OPEN => ['boxUse' => fn ($q) => $q->where('not_used_num', '>=', 1)],
+            self::OPEN => ['boxUse' => fn ($q) => $q->where('is_closed', 0)->where('end_at', '>=', now()->timestamp)],
             default => ['boxUse'],
         };
     }
@@ -32,14 +32,11 @@ final class EloquentRoomBoxPresence implements RoomBoxPresence
         $now = now()->timestamp;
 
         return $rooms->withExists([
-            'boxUse as is_lucky_box' => function ($q) use ($viewerId, $now) {
+            'boxUse as is_lucky_box' => function ($q) use ($now) {
                 $q->select('id')
-                    ->where('not_used_num', '>', 0)
-                    ->where('end_at', '>=', $now);
-                if ($viewerId !== null) {
-                    $q->whereDoesntHave('picks', fn ($q) => $q->where('user_id', $viewerId));
-                }
-                $q->limit(1);
+                    ->where('is_closed', 0)
+                    ->where('end_at', '>=', $now)
+                    ->limit(1);
             },
         ]);
     }
@@ -50,22 +47,19 @@ final class EloquentRoomBoxPresence implements RoomBoxPresence
         if ($room->relationLoaded('boxUse')) {
             $now = now()->timestamp;
 
-            return $room->boxUse->contains(fn ($box) => (int) $box->is_closed === 0 && (int) $box->not_used_num > 0 && (int) $box->end_at >= $now);
+            return $room->boxUse->contains(fn ($box) => (int) $box->is_closed === 0 && (int) $box->end_at >= $now);
         }
 
         return BoxUse::query()->where('venue_id', $room->id)->where('is_closed', 0)
-            ->where('not_used_num', '>', 0)->where('end_at', '>=', now()->timestamp)->exists();
+            ->where('end_at', '>=', now()->timestamp)->exists();
     }
 
     public function roomsWithBoxFor(array $roomIds, ?int $viewerId): array
     {
         return BoxUse::query()
             ->whereIn('venue_id', $roomIds)
-            ->where('not_used_num', '>', 0)
+            ->where('is_closed', 0)
             ->where('end_at', '>=', now()->timestamp)
-            ->whereDoesntHave('picks', function ($q) use ($viewerId) {
-                $q->where('user_id', $viewerId);
-            })
             ->distinct()
             ->pluck('venue_id')
             ->map(fn ($id) => (int) $id)
@@ -78,13 +72,11 @@ final class EloquentRoomBoxPresence implements RoomBoxPresence
             ->with([
                 'user' => fn ($q) => $q->with('profile')->withoutProfileAppends()->select(['id', 'name', 'uid']),
                 'box:id,coins',
+                'picks' => fn ($q) => $q->orderBy('id'),
+                'picks.user' => fn ($q) => $q->select(['id', 'name', 'uid']),
             ])
             ->where('venue_id', $roomId)
-            ->where('not_used_num', '>', 0)
             ->where('end_at', '>=', now()->timestamp)
-            ->whereDoesntHave('picks', function ($q) use ($viewerId) {
-                $q->where('user_id', $viewerId);
-            })
             ->where('is_closed', 0)
             ->get();
 

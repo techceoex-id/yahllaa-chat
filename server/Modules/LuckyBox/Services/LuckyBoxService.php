@@ -120,23 +120,16 @@ final class LuckyBoxService
             throw new LuckyBoxException(__('luckybox::feature.not_enough_coins'));
         }
 
-        $minutes = (int) ($type->duration_minutes ?: 0);
-        if ($minutes < 1) {
-            $fallbackHours = (int) $type->type === self::TYPE_NORMAL
-                ? LuckyBoxSettings::normalDurationHours()
-                : max(1, min(720, (int) ($type->duration_hours ?: LuckyBoxSettings::normalDurationHours())));
-            $minutes = $fallbackHours * 60;
-        }
-        $minutes = max(1, min(43200, $minutes));
-        $durationSeconds = $minutes * 60;
         $shares = self::splitShares($coins, $count);
         if ($shares === []) {
             $shares = array_fill(0, $count, max(1, intdiv($coins, $count)));
         }
 
-        $result = DB::transaction(function () use ($sender, $type, $count, $coins, $durationSeconds, $venueId, $originVenueId, $shares): array {
+        $result = DB::transaction(function () use ($sender, $type, $count, $coins, $venueId, $originVenueId, $shares): array {
             $now = now()->timestamp;
-            $claimAt = $now + $durationSeconds;
+            // Kotak langsung bisa diklaim sejak dikirim, lalu tetap tampil 5 menit sebelum hilang.
+            $claimAt = $now;
+            $endAt = $now + self::CLAIM_WINDOW_SECONDS;
 
             $use = BoxUse::create([
                 'box_id' => (int) $type->id,
@@ -153,7 +146,7 @@ final class LuckyBoxService
                 'shares' => $shares,
                 'is_closed' => 0,
                 'start_at' => $now,
-                'end_at' => $claimAt + self::CLAIM_WINDOW_SECONDS,
+                'end_at' => $endAt,
                 'claim_at' => $claimAt,
             ]);
 
@@ -215,11 +208,6 @@ final class LuckyBoxService
             if (BoxPick::query()->where('box_use_id', $use->id)->where('user_id', $user->id)->exists()) {
                 throw new LuckyBoxException(__('luckybox::feature.already_picked'));
             }
-            $claimAt = (int) ($use->claim_at ?: $use->start_at);
-            if ($now < $claimAt) {
-                throw new LuckyBoxException(__('luckybox::feature.not_ready'));
-            }
-
             if ($use->venue_id && FeatureCalls::has('box_venue.members')) {
                 $members = FeatureCalls::call('box_venue.members', [], (int) $use->venue_id);
                 if (is_array($members) && ! in_array((int) $user->id, array_map('intval', $members), true)) {
@@ -259,18 +247,8 @@ final class LuckyBoxService
                 $use->used_coins = (int) $use->used_coins + $reward;
                 $use->unused_coins = max(0, (int) $use->coins - (int) $use->used_coins);
 
+                // Kotak tetap tampil sampai masa 5 menit habis supaya daftar pengklaim bisa dibuka lagi.
                 $closed = false;
-                if ((int) $use->not_used_num === 0) {
-                    $use->is_closed = 1;
-                    $closed = true;
-                    $refund = max(0, (int) $use->coins - (int) $use->used_coins);
-                    if ($refund > 0) {
-                        $owner = User::query()->find($use->user_id);
-                        if ($owner) {
-                            CoinCredit::credit($owner, $refund, UserCoinLogType::LUCK_BOX, self::ITEM_NAME, 'lucky_box:refund:' . $use->id);
-                        }
-                    }
-                }
                 $use->save();
 
                 self::refreshBiggest((int) $use->id);
@@ -304,7 +282,7 @@ final class LuckyBoxService
         /** @var BoxUse $use */
         $use = $outcome['use'];
 
-        $use = $use->load(['user', 'box']);
+        $use = $use->load(['user', 'box', 'picks.user']);
         $winnerPayload = [
             'box' => BoxUseResource::payload($use, null),
             'winner' => [
