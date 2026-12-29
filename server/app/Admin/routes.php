@@ -67,6 +67,7 @@ Route::group(
         // who a typed UID is (<x-panel.user-picker>): any signed-in panel account, throttled; the answer is id, name, uid, avatar only
         Route::get('panel-user-lookup', \App\Admin\Controllers\PanelUserLookupController::class)->middleware(['admin.permission:denyPortalRoles', 'throttle:panel-user-lookup'])->name('panel-user-lookup');
         Route::post('/save-fcm-token', [\App\Http\Controllers\Web\SaveAdminFcmTokenController::class, '__invoke']); // validated
+        Route::post('gift-log-cleanup', [\App\Admin\Controllers\GiftLogCleanupController::class, 'cleanup'])->name('gift-log-cleanup');
     }
 );
 
