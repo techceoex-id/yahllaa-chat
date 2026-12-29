@@ -383,6 +383,12 @@
                             "gift-settings/banner",
                             "saveBanner",
                             "admin.settings.gift.banner"
+                        ],
+                        [
+                            "post",
+                            "gift-settings/cleanup-logs",
+                            "cleanupLogs",
+                            "admin.settings.gift.cleanup-logs"
                         ]
                     ]
                 }

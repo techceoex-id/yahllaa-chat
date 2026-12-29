@@ -9,6 +9,7 @@ use App\Services\Media\MediaTypeResolver;
 use App\Services\Media\MediaUploader;
 use App\Services\SettingsService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Modules\Gifts\Support\GiftBannerLook;
 use Encore\Admin\Auth\Permission;
 use Encore\Admin\Facades\Admin;
@@ -48,6 +49,44 @@ class GiftSettingsController extends MainController
                 'bannerDefaultImage' => SettingsService::getSettingValue(GiftBannerLook::DEFAULT_IMAGE_KEY),
                 'bannerDefaultType' => (SettingsService::getSettingValue(GiftBannerLook::DEFAULT_TYPE_KEY) ?? 'image'),
             ])));
+    }
+
+    /**
+     * Deletes gift_logs rows older than the chosen number of days in bounded
+     * batches. Keeps the recent history while stopping the table from filling
+     * the VPS disk again.
+     */
+    public function cleanupLogs(Request $request)
+    {
+        if (! Admin::user()->can('*')) {
+            Permission::check('edit-' . $this->permission_name);
+        }
+
+        $data = $request->validate([
+            'days' => ['nullable', 'integer', 'min:1', 'max:3650'],
+        ]);
+
+        $days = (int) ($data['days'] ?? 30);
+        $cutoff = now()->subDays($days);
+        $total = 0;
+
+        do {
+            $deleted = DB::table('gift_logs')
+                ->where('created_at', '<', $cutoff)
+                ->orderBy('id')
+                ->limit(5000)
+                ->delete();
+
+            $total += $deleted;
+
+            if ($deleted > 0) {
+                usleep(200000);
+            }
+        } while ($deleted > 0);
+
+        admin_toastr(__('Deleted :count old gift log rows (older than :days days).', ['count' => $total, 'days' => $days]), 'success');
+
+        return redirect(admin_url('gift-settings'));
     }
 
     /**
