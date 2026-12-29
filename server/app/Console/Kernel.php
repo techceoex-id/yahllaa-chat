@@ -140,6 +140,14 @@ class Kernel extends ConsoleKernel
             ->appendOutputTo(storage_path('logs/data-prune-stale.log'))
             ->runInBackground();
 
+        // Gift history is one row per receiver per send; keep a rolling month
+        // so gift_logs cannot grow to several GB and fill the disk again.
+        $schedule->command('gift-logs:prune --days=30')
+            ->monthlyOn(1, '04:00')
+            ->withoutOverlapping()
+            ->appendOutputTo(storage_path('logs/gift-logs-prune.log'))
+            ->runInBackground();
+
         // Sanctum tokens expired for over a week serve no refresh/grace flow —
         // without pruning, personal_access_tokens grows unbounded per login.
         $schedule->command('sanctum:prune-expired --hours=168')
