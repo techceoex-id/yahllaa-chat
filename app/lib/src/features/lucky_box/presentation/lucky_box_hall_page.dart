@@ -135,7 +135,7 @@ class _LuckyBoxHallPageState extends State<LuckyBoxHallPage> {
     }
     final type = reply.data?['type']?.toString() ?? 'normal';
     final coins = (reply.data?['coins'] as num?)?.toInt() ?? 0;
-    if (type != 'super' && coins > 0) {
+    if (coins > 0) {
       unawaited(Places.call('wallet.balance', {'op': 'adjust', 'coins': coins}).catchError((_) => null));
     }
     final updated = reply.data?['box'];
@@ -152,7 +152,7 @@ class _LuckyBoxHallPageState extends State<LuckyBoxHallPage> {
         _boxes = list;
       });
     }
-    _toast(type == 'super'
+    _toast(type == 'super' && coins <= 0
         ? LuckyBoxStrings.of('joined')
         : LuckyBoxStrings.of('picked', {'coins': LuckyBoxStrings.coins(coins)}));
     _loadBoxes();

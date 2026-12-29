@@ -128,7 +128,7 @@ class _LuckyBoxRoomOverlayState extends State<LuckyBoxRoomOverlay> {
     final type = reply.data?['type']?.toString() ?? 'normal';
     final coins = LuckyBoxRoomState.asInt(reply.data?['coins']);
     final isBiggest = reply.data?['is_biggest'] == true;
-    if (type != 'super' && coins > 0) {
+    if (coins > 0) {
       unawaited(Places.call('wallet.balance', {'op': 'adjust', 'coins': coins}).catchError((_) => null));
     }
     final boxData = reply.data?['box'] is Map
@@ -140,7 +140,7 @@ class _LuckyBoxRoomOverlayState extends State<LuckyBoxRoomOverlay> {
     final originVenueId = _originVenueOf(boxData) ?? _originVenueOf(box);
 
     LuckyBoxRoomState.instance.upsertBox(widget.roomId, boxData);
-    if (type != 'super') {
+    if (coins > 0) {
       LuckyBoxClaimNotice.show(coins: coins, isBiggest: isBiggest);
     }
 
@@ -166,7 +166,7 @@ class _LuckyBoxRoomOverlayState extends State<LuckyBoxRoomOverlay> {
     int? originVenueId,
   }) async {
     final title = isSuper ? LuckyBoxStrings.of('banner_super') : LuckyBoxStrings.of('claim_dialog_title');
-    final message = isSuper
+    final message = (isSuper && coins <= 0)
         ? LuckyBoxStrings.of('claim_dialog_joined', {'name': senderName})
         : LuckyBoxStrings.of('claim_dialog_won', {'coins': LuckyBoxStrings.coins(coins)});
     final initial = senderName.trim().isEmpty ? '?' : senderName.trim().substring(0, 1);

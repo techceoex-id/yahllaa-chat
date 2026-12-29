@@ -261,18 +261,43 @@ final class LuckyBoxService
                 ];
             }
 
-            // Super: ikut daftar tunggu; pemenang diundi saat end_at.
-            BoxPick::create([
+            // Super: bagian sudah diacak saat kotak dikirim; klaim langsung memberi koin
+            // sesuai bagian (sama seperti kotak Normal), sisa yang tak diklaim dikembalikan saat ditutup.
+            $remainingCatchers = max(1, (int) $use->not_used_num);
+            $unusedCoins = max(0, (int) $use->unused_coins);
+            $shares = is_array($use->shares) ? array_values($use->shares) : [];
+            $index = (int) $use->used_num;
+            if (isset($shares[$index])) {
+                $reward = (int) $shares[$index];
+            } else {
+                $fallback = self::splitShares($unusedCoins, $remainingCatchers);
+                $reward = (int) ($fallback[0] ?? 0);
+            }
+            $reward = max(0, min($reward, $unusedCoins));
+
+            $pick = BoxPick::create([
                 'box_use_id' => (int) $use->id,
                 'user_id' => (int) $user->id,
-                'coins' => 0,
-                'is_winner' => 0,
+                'coins' => $reward,
+                'is_winner' => 1,
                 'is_biggest' => 0,
             ]);
+
+            $balanceAfter = null;
+            if ($reward > 0) {
+                $balanceAfter = CoinCredit::credit($user, $reward, UserCoinLogType::LUCK_BOX, self::ITEM_NAME, 'lucky_box:pick:' . $pick->id);
+            }
+
+            $use->used_num = (int) $use->used_num + 1;
             $use->not_used_num = max(0, (int) $use->not_used_num - 1);
+            $use->used_coins = (int) $use->used_coins + $reward;
+            $use->unused_coins = max(0, (int) $use->coins - (int) $use->used_coins);
             $use->save();
 
-            return ['use' => $use, 'kind' => 'super', 'coins' => 0, 'closed' => false, 'pick_id' => 0, 'is_biggest' => false, 'balance' => null];
+            self::refreshBiggest((int) $use->id);
+            $pick->refresh();
+
+            return ['use' => $use, 'kind' => 'super', 'coins' => $reward, 'closed' => false, 'pick_id' => (int) $pick->id, 'is_biggest' => (bool) $pick->is_biggest, 'balance' => $balanceAfter];
         });
 
         /** @var BoxUse $use */
@@ -303,9 +328,11 @@ final class LuckyBoxService
             }
         }
 
+        $returnedType = $outcome['kind'] === 'super' && (int) $outcome['coins'] > 0 ? 'normal' : (string) $outcome['kind'];
+
         return [
             'box' => $use,
-            'type' => (string) $outcome['kind'],
+            'type' => $returnedType,
             'coins' => (int) $outcome['coins'],
             'closed' => (bool) $outcome['closed'],
             'is_biggest' => (bool) $outcome['is_biggest'],
@@ -432,14 +459,15 @@ final class LuckyBoxService
                 $use->used_coins = $credited;
                 $use->unused_coins = $refund;
             } else {
+                // Tidak ada peserta yang belum diundi: koin yang belum diklaim saja yang dikembalikan.
+                $unusedCoins = max(0, (int) $use->unused_coins);
                 $owner = User::query()->find($use->user_id);
-                if ($owner && $coins > 0) {
-                    CoinCredit::credit($owner, $coins, UserCoinLogType::LUCK_BOX, self::ITEM_NAME, 'lucky_box:refund:' . $use->id);
+                if ($owner && $unusedCoins > 0) {
+                    CoinCredit::credit($owner, $unusedCoins, UserCoinLogType::LUCK_BOX, self::ITEM_NAME, 'lucky_box:refund:' . $use->id);
                 }
-                $use->used_num = 0;
-                $use->not_used_num = (int) $use->users_num;
-                $use->used_coins = 0;
-                $use->unused_coins = $coins;
+                $use->used_num = (int) $use->used_num;
+                $use->not_used_num = max(0, (int) $use->users_num - (int) $use->used_num);
+                $use->unused_coins = $unusedCoins;
             }
 
             $use->is_closed = 1;
