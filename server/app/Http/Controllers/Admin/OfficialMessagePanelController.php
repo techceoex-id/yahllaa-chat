@@ -31,6 +31,9 @@ class OfficialMessagePanelController
         $title = trim((string) $request->input('title', ''));
         $body = trim((string) $request->input('body', ''));
         $userId = (int) $request->input('user_id', 0);
+        $image = trim((string) $request->input('image', ''));
+        $url = trim((string) $request->input('url', ''));
+        $buttonLabel = trim((string) $request->input('button_label', ''));
 
         if ($title === '' || $body === '') {
             admin_toastr('Judul dan isi wajib diisi', 'error');
@@ -38,9 +41,19 @@ class OfficialMessagePanelController
             return back();
         }
 
+        if ($image === '') {
+            $image = 'https://api.yahllaachat.my.id/unduh/logo.png';
+        }
+        if ($url !== '' && $buttonLabel === '') {
+            $buttonLabel = 'Update';
+        }
+
         DB::table('official_messages')->insert([
             'title' => mb_substr($title, 0, 250),
             'title_ar' => mb_substr($title, 0, 250),
+            'content' => $body,
+            'img' => $image,
+            'url' => $url,
             'user_id' => max(0, $userId),
             'type' => 1,
             'kind' => self::KIND,
@@ -48,6 +61,10 @@ class OfficialMessagePanelController
                 'body' => $body,
                 'content' => $body,
                 'title' => $title,
+                'img' => $image,
+                'url' => $url,
+                'button_label' => $buttonLabel,
+                'action' => $url !== '' ? 'update' : '',
                 'sent_by' => 'panel',
             ], JSON_UNESCAPED_UNICODE),
             'created_at' => now(),

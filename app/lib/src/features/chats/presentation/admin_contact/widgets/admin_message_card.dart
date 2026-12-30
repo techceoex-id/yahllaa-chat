@@ -6,6 +6,7 @@ class AdminMessageCard extends StatelessWidget {
   final String img;
   final String url;
   final String title;
+  final String buttonLabel;
   final String avatar;
 
   const AdminMessageCard({
@@ -15,13 +16,14 @@ class AdminMessageCard extends StatelessWidget {
     required this.created,
     required this.img,
     required this.url,
+    this.buttonLabel = '',
     this.avatar = '',
   });
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: () => Methods.safeLaunchUrl(url),
+      onTap: url.trim().isEmpty ? null : () => Methods.safeLaunchUrl(url),
       child: Padding(
         padding: context.paddingSymmetric(vertical: AppSpace.xs),
         child: Column(
@@ -127,11 +129,26 @@ class AdminMessageCard extends StatelessWidget {
                         ),
                         Padding(
                           padding: context.paddingAll(AppSpace.lg),
-                          child: Text(
-                            content,
-                            style: context.bodyMedium
-                                .size(14)
-                                .colorExt(ColorManager.textPrimary),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                content,
+                                style: context.bodyMedium
+                                    .size(14)
+                                    .colorExt(ColorManager.textPrimary),
+                              ),
+                              if (url.trim().isNotEmpty) ...[
+                                SizedBox(height: AppSpace.sm.h),
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: FilledButton(
+                                    onPressed: () => Methods.safeLaunchUrl(url),
+                                    child: Text(buttonLabel.trim().isEmpty ? 'Update' : buttonLabel),
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
                         ),
                       ],

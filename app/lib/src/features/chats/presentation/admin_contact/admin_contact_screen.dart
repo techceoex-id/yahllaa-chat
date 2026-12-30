@@ -75,6 +75,7 @@ class _AdminContactScreenState extends State<AdminContactScreen> {
                   created: ChatTime.label(lines[i].createdAt, format: 'yyyy-MM-dd hh:mm a'),
                   img: lines[i].img,
                   url: lines[i].url,
+                  buttonLabel: lines[i].buttonLabel,
                   avatar: contact.image,
                 ),
               ),

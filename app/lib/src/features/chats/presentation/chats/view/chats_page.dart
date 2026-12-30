@@ -675,7 +675,7 @@ class _ChatsPageState extends State<ChatsPage> with TickerProviderStateMixin {
     return SyntheticChatCard(
       title: AdminContact(name: e.adminName ?? '').title,
       badge: AppMiniLabel(label: ChatStrings.officialTeam.tr()),
-      imageUrl: e.adminImage ?? '',
+      imageUrl: '',
       unread: e.adminUnread,
       subtitle: e.supportSubtitle ?? '',
       timeLabel: e.supportTimeLabel ?? '',

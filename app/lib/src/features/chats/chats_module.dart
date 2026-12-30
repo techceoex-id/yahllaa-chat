@@ -45,7 +45,7 @@ class ChatsModule implements FeatureModule {
     notificationRoutes.register(directChatPushRoute);
     notificationRoutes.register(systemMessagePushRoute);
     di.registerLazySingleton(() => AdminContactSettings(di<DioFactory>()));
-    di.registerLazySingleton(() => AdminMessagesFeed());
+    di.registerLazySingleton(() => AdminMessagesFeed(di<DioFactory>()));
     pushPayloadReaders.register(chatPushPayloadReader);
     di.registerLazySingleton<ChatsRemoteDataSource>(
       () => ChatsRemoteDataSourceImp(di<DioFactory>()),

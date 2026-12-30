@@ -15,6 +15,19 @@
                 <textarea name="body" class="form-control" rows="5" placeholder="Tulis isi pengumuman di sini" required></textarea>
             </div>
             <div class="form-group">
+                <label>Gambar / ikon (URL, kosongkan untuk ikon Yahllaa Chat)</label>
+                <input type="text" name="image" class="form-control" placeholder="https://api.yahllaachat.my.id/unduh/logo.png">
+                <p class="help-block">Default memakai ikon aplikasi Yahllaa Chat: <code>https://api.yahllaachat.my.id/unduh/logo.png</code></p>
+            </div>
+            <div class="form-group">
+                <label>Link tombol (opsional)</label>
+                <input type="text" name="url" class="form-control" placeholder="https://api.yahllaachat.my.id/unduh/yahllaa-chat-universal.apk">
+            </div>
+            <div class="form-group">
+                <label>Label tombol (opsional, default Update bila link diisi)</label>
+                <input type="text" name="button_label" maxlength="40" class="form-control" placeholder="Update">
+            </div>
+            <div class="form-group">
                 <label>Kirim ke (0 = semua user)</label>
                 <input type="number" name="user_id" value="0" min="0" step="1" class="form-control">
             </div>

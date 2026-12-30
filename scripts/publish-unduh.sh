@@ -18,6 +18,22 @@ if [ "$MODE" = "publish" ]; then
   chmod 644 "$d"/*.apk
   printf '%s\n' "{\"build\": ${BUILD}, \"version\": \"${VERSI}\", \"url\": \"https://api.yahllaachat.my.id/unduh/yahllaa-chat-universal.apk\", \"notes\": \"Versi ${VERSI} build ${BUILD}.\"}" > "$d/version.json"
   printf '%s|%s|%s\n' "$BUILD" "$VERSI" "$TGL" >> "$d/riwayat.txt"
+
+  # Notifikasi resmi di chat untuk setiap update aplikasi (tidak menggagalkan publish bila DB tidak tersedia).
+  if docker inspect appgo-mysql-1 >/dev/null 2>&1; then
+    TITLE="New update app"
+    CONTENT="Versi ${VERSI:-$BUILD} (build ${BUILD}) sudah tersedia. Ketuk Update untuk mengunduh dan memasang aplikasi terbaru."
+    URL="https://api.yahllaachat.my.id/unduh/yahllaa-chat-universal.apk"
+    IMG="https://api.yahllaachat.my.id/unduh/logo.png"
+    cat > /tmp/update_notif.sql <<SQL
+INSERT INTO official_messages (title, title_ar, content, img, url, user_id, type, kind, data, created_at, updated_at)
+VALUES ('$TITLE', '$TITLE', '$CONTENT', '$IMG', '$URL', 0, 1, 'official.app_update',
+'{"title":"$TITLE","content":"$CONTENT","body":"$CONTENT","img":"$IMG","url":"$URL","button_label":"Update","action":"update"}',
+NOW(), NOW());
+SQL
+    docker exec -i appgo-mysql-1 sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" app_go' < /tmp/update_notif.sql 2>/dev/null || true
+    rm -f /tmp/update_notif.sql
+  fi
 else
   BUILD=$(sed -n 's/.*"build": *\([0-9][0-9]*\).*/\1/p' "$d/version.json" 2>/dev/null | head -1 || true)
   VERSI=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$d/version.json" 2>/dev/null | head -1 || true)
