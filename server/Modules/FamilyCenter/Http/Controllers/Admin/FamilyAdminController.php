@@ -56,8 +56,14 @@ class FamilyAdminController extends MainController
         $grid->id('ID');
         $grid->column('image', __('family_center::feature.picture'))->image('', 60);
         $grid->column('name', __('family_center::feature.name_label'));
-        $grid->column('owner_id', __('family_center::feature.owner'))->display(fn ($v, $row) => optional($row->owner)->name ? $row->owner->name . ' (UID: ' . $row->owner->uid . ')' : '#' . $v);
-        $grid->column('level_id', __('family_center::feature.level'))->display(fn ($v, $row) => optional($row->level)->name ?: __('family_center::feature.default_level'));
+        $grid->column('owner_id', __('family_center::feature.owner'))->display(function ($v) {
+            $owner = User::query()->find($v);
+            return $owner ? $owner->name . ' (UID: ' . $owner->uid . ')' : '#' . $v;
+        });
+        $grid->column('level_id', __('family_center::feature.level'))->display(function ($v) {
+            $level = FamilyLevel::query()->find($v);
+            return $level ? $level->name : __('family_center::feature.default_level');
+        });
         $grid->column('experience', __('family_center::feature.experience'))->display(fn ($v) => number_format((int) $v));
         $grid->column('members_count', __('family_center::feature.members'))->display(fn ($v) => number_format((int) $v));
         $grid->column('created_at', __('Created at'));

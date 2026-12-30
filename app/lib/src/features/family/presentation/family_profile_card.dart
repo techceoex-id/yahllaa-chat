@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:general/src/core/base/slots.dart';
 import 'package:general/src/core/index.dart';
 import 'package:general/src/features/family/family_strings.dart';
+import 'package:general/src/features/family/presentation/family_level_icon.dart';
 import 'package:general/src/features/family/presentation/family_detail_page.dart';
 
 class FamilyProfileSection extends StatelessWidget {
@@ -65,8 +66,15 @@ class FamilyProfileSection extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: ColorManager.textPrimary)),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: ColorManager.textPrimary)),
+                            ),
+                            FamilyLevelIcon(level: level, size: 20),
+                          ],
+                        ),
                         const SizedBox(height: 4),
                         Text(
                           '${level['name'] ?? FamilyStrings.of('level')} · ${FamilyStrings.of('members_count', {'count': '$members'})} · ${FamilyStrings.of(role)}',

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:general/src/core/index.dart';
 import 'package:general/src/features/family/data/family_remote.dart';
 import 'package:general/src/features/family/family_strings.dart';
+import 'package:general/src/features/family/presentation/family_level_icon.dart';
 
 class FamilyDetailPage extends StatefulWidget {
   const FamilyDetailPage({super.key, required this.familyId});
@@ -501,7 +502,17 @@ class _FamilyDetailPageState extends State<FamilyDetailPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(family['name']?.toString() ?? '', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(family['name']?.toString() ?? '', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                                    ),
+                                    FamilyLevelIcon(
+                                      level: family['level'] is Map ? Map<String, dynamic>.from(family['level'] as Map) : const <String, dynamic>{},
+                                      size: 26,
+                                    ),
+                                  ],
+                                ),
                                 const SizedBox(height: 4),
                                 _levelLine(family),
                                 Text(

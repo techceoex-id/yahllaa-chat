@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Modules\FamilyCenter\Http\Controllers\Admin;
 
 use App\Admin\Controllers\MainController;
+use App\Models\User;
 use Encore\Admin\Controllers\HasResourceActions;
 use Encore\Admin\Grid;
 use Encore\Admin\Layout\Content;
+use Modules\FamilyCenter\Entities\Family;
 use Modules\FamilyCenter\Entities\FamilyMember;
 use Modules\FamilyCenter\Services\FamilyCenterService;
 
@@ -36,8 +38,14 @@ class FamilyUserController extends MainController
         $grid = new Grid(new FamilyMember());
 
         $grid->id('ID');
-        $grid->column('user_id', __('family_center::feature.user'))->display(fn ($v, $row) => optional($row->user)->name ? $row->user->name . ' (UID: ' . $row->user->uid . ')' : '#' . $v);
-        $grid->column('family_id', __('family_center::feature.family'))->display(fn ($v, $row) => optional($row->family)->name ?: '#' . $v);
+        $grid->column('user_id', __('family_center::feature.user'))->display(function ($v) {
+            $user = User::query()->find($v);
+            return $user ? $user->name . ' (UID: ' . $user->uid . ')' : '#' . $v;
+        });
+        $grid->column('family_id', __('family_center::feature.family'))->display(function ($v) {
+            $family = Family::query()->find($v);
+            return $family ? $family->name : '#' . $v;
+        });
         $grid->column('role', __('family_center::feature.role'))->display(fn ($v) => __('family_center::feature.role_' . FamilyCenterService::roleName((int) $v)));
         $grid->column('joined_at', __('family_center::feature.joined_at'));
         $grid->column('created_at', __('Created at'));

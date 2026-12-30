@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:general/src/core/index.dart';
 import 'package:general/src/features/family/data/family_remote.dart';
 import 'package:general/src/features/family/family_strings.dart';
+import 'package:general/src/features/family/presentation/family_level_icon.dart';
 import 'package:general/src/features/family/presentation/family_detail_page.dart';
 
 class FamilyHomePage extends StatefulWidget {
@@ -293,7 +294,14 @@ class _FamilyHomePageState extends State<FamilyHomePage> with SingleTickerProvid
             ],
           ),
         ),
-        title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+        title: Row(
+          children: [
+            Expanded(
+              child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+            ),
+            FamilyLevelIcon(level: level, size: 22),
+          ],
+        ),
         subtitle: Text(
           '${level['name'] ?? FamilyStrings.of('level')} · ${FamilyStrings.of('members_count', {'count': '$members'})}'
           '${ranking ? ' · ${FamilyStrings.number(score)}' : ''}',
