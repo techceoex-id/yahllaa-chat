@@ -11,12 +11,7 @@ class AdminContact {
   final String name;
   final String image;
 
-  String get title {
-    if (name.trim().isNotEmpty) return name.trim();
-    final app = ConstantsManager.appDisplayName.trim();
-    final text = '{name} Team'.tr(namedArgs: {'name': app});
-    return text.contains('{name}') ? '$app Team' : text;
-  }
+  String get title => 'Notifikasi Official Team';
 
   @override
   bool operator ==(Object other) =>

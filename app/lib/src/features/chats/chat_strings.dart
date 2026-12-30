@@ -154,7 +154,7 @@ class ChatStrings {
   static const String done = "Done";
   static const String groups = 'Groups';
   static const String channels = 'Channels';
-  static const String officialTeam = 'Official team';
+  static const String officialTeam = 'Official';
   static const String recentChats = "Recent chats";
   static const String maxFiveChats = "You can select up to 5 chats";
   static const String sendToMyChats = "Send to my chats";

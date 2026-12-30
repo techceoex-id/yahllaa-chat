@@ -111,6 +111,10 @@ class AdminMessagesFeed {
         for (final e in raw) {
           if (e is Map) {
             final map = Map<String, Object?>.from(e);
+            final kind = '${map['kind'] ?? ''}';
+            // Only official announcements and app updates belong here;
+            // profile visits / friend requests etc. stay in the notifications tab.
+            if (!kind.startsWith('official.')) continue;
             final data = map['data'];
             if (data is Map) {
               final label = '${data['button_label'] ?? ''}';
