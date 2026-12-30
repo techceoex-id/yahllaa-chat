@@ -626,7 +626,12 @@ class _ChatsPageState extends State<ChatsPage> with TickerProviderStateMixin {
             supportTimeLabel: rawTime.isEmpty ? '' : ChatTime.label(rawTime),
           ));
         }
-        entries.sort((a, b) => b.pinnedAt != a.pinnedAt ? b.pinnedAt.compareTo(a.pinnedAt) : b.ms.compareTo(a.ms));
+        entries.sort((a, b) {
+          // Chat Notifikasi Official Team selalu paling atas di daftar chat.
+          if (a.room == null && b.room != null) return -1;
+          if (a.room != null && b.room == null) return 1;
+          return b.pinnedAt != a.pinnedAt ? b.pinnedAt.compareTo(a.pinnedAt) : b.ms.compareTo(a.ms);
+        });
 
         if (conn == ConnectionState.waiting && rooms.isEmpty) {
           return const AppLoading();

@@ -112,9 +112,11 @@ class AdminMessagesFeed {
           if (e is Map) {
             final map = Map<String, Object?>.from(e);
             final kind = '${map['kind'] ?? ''}';
-            // Only official announcements and app updates belong here;
-            // profile visits / friend requests etc. stay in the notifications tab.
-            if (!kind.startsWith('official.')) continue;
+            // Only the "visited your profile" notice is hidden here; every
+            // other notification (announcements, updates, level ups, ...) stays.
+            if (kind == 'profile.visit_profile' || kind == 'social.visit_profile') continue;
+            final haystack = '${map['title'] ?? ''} ${map['content'] ?? ''}'.toLowerCase();
+            if (haystack.contains('visited your profile')) continue;
             final data = map['data'];
             if (data is Map) {
               final label = '${data['button_label'] ?? ''}';
