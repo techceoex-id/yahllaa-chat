@@ -1,6 +1,7 @@
 import 'package:general/src/features/gift/gift_strings.dart';
 import 'package:general/src/features/gift/gift_assets.dart';
 import 'package:general/src/features/gift/presentation/controller/gift_controller.dart';
+import 'dart:async';
 import 'dart:io';
 import 'package:general/src/core/cache/image_cache_manager.dart';
 import 'package:general/src/features/animated_media/cache/svga_movie_cache.dart';
@@ -50,11 +51,35 @@ class _GiftBannerWidgetNewState extends State<GiftBannerWidgetNew>
     with SingleTickerProviderStateMixin {
   late SVGAAnimationController animationController;
   final AssetCacheManager _assetCacheManager = AssetCacheManager();
+  Timer? _dismissTimer;
+  bool _finished = false;
+
   @override
   void initState() {
     animationController = SVGAAnimationController(vsync: this);
     getAnimation();
     super.initState();
+  }
+
+  /// Ends the banner once, even when the SVGA player never reports completion
+  /// (a broken clip, a decoder that stops on the last frame, or a lost tick).
+  void _finishBanner() {
+    if (_finished) return;
+    _finished = true;
+    _dismissTimer?.cancel();
+    _dismissTimer = null;
+    try {
+      animationController.stop();
+      animationController.clear();
+    } catch (_) {}
+    di<ShowBannersBloc>().add(const ShowBannerInAppEvent(bannerData: {}));
+    if (GiftController().userBannerData.isNotEmpty) {
+      GiftController().userBannerData.removeAt(0);
+    }
+    Future.delayed(
+      const Duration(milliseconds: 300),
+      () => GiftController().advanceQueue(),
+    );
   }
 
   Future<String> _loadCachedOrRemoteAsset(String path) async {
@@ -74,6 +99,8 @@ class _GiftBannerWidgetNewState extends State<GiftBannerWidgetNew>
 
   @override
   void dispose() {
+    _dismissTimer?.cancel();
+    _dismissTimer = null;
     animationController.dispose();
     super.dispose();
   }
@@ -149,19 +176,19 @@ class _GiftBannerWidgetNewState extends State<GiftBannerWidgetNew>
         )),
         'name');
 
-    if (!mounted) return;
+    if (!mounted || _finished) return;
 
-    animationController.forward().whenComplete(() {
+    // A safety net for a clip that stops at its last frame without completing:
+    // the banner is removed after 8 s at the latest (3 s for a fast strip).
+    _dismissTimer?.cancel();
+    _dismissTimer = Timer(
+      Duration(seconds: widget.speed == 'fast' ? 3 : 8),
+      _finishBanner,
+    );
+
+    animationController.forward(from: 0).whenComplete(() {
       if (!mounted) return;
-      animationController.clear();
-      di<ShowBannersBloc>().add(const ShowBannerInAppEvent(bannerData: {}));
-      if (GiftController().userBannerData.isNotEmpty) {
-        GiftController().userBannerData.removeAt(0);
-      }
-      Future.delayed(
-        const Duration(milliseconds: 300),
-        () => GiftController().advanceQueue(),
-      );
+      _finishBanner();
     });
   }
 
