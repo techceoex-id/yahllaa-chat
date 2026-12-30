@@ -433,6 +433,54 @@ final class FamilyCenterService
         });
     }
 
+    public static function addMember(User $actor, int $familyId, string $uid): FamilyMember
+    {
+        $family = Family::query()->find($familyId);
+        if (! $family) {
+            throw new FamilyException(__('family_center::feature.not_found'));
+        }
+        $actorMember = FamilyMember::query()->where('family_id', $familyId)->where('user_id', $actor->id)->first();
+        if (! $actorMember || ! in_array((int) $actorMember->role, [self::ROLE_OWNER, self::ROLE_ADMIN], true)) {
+            throw new FamilyException(__('family_center::feature.manager_only'));
+        }
+        $uid = trim($uid);
+        if ($uid === '') {
+            throw new FamilyException(__('family_center::feature.uid_required'));
+        }
+        $target = User::query()->where('uid', $uid)->first();
+        if (! $target) {
+            throw new FamilyException(__('family_center::feature.user_not_found'));
+        }
+        if (FamilyMember::query()->where('user_id', $target->id)->exists()) {
+            throw new FamilyException(__('family_center::feature.user_already_in_family'));
+        }
+        if (FamilyMember::query()->where('family_id', $familyId)->count() >= self::maxMembers($family)) {
+            throw new FamilyException(__('family_center::feature.family_full'));
+        }
+
+        return DB::transaction(function () use ($family, $target): FamilyMember {
+            $member = FamilyMember::create([
+                'family_id' => (int) $family->id,
+                'user_id' => (int) $target->id,
+                'role' => self::ROLE_MEMBER,
+                'joined_at' => now(),
+            ]);
+            DB::table('users')->where('id', $target->id)->update(['family_id' => (int) $family->id]);
+            FamilyJoinRequest::query()
+                ->where('family_id', $family->id)
+                ->where('user_id', $target->id)
+                ->where('status', FamilyJoinRequest::STATUS_PENDING)
+                ->update([
+                    'status' => FamilyJoinRequest::STATUS_ACCEPTED,
+                    'handled_by' => (int) $family->owner_id,
+                    'handled_at' => now(),
+                ]);
+            Notifier::sendSafely('families.join_accepted', (int) $target->id, ['family' => (string) $family->name]);
+
+            return $member;
+        });
+    }
+
     public static function removeMember(User $actor, int $familyId, int $userId): void
     {
         $family = Family::query()->find($familyId);

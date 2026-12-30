@@ -14,6 +14,7 @@ abstract final class FamilyEndPoints {
   static String accept(int requestId) => "$base/requests/$requestId/accept";
   static String reject(int requestId) => "$base/requests/$requestId/reject";
   static String leave(int id) => "$base/$id/leave";
+  static String addMember(int id) => "$base/$id/members/add";
   static String removeMember(int id, int userId) => "$base/$id/members/$userId/remove";
   static String setRole(int id, int userId) => "$base/$id/members/$userId/role";
   static String report(int id) => "$base/$id/report";

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:general/src/core/index.dart';
 import 'package:general/src/features/family/data/family_remote.dart';
@@ -72,52 +74,182 @@ class _FamilyDetailPageState extends State<FamilyDetailPage> {
     final nameCtrl = TextEditingController(text: family['name']?.toString() ?? '');
     final introCtrl = TextEditingController(text: family['intro']?.toString() ?? '');
     final noticeCtrl = TextEditingController(text: family['notice']?.toString() ?? '');
+    XFile? pickedImage;
+    var removeImage = false;
+    var saving = false;
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
-      builder: (sheetContext) => Padding(
-        padding: EdgeInsets.only(left: 16, right: 16, top: 16, bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 16),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(FamilyStrings.of('edit'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 12),
-              TextField(controller: nameCtrl, maxLength: 100, decoration: InputDecoration(labelText: FamilyStrings.of('name'))),
-              TextField(controller: introCtrl, maxLength: 500, maxLines: 2, decoration: InputDecoration(labelText: FamilyStrings.of('intro'))),
-              TextField(controller: noticeCtrl, maxLength: 500, maxLines: 2, decoration: InputDecoration(labelText: FamilyStrings.of('notice'))),
-              const SizedBox(height: 8),
-              Row(
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) {
+          final currentUrl = removeImage ? '' : (family['image_url']?.toString() ?? '');
+          ImageProvider? avatarImage;
+          if (pickedImage != null) {
+            avatarImage = FileImage(File(pickedImage!.path));
+          } else if (currentUrl.isNotEmpty) {
+            avatarImage = NetworkImage(currentUrl);
+          }
+          return Padding(
+            padding: EdgeInsets.only(left: 16, right: 16, top: 16, bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 16),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(child: OutlinedButton(onPressed: () => Navigator.pop(sheetContext, false), child: Text(FamilyStrings.of('cancel')))),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: () async {
-                        final name = nameCtrl.text.trim();
-                        if (name.isEmpty) return;
-                        final reply = await _remote.update(widget.familyId, name: name, intro: introCtrl.text.trim(), notice: noticeCtrl.text.trim());
-                        if (!sheetContext.mounted) return;
-                        if (!reply.ok) {
-                          _toast(reply.message.isEmpty ? FamilyStrings.of('failed') : reply.message, error: true);
-                          return;
-                        }
-                        Navigator.pop(sheetContext, true);
-                      },
-                      child: Text(FamilyStrings.of('save')),
+                  Text(FamilyStrings.of('edit'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 12),
+                  Center(
+                    child: Stack(
+                      children: [
+                        CircleAvatar(
+                          radius: 44,
+                          backgroundColor: ColorManager.primary.withValues(alpha: 0.15),
+                          backgroundImage: avatarImage,
+                          child: avatarImage == null ? Icon(Icons.groups, size: 38, color: ColorManager.primary) : null,
+                        ),
+                        Positioned(
+                          right: 0,
+                          bottom: 0,
+                          child: InkWell(
+                            onTap: () async {
+                              final x = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 85);
+                              if (x != null && sheetContext.mounted) {
+                                setSheetState(() {
+                                  pickedImage = x;
+                                  removeImage = false;
+                                });
+                              }
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(color: ColorManager.primary, shape: BoxShape.circle),
+                              child: const Icon(Icons.camera_alt, size: 16, color: Colors.white),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      TextButton(
+                        onPressed: () async {
+                          final x = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 85);
+                          if (x != null && sheetContext.mounted) {
+                            setSheetState(() {
+                              pickedImage = x;
+                              removeImage = false;
+                            });
+                          }
+                        },
+                        child: Text(FamilyStrings.of('change_photo')),
+                      ),
+                      if (avatarImage != null)
+                        TextButton(
+                          onPressed: () => setSheetState(() {
+                            pickedImage = null;
+                            removeImage = true;
+                          }),
+                          child: Text(FamilyStrings.of('remove_photo')),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  TextField(controller: nameCtrl, maxLength: 100, decoration: InputDecoration(labelText: FamilyStrings.of('name'))),
+                  TextField(controller: introCtrl, maxLength: 500, maxLines: 2, decoration: InputDecoration(labelText: FamilyStrings.of('intro'))),
+                  TextField(controller: noticeCtrl, maxLength: 500, maxLines: 2, decoration: InputDecoration(labelText: FamilyStrings.of('notice'))),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(child: OutlinedButton(onPressed: saving ? null : () => Navigator.pop(sheetContext, false), child: Text(FamilyStrings.of('cancel')))),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: saving
+                              ? null
+                              : () async {
+                                  final name = nameCtrl.text.trim();
+                                  if (name.isEmpty) return;
+                                  setSheetState(() => saving = true);
+                                  final reply = await _remote.update(
+                                    widget.familyId,
+                                    name: name,
+                                    intro: introCtrl.text.trim(),
+                                    notice: noticeCtrl.text.trim(),
+                                    imagePath: pickedImage?.path,
+                                    removeImage: removeImage,
+                                  );
+                                  if (!sheetContext.mounted) return;
+                                  if (!reply.ok) {
+                                    setSheetState(() => saving = false);
+                                    _toast(reply.message.isEmpty ? FamilyStrings.of('failed') : reply.message, error: true);
+                                    return;
+                                  }
+                                  Navigator.pop(sheetContext, true);
+                                },
+                          child: Text(saving ? '...' : FamilyStrings.of('save')),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
     if (saved == true && mounted) {
       _toast(FamilyStrings.of('updated'));
+      await _load();
+    }
+  }
+
+  Future<void> _openAddMember() async {
+    final uidCtrl = TextEditingController();
+    var busy = false;
+    final added = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(FamilyStrings.of('add_member')),
+          content: TextField(
+            controller: uidCtrl,
+            autofocus: true,
+            decoration: InputDecoration(labelText: FamilyStrings.of('member_uid')),
+          ),
+          actions: [
+            TextButton(
+              onPressed: busy ? null : () => Navigator.pop(dialogContext, false),
+              child: Text(FamilyStrings.of('cancel')),
+            ),
+            FilledButton(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      final uid = uidCtrl.text.trim();
+                      if (uid.isEmpty) return;
+                      setDialogState(() => busy = true);
+                      final reply = await _remote.addMember(widget.familyId, uid);
+                      if (!dialogContext.mounted) return;
+                      if (!reply.ok) {
+                        setDialogState(() => busy = false);
+                        _toast(reply.message.isEmpty ? FamilyStrings.of('failed') : reply.message, error: true);
+                        return;
+                      }
+                      Navigator.pop(dialogContext, true);
+                    },
+              child: Text(busy ? '...' : FamilyStrings.of('add_member')),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (added == true && mounted) {
+      _toast(FamilyStrings.of('member_added'));
       await _load();
     }
   }
@@ -209,43 +341,89 @@ class _FamilyDetailPageState extends State<FamilyDetailPage> {
     final myRole = family['my_role']?.toString();
     final isOwner = myRole == 'owner';
     final isAdmin = myRole == 'admin';
-    final myId = (family['owner'] is Map ? (family['owner'] as Map)['id'] : null);
+    final myId = MyDataModel.getInstance().id;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('${FamilyStrings.of('members')} (${members.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+        Row(
+          children: [
+            Expanded(
+              child: Text('${FamilyStrings.of('members')} (${members.length})',
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            ),
+            if (isOwner || isAdmin)
+              TextButton.icon(
+                onPressed: _openAddMember,
+                icon: const Icon(Icons.person_add_alt_1, size: 18),
+                label: Text(FamilyStrings.of('add_member')),
+              ),
+          ],
+        ),
         const SizedBox(height: 8),
         for (final m in members)
-          Card(
-            margin: const EdgeInsets.only(bottom: 8),
-            child: ListTile(
-              leading: CircleAvatar(
-                backgroundImage: (m['image_url']?.toString() ?? '').isNotEmpty ? NetworkImage(m['image_url'].toString()) : null,
-                child: (m['image_url']?.toString() ?? '').isEmpty ? const Icon(Icons.person) : null,
-              ),
-              title: Text(m['name']?.toString() ?? ''),
-              subtitle: Text('${FamilyStrings.of(m['role']?.toString() ?? 'member')} · UID ${m['uid'] ?? ''}'),
-              trailing: (isOwner || isAdmin) && m['role'] != 'owner' && m['id'] != myId
-                  ? PopupMenuButton<String>(
-                      onSelected: (value) async {
-                        if (value == 'remove') {
-                          await _act(() => _remote.removeMember(widget.familyId, (m['id'] as num).toInt()), 'left');
-                        } else if (value == 'promote' || value == 'demote') {
-                          await _act(
-                            () => _remote.setRole(widget.familyId, (m['id'] as num).toInt(), value == 'promote' ? 'admin' : 'member'),
-                            'updated',
-                          );
-                        }
-                      },
-                      itemBuilder: (_) => [
-                        if (isOwner && m['role'] != 'admin') const PopupMenuItem(value: 'promote', child: Text('Admin')),
-                        if (isOwner && m['role'] == 'admin') const PopupMenuItem(value: 'demote', child: Text('Member')),
-                        if (isOwner || m['role'] == 'member') const PopupMenuItem(value: 'remove', child: Text('Remove')),
-                      ],
-                    )
-                  : null,
-            ),
+          Builder(
+            builder: (_) {
+              final role = m['role']?.toString() ?? 'member';
+              final targetId = (m['id'] as num?)?.toInt() ?? 0;
+              final canManage = (isOwner || isAdmin) && role != 'owner' && targetId != myId;
+              final items = <PopupMenuEntry<String>>[];
+              if (canManage) {
+                if (isOwner && role != 'admin') {
+                  items.add(PopupMenuItem(value: 'promote', child: Text(FamilyStrings.of('promote'))));
+                }
+                if (isOwner && role == 'admin') {
+                  items.add(PopupMenuItem(value: 'demote', child: Text(FamilyStrings.of('demote'))));
+                }
+                if (isOwner || role == 'member') {
+                  items.add(PopupMenuItem(value: 'remove', child: Text(FamilyStrings.of('remove'))));
+                }
+              }
+              return Card(
+                margin: const EdgeInsets.only(bottom: 8),
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundImage: (m['image_url']?.toString() ?? '').isNotEmpty ? NetworkImage(m['image_url'].toString()) : null,
+                    child: (m['image_url']?.toString() ?? '').isEmpty ? const Icon(Icons.person) : null,
+                  ),
+                  title: Text(m['name']?.toString() ?? ''),
+                  subtitle: Text('${FamilyStrings.of(role)} · UID ${m['uid'] ?? ''}'),
+                  trailing: items.isEmpty
+                      ? null
+                      : PopupMenuButton<String>(
+                          onSelected: (value) async {
+                            if (value == 'remove') {
+                              final ok = await showDialog<bool>(
+                                context: context,
+                                builder: (dialogContext) => AlertDialog(
+                                  content: Text(FamilyStrings.of('confirm_remove')),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(dialogContext, false),
+                                      child: Text(FamilyStrings.of('cancel')),
+                                    ),
+                                    FilledButton(
+                                      onPressed: () => Navigator.pop(dialogContext, true),
+                                      child: Text(FamilyStrings.of('remove')),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (ok == true) {
+                                await _act(() => _remote.removeMember(widget.familyId, targetId), 'member_removed');
+                              }
+                            } else if (value == 'promote' || value == 'demote') {
+                              await _act(
+                                () => _remote.setRole(widget.familyId, targetId, value == 'promote' ? 'admin' : 'member'),
+                                'updated',
+                              );
+                            }
+                          },
+                          itemBuilder: (_) => items,
+                        ),
+                ),
+              );
+            },
           ),
       ],
     );
@@ -358,6 +536,23 @@ class _FamilyDetailPageState extends State<FamilyDetailPage> {
                       ] else ...[
                         if (family['my_role'] != 'owner')
                           OutlinedButton(onPressed: () async {
+                            final confirm = await showDialog<bool>(
+                              context: context,
+                              builder: (dialogContext) => AlertDialog(
+                                content: Text(FamilyStrings.of('confirm_leave')),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(dialogContext, false),
+                                    child: Text(FamilyStrings.of('cancel')),
+                                  ),
+                                  FilledButton(
+                                    onPressed: () => Navigator.pop(dialogContext, true),
+                                    child: Text(FamilyStrings.of('leave')),
+                                  ),
+                                ],
+                              ),
+                            );
+                            if (confirm != true) return;
                             final ok = await _act(() => _remote.leave(widget.familyId), 'left');
                             if (ok && mounted) Navigator.pop(context, true);
                           }, child: Text(FamilyStrings.of('leave'))),

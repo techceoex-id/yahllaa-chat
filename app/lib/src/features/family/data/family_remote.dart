@@ -47,19 +47,44 @@ class FamilyRemote {
     required String name,
     String intro = '',
     String notice = '',
-  }) =>
-      _send(() => _dio.post(FamilyEndPoints.create, data: {
-            'name': name,
-            'intro': intro,
-            'notice': notice,
-          }));
+    String? imagePath,
+  }) async =>
+      _send(() async {
+        final data = <String, dynamic>{
+          'name': name,
+          'intro': intro,
+          'notice': notice,
+        };
+        if (imagePath != null && imagePath.isNotEmpty) {
+          data['image'] = await MultipartFile.fromFile(imagePath, filename: imagePath.split('/').last);
+        }
+        return _dio.post(FamilyEndPoints.create, data: imagePath != null && imagePath.isNotEmpty ? FormData.fromMap(data) : data);
+      });
 
-  Future<FamilyReply> update(int id, {required String name, String intro = '', String notice = ''}) =>
-      _send(() => _dio.post(FamilyEndPoints.update(id), data: {
-            'name': name,
-            'intro': intro,
-            'notice': notice,
-          }));
+  Future<FamilyReply> update(
+    int id, {
+    required String name,
+    String intro = '',
+    String notice = '',
+    String? imagePath,
+    bool removeImage = false,
+  }) async =>
+      _send(() async {
+        final data = <String, dynamic>{
+          'name': name,
+          'intro': intro,
+          'notice': notice,
+        };
+        if (removeImage) {
+          data['remove_image'] = true;
+        } else if (imagePath != null && imagePath.isNotEmpty) {
+          data['image'] = await MultipartFile.fromFile(imagePath, filename: imagePath.split('/').last);
+        }
+        return _dio.post(
+          FamilyEndPoints.update(id),
+          data: (removeImage || (imagePath != null && imagePath.isNotEmpty)) ? FormData.fromMap(data) : data,
+        );
+      });
 
   Future<FamilyReply> delete(int id) => _send(() => _dio.post(FamilyEndPoints.delete(id)));
 
@@ -72,6 +97,9 @@ class FamilyRemote {
   Future<FamilyReply> reject(int requestId) => _send(() => _dio.post(FamilyEndPoints.reject(requestId)));
 
   Future<FamilyReply> leave(int id) => _send(() => _dio.post(FamilyEndPoints.leave(id)));
+
+  Future<FamilyReply> addMember(int id, String uid) =>
+      _send(() => _dio.post(FamilyEndPoints.addMember(id), data: {'uid': uid}));
 
   Future<FamilyReply> removeMember(int id, int userId) =>
       _send(() => _dio.post(FamilyEndPoints.removeMember(id, userId)));

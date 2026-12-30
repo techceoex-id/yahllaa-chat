@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:general/src/core/index.dart';
 import 'package:general/src/features/family/data/family_remote.dart';
@@ -131,62 +133,113 @@ class _FamilyHomePageState extends State<FamilyHomePage> with SingleTickerProvid
     final nameCtrl = TextEditingController();
     final introCtrl = TextEditingController();
     final noticeCtrl = TextEditingController();
+    XFile? pickedImage;
+    var saving = false;
     final submitted = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
-      builder: (sheetContext) => Padding(
-        padding: EdgeInsets.only(
-          left: 16,
-          right: 16,
-          top: 16,
-          bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 16,
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(FamilyStrings.of('create'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 8),
-              Text(FamilyStrings.of('price', {'price': FamilyStrings.number(price)}),
-                  style: TextStyle(fontSize: 13, color: ColorManager.secondaryText)),
-              const SizedBox(height: 12),
-              TextField(controller: nameCtrl, maxLength: 100, decoration: InputDecoration(labelText: FamilyStrings.of('name'))),
-              TextField(controller: introCtrl, maxLength: 500, maxLines: 2, decoration: InputDecoration(labelText: FamilyStrings.of('intro'))),
-              TextField(controller: noticeCtrl, maxLength: 500, maxLines: 2, decoration: InputDecoration(labelText: FamilyStrings.of('notice'))),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.pop(sheetContext, false),
-                      child: Text(FamilyStrings.of('cancel')),
-                    ),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) => Padding(
+          padding: EdgeInsets.only(
+            left: 16,
+            right: 16,
+            top: 16,
+            bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 16,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(FamilyStrings.of('create'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 8),
+                Text(FamilyStrings.of('price', {'price': FamilyStrings.number(price)}),
+                    style: TextStyle(fontSize: 13, color: ColorManager.secondaryText)),
+                const SizedBox(height: 12),
+                Center(
+                  child: Stack(
+                    children: [
+                      CircleAvatar(
+                        radius: 40,
+                        backgroundColor: ColorManager.primary.withValues(alpha: 0.15),
+                        backgroundImage: pickedImage != null ? FileImage(File(pickedImage!.path)) : null,
+                        child: pickedImage == null ? Icon(Icons.groups, size: 34, color: ColorManager.primary) : null,
+                      ),
+                      Positioned(
+                        right: 0,
+                        bottom: 0,
+                        child: InkWell(
+                          onTap: () async {
+                            final x = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 85);
+                            if (x != null && sheetContext.mounted) {
+                              setSheetState(() => pickedImage = x);
+                            }
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(color: ColorManager.primary, shape: BoxShape.circle),
+                            child: const Icon(Icons.camera_alt, size: 16, color: Colors.white),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: () async {
-                        final name = nameCtrl.text.trim();
-                        if (name.isEmpty) {
-                          _toast(FamilyStrings.of('failed'), error: true);
-                          return;
-                        }
-                        final reply = await _remote.create(name: name, intro: introCtrl.text.trim(), notice: noticeCtrl.text.trim());
-                        if (!sheetContext.mounted) return;
-                        if (!reply.ok) {
-                          _toast(reply.message.isEmpty ? FamilyStrings.of('failed') : reply.message, error: true);
-                          return;
-                        }
-                        Navigator.pop(sheetContext, true);
-                      },
-                      child: Text(FamilyStrings.of('create')),
+                ),
+                TextButton(
+                  onPressed: () async {
+                    final x = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 85);
+                    if (x != null && sheetContext.mounted) {
+                      setSheetState(() => pickedImage = x);
+                    }
+                  },
+                  child: Text(FamilyStrings.of('change_photo')),
+                ),
+                TextField(controller: nameCtrl, maxLength: 100, decoration: InputDecoration(labelText: FamilyStrings.of('name'))),
+                TextField(controller: introCtrl, maxLength: 500, maxLines: 2, decoration: InputDecoration(labelText: FamilyStrings.of('intro'))),
+                TextField(controller: noticeCtrl, maxLength: 500, maxLines: 2, decoration: InputDecoration(labelText: FamilyStrings.of('notice'))),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: saving ? null : () => Navigator.pop(sheetContext, false),
+                        child: Text(FamilyStrings.of('cancel')),
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: saving
+                            ? null
+                            : () async {
+                                final name = nameCtrl.text.trim();
+                                if (name.isEmpty) {
+                                  _toast(FamilyStrings.of('failed'), error: true);
+                                  return;
+                                }
+                                setSheetState(() => saving = true);
+                                final reply = await _remote.create(
+                                  name: name,
+                                  intro: introCtrl.text.trim(),
+                                  notice: noticeCtrl.text.trim(),
+                                  imagePath: pickedImage?.path,
+                                );
+                                if (!sheetContext.mounted) return;
+                                if (!reply.ok) {
+                                  setSheetState(() => saving = false);
+                                  _toast(reply.message.isEmpty ? FamilyStrings.of('failed') : reply.message, error: true);
+                                  return;
+                                }
+                                Navigator.pop(sheetContext, true);
+                              },
+                        child: Text(saving ? '...' : FamilyStrings.of('create')),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -266,6 +266,27 @@ class FamilyController extends Controller
         return Common::apiResponse(true, __('family_center::feature.left'));
     }
 
+    public function addMember(Request $request, int $id): JsonResponse
+    {
+        $user = $this->actor($request);
+        if (! $user) {
+            return Common::apiResponse(false, 'unauthenticated', null, 401);
+        }
+        $data = $request->validate(['uid' => ['required', 'string', 'max:100']]);
+        try {
+            $member = FamilyCenterService::addMember($user, $id, (string) $data['uid']);
+        } catch (FamilyException $e) {
+            return $this->fail($e->getMessage());
+        }
+
+        return Common::apiResponse(true, __('family_center::feature.member_added'), [
+            'member' => array_merge(FamilyCenterService::userSummary($member->user), [
+                'role' => 'member',
+                'role_value' => FamilyMember::ROLE_MEMBER,
+            ]),
+        ]);
+    }
+
     public function removeMember(Request $request, int $id, int $userId): JsonResponse
     {
         $user = $this->actor($request);

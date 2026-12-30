@@ -20,6 +20,7 @@ Route::middleware(['auth:sanctum', 'checkLatestToken', 'generalBan', 'update.las
         Route::post('/requests/{requestId}/accept', [FamilyController::class, 'accept'])->whereNumber('requestId');
         Route::post('/requests/{requestId}/reject', [FamilyController::class, 'reject'])->whereNumber('requestId');
         Route::post('/{id}/leave', [FamilyController::class, 'leave'])->whereNumber('id');
+        Route::post('/{id}/members/add', [FamilyController::class, 'addMember'])->whereNumber('id');
         Route::post('/{id}/members/{userId}/remove', [FamilyController::class, 'removeMember'])->whereNumber('id')->whereNumber('userId');
         Route::post('/{id}/members/{userId}/role', [FamilyController::class, 'setRole'])->whereNumber('id')->whereNumber('userId');
         Route::post('/{id}/report', [FamilyController::class, 'report'])->whereNumber('id');
