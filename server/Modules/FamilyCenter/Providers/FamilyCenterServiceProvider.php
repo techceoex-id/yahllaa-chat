@@ -35,8 +35,20 @@ class FamilyCenterServiceProvider extends ServiceProvider
         User::resolveRelationUsing('family', fn (User $u) => $u->belongsTo(Family::class, 'family_id'));
         User::resolveRelationUsing('familyMembership', fn (User $u) => $u->hasOne(FamilyMember::class, 'user_id'));
 
-        $familyData = static function (User $user): array {
-            $membership = FamilyMember::query()->where('user_id', $user->id)->first();
+        $familyData = static function (object $user): array {
+            if ($user instanceof User) {
+                $userId = (int) $user->id;
+            } elseif (isset($user->user_id) && (int) $user->user_id > 0) {
+                $userId = (int) $user->user_id;
+            } elseif (isset($user->id)) {
+                $userId = (int) $user->id;
+            } else {
+                return ['family_data' => null];
+            }
+            if ($userId <= 0) {
+                return ['family_data' => null];
+            }
+            $membership = FamilyMember::query()->where('user_id', $userId)->first();
             if (! $membership) {
                 return ['family_data' => null];
             }
