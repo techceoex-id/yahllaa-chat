@@ -37,10 +37,11 @@ class WeeklyStarController extends Controller
             'end_at' => now()->endOfWeek(),
         ]);
         $gifts = $this->giftOptions();
+        $wares = $this->wareOptions();
 
         return $content
             ->title('Tambah Edisi Weekly Star')
-            ->body(view('event_weekly_star::admin.form', compact('edition', 'gifts')));
+            ->body(view('event_weekly_star::admin.form', compact('edition', 'gifts', 'wares')));
     }
 
     public function store(Request $request): RedirectResponse
@@ -55,10 +56,11 @@ class WeeklyStarController extends Controller
     {
         $edition = WeeklyStarEdition::query()->with(['rankPrizes', 'targetPrizes'])->findOrFail($id);
         $gifts = $this->giftOptions();
+        $wares = $this->wareOptions();
 
         return $content
             ->title('Edit Edisi Weekly Star')
-            ->body(view('event_weekly_star::admin.form', compact('edition', 'gifts')));
+            ->body(view('event_weekly_star::admin.form', compact('edition', 'gifts', 'wares')));
     }
 
     public function update(Request $request, $id): RedirectResponse
@@ -119,12 +121,16 @@ class WeeklyStarController extends Controller
             'rank_prizes.*.rank_to' => ['nullable', 'integer', 'min:1'],
             'rank_prizes.*.prize_name' => ['nullable', 'string', 'max:150'],
             'rank_prizes.*.coins' => ['nullable', 'integer', 'min:0'],
+            'rank_prizes.*.ware_id' => ['nullable', 'integer'],
+            'rank_prizes.*.ware_days' => ['nullable', 'integer', 'min:1'],
             'rank_prizes.*.description' => ['nullable', 'string'],
             'target_prizes' => ['nullable', 'array'],
             'target_prizes.*.board' => ['nullable', 'in:sender,receiver,both'],
             'target_prizes.*.target_value' => ['nullable', 'integer', 'min:1'],
             'target_prizes.*.prize_name' => ['nullable', 'string', 'max:150'],
             'target_prizes.*.coins' => ['nullable', 'integer', 'min:0'],
+            'target_prizes.*.ware_id' => ['nullable', 'integer'],
+            'target_prizes.*.ware_days' => ['nullable', 'integer', 'min:1'],
             'target_prizes.*.description' => ['nullable', 'string'],
         ]);
 
@@ -154,12 +160,24 @@ class WeeklyStarController extends Controller
         ]);
         $edition->save();
 
+        $wareNames = [];
+        foreach ($this->wareOptions() as $ware) {
+            $wareNames[(int) $ware->id] = (string) $ware->name;
+        }
+
         $edition->rankPrizes()->delete();
         foreach ($data['rank_prizes'] ?? [] as $row) {
             $prizeName = trim((string) ($row['prize_name'] ?? ''));
             $coins = (int) ($row['coins'] ?? 0);
-            if ($prizeName === '' && $coins === 0) {
+            $wareId = (int) ($row['ware_id'] ?? 0);
+            if ($wareId <= 0) {
+                $wareId = null;
+            }
+            if ($prizeName === '' && $coins === 0 && $wareId === null) {
                 continue;
+            }
+            if ($prizeName === '' && $wareId !== null) {
+                $prizeName = $wareNames[$wareId] ?? ('Store item #' . $wareId);
             }
             $rankFrom = max(1, (int) ($row['rank_from'] ?? 1));
             $rankTo = max($rankFrom, (int) ($row['rank_to'] ?? $rankFrom));
@@ -169,6 +187,8 @@ class WeeklyStarController extends Controller
                 'rank_to' => $rankTo,
                 'prize_name' => $prizeName !== '' ? $prizeName : 'Hadiah',
                 'coins' => max(0, $coins),
+                'ware_id' => $wareId,
+                'ware_days' => ! empty($row['ware_days']) ? max(1, (int) $row['ware_days']) : null,
                 'description' => $row['description'] ?? null,
             ]);
         }
@@ -177,8 +197,15 @@ class WeeklyStarController extends Controller
         foreach ($data['target_prizes'] ?? [] as $row) {
             $prizeName = trim((string) ($row['prize_name'] ?? ''));
             $coins = (int) ($row['coins'] ?? 0);
-            if ($prizeName === '' && $coins === 0) {
+            $wareId = (int) ($row['ware_id'] ?? 0);
+            if ($wareId <= 0) {
+                $wareId = null;
+            }
+            if ($prizeName === '' && $coins === 0 && $wareId === null) {
                 continue;
+            }
+            if ($prizeName === '' && $wareId !== null) {
+                $prizeName = $wareNames[$wareId] ?? ('Store item #' . $wareId);
             }
             $target = (int) ($row['target_value'] ?? 0);
             if ($target <= 0) {
@@ -189,6 +216,8 @@ class WeeklyStarController extends Controller
                 'target_value' => $target,
                 'prize_name' => $prizeName !== '' ? $prizeName : 'Hadiah Target',
                 'coins' => max(0, $coins),
+                'ware_id' => $wareId,
+                'ware_days' => ! empty($row['ware_days']) ? max(1, (int) $row['ware_days']) : null,
                 'description' => $row['description'] ?? null,
             ]);
         }
@@ -198,6 +227,15 @@ class WeeklyStarController extends Controller
     {
         try {
             return DB::table('gifts')->orderBy('sort')->orderBy('id')->get(['id', 'name', 'price'])->all();
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    private function wareOptions(): array
+    {
+        try {
+            return DB::table('wares')->whereIn('type', [4, 5, 6, 28])->orderBy('type')->orderBy('name')->get(['id', 'name', 'type', 'expire', 'show_img', 'price'])->all();
         } catch (\Throwable) {
             return [];
         }

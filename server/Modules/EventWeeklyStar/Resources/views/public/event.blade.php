@@ -107,6 +107,9 @@
                                 </div>
                                 <div class="name">
                                     {{ $prize->prize_name }}
+                                    @if ($prize->ware_id)
+                                        <div class="desc">Hadiah Store</div>
+                                    @endif
                                     @if ($prize->description)
                                         <div class="desc">{{ $prize->description }}</div>
                                     @endif
@@ -132,6 +135,9 @@
                     </div>
                     <div class="name">
                         Target {{ number_format((int) $prize->target_value, 0, ',', '.') }} — {{ $prize->prize_name }}
+                        @if ($prize->ware_id)
+                            <div class="desc">Hadiah Store</div>
+                        @endif
                         @if ($prize->description)
                             <div class="desc">{{ $prize->description }}</div>
                         @endif

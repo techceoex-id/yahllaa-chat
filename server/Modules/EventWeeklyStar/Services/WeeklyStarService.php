@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\EventWeeklyStar\Services;
 
 use App\Models\User;
+use App\Support\FeatureCalls;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -137,6 +138,8 @@ class WeeklyStarService
                         null,
                         $prize->prize_name,
                         (int) $prize->coins,
+                        $prize->ware_id ? (int) $prize->ware_id : null,
+                        $prize->ware_days ? (int) $prize->ware_days : null,
                         'rank:' . $prize->id . ':' . $board . ':' . $rank . ':' . $row['user_id']
                     );
                     $totals[$result]++;
@@ -161,6 +164,8 @@ class WeeklyStarService
                         (int) $prize->target_value,
                         $prize->prize_name,
                         (int) $prize->coins,
+                        $prize->ware_id ? (int) $prize->ware_id : null,
+                        $prize->ware_days ? (int) $prize->ware_days : null,
                         'target:' . $prize->id . ':' . $board . ':' . $row['user_id']
                     );
                     $totals[$result]++;
@@ -185,6 +190,8 @@ class WeeklyStarService
         ?int $targetValue,
         string $prizeName,
         int $coins,
+        ?int $wareId,
+        ?int $wareDays,
         string $suffix
     ): string {
         $awardKey = 'ws:' . $edition->id . ':' . $suffix;
@@ -192,6 +199,7 @@ class WeeklyStarService
             return 'skipped';
         }
 
+        $hasAutomaticPrize = $coins > 0 || $wareId !== null;
         $award = WeeklyStarAward::query()->create([
             'edition_id' => $edition->id,
             'user_id' => $userId,
@@ -201,11 +209,13 @@ class WeeklyStarService
             'target_value' => $targetValue,
             'prize_name' => $prizeName,
             'coins' => $coins,
-            'status' => $coins > 0 ? 'pending' : 'manual',
+            'ware_id' => $wareId,
+            'ware_days' => $wareDays,
+            'status' => $hasAutomaticPrize ? 'pending' : 'manual',
             'award_key' => $awardKey,
         ]);
 
-        if ($coins <= 0) {
+        if (! $hasAutomaticPrize) {
             return 'pending';
         }
 
@@ -214,28 +224,61 @@ class WeeklyStarService
             return 'pending';
         }
 
-        try {
-            CoinCredit::credit(
-                $user,
-                $coins,
-                UserCoinLogType::WEEKLY_STAR,
-                $prizeName,
-                'weekly-star:' . $awardKey
-            );
+        $allOk = true;
+
+        if ($coins > 0) {
+            try {
+                CoinCredit::credit(
+                    $user,
+                    $coins,
+                    UserCoinLogType::WEEKLY_STAR,
+                    $prizeName,
+                    'weekly-star:' . $awardKey
+                );
+            } catch (\Throwable $e) {
+                $allOk = false;
+                Log::warning('Weekly Star coin prize payout failed', [
+                    'award_id' => $award->id,
+                    'edition_id' => $edition->id,
+                    'user_id' => $userId,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        if ($wareId !== null) {
+            try {
+                $granted = FeatureCalls::has('mall.grant_ware')
+                    && FeatureCalls::call('mall.grant_ware', false, $user, $wareId, $wareDays, 'weekly-star');
+                if (! $granted) {
+                    $allOk = false;
+                    Log::warning('Weekly Star store prize grant failed', [
+                        'award_id' => $award->id,
+                        'edition_id' => $edition->id,
+                        'user_id' => $userId,
+                        'ware_id' => $wareId,
+                    ]);
+                }
+            } catch (\Throwable $e) {
+                $allOk = false;
+                Log::warning('Weekly Star store prize grant error', [
+                    'award_id' => $award->id,
+                    'edition_id' => $edition->id,
+                    'user_id' => $userId,
+                    'ware_id' => $wareId,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        if ($allOk) {
             $award->status = 'paid';
             $award->paid_at = now();
             $award->save();
 
             return 'paid';
-        } catch (\Throwable $e) {
-            Log::warning('Weekly Star prize payout failed', [
-                'award_id' => $award->id,
-                'edition_id' => $edition->id,
-                'user_id' => $userId,
-                'error' => $e->getMessage(),
-            ]);
-
-            return 'pending';
         }
+
+        return 'pending';
     }
 }
