@@ -1,0 +1,14 @@
+{
+    "name": "EventWeeklyStar",
+    "alias": "eventweeklystar",
+    "description": "Weekly Star event with special editions, banners, rules, rank prizes and achievement targets.",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\EventWeeklyStar\\Providers\\EventWeeklyStarServiceProvider",
+        "Modules\\EventWeeklyStar\\Providers\\RouteServiceProvider"
+    ],
+    "aliases": {},
+    "files": [],
+    "requires": []
+}

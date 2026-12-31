@@ -1,0 +1,177 @@
+@php
+    $rankPrizes = old('rank_prizes', $edition->exists ? $edition->rankPrizes->map(fn ($p) => [
+        'board' => $p->board,
+        'rank_from' => $p->rank_from,
+        'rank_to' => $p->rank_to,
+        'prize_name' => $p->prize_name,
+        'coins' => $p->coins,
+        'description' => $p->description,
+    ])->all() : [['board' => 'sender', 'rank_from' => 1, 'rank_to' => 1, 'prize_name' => 'Top 1', 'coins' => 0, 'description' => '']]);
+    $targetPrizes = old('target_prizes', $edition->exists ? $edition->targetPrizes->map(fn ($p) => [
+        'board' => $p->board,
+        'target_value' => $p->target_value,
+        'prize_name' => $p->prize_name,
+        'coins' => $p->coins,
+        'description' => $p->description,
+    ])->all() : []);
+    $selectedGifts = array_map('intval', old('gift_ids', $edition->gift_ids ?? []));
+@endphp
+
+<x-panel.page-head :title="$edition->exists ? 'Edit Edisi Weekly Star' : 'Tambah Edisi Weekly Star'" description="Edisi bisa berupa Weekly Star biasa atau edisi spesial seperti Tahun Baru." />
+
+@if ($errors->any())
+    <div class="pnl-card" style="border-left:4px solid #dc2626;color:#991b1b">
+        @foreach ($errors->all() as $error)
+            <div>{{ $error }}</div>
+        @endforeach
+    </div>
+@endif
+
+<form method="POST" enctype="multipart/form-data"
+      action="{{ $edition->exists ? route('admin.weekly-star.update', $edition->id) : route('admin.weekly-star.store') }}">
+    @csrf
+    @if ($edition->exists)
+        @method('PUT')
+    @endif
+
+    <div class="pnl-card">
+        <h3>Informasi Edisi</h3>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+            <label>Judul edisi *
+                <input class="form-control" name="title" value="{{ old('title', $edition->title) }}" required maxlength="150" placeholder="Weekly Star / Weekly Star Special Tahun Baru">
+            </label>
+            <label>Subjudul
+                <input class="form-control" name="subtitle" value="{{ old('subtitle', $edition->subtitle) }}" maxlength="255" placeholder="Contoh: Edisi Spesial Tahun Baru 2027">
+            </label>
+            <label>Status
+                <select class="form-control" name="status">
+                    <option value="active" @selected(old('status', $edition->status) === 'active')>Aktif</option>
+                    <option value="inactive" @selected(old('status', $edition->status) === 'inactive')>Nonaktif</option>
+                </select>
+            </label>
+            <label>Mulai *
+                <input class="form-control" type="datetime-local" name="start_at" value="{{ old('start_at', $edition->start_at ? $edition->start_at->format('Y-m-d\TH:i') : '') }}" required>
+            </label>
+            <label>Selesai *
+                <input class="form-control" type="datetime-local" name="end_at" value="{{ old('end_at', $edition->end_at ? $edition->end_at->format('Y-m-d\TH:i') : '') }}" required>
+            </label>
+            <label>Banner URL
+                <input class="form-control" name="banner_url" value="{{ old('banner_url', $edition->banner_url) }}" maxlength="500" placeholder="https://... atau kosongkan">
+            </label>
+            <label>Upload Banner (gambar)
+                <input class="form-control" type="file" name="banner_file" accept="image/*">
+            </label>
+        </div>
+        @if ($edition->banner_url)
+            <div style="margin-top:10px">
+                <div style="font-size:12px;opacity:.7">Banner saat ini:</div>
+                <img src="{{ str_starts_with($edition->banner_url, 'http') ? $edition->banner_url : asset($edition->banner_url) }}" alt="Banner" style="max-width:320px;max-height:160px;border-radius:8px">
+            </div>
+        @endif
+    </div>
+
+    <div class="pnl-card">
+        <h3>Gift yang Dihitung</h3>
+        <div style="font-size:12px;opacity:.75;margin-bottom:8px">Pilih gift yang masuk perhitungan. Kosongkan untuk menghitung semua gift.</div>
+        <select class="form-control" name="gift_ids[]" multiple size="8" style="min-height:160px">
+            @foreach ($gifts as $gift)
+                <option value="{{ $gift->id }}" @selected(in_array((int) $gift->id, $selectedGifts, true))>
+                    #{{ $gift->id }} — {{ $gift->name }} ({{ number_format((int) $gift->price) }})
+                </option>
+            @endforeach
+        </select>
+    </div>
+
+    <div class="pnl-card">
+        <h3>Aturan / Rules</h3>
+        <div style="display:grid;grid-template-columns:1fr;gap:10px">
+            <label>Rules Bahasa Indonesia
+                <textarea class="form-control" name="rules_id" rows="5">{{ old('rules_id', $edition->rules_id) }}</textarea>
+            </label>
+            <label>Rules English
+                <textarea class="form-control" name="rules_en" rows="4">{{ old('rules_en', $edition->rules_en) }}</textarea>
+            </label>
+            <label>Rules Arabic
+                <textarea class="form-control" name="rules_ar" rows="3" dir="rtl">{{ old('rules_ar', $edition->rules_ar) }}</textarea>
+            </label>
+        </div>
+    </div>
+
+    <div class="pnl-card">
+        <h3>Hadiah Peringkat (Top 1, Top 2, dst)</h3>
+        <div style="font-size:12px;opacity:.75;margin-bottom:8px">Pilih board: Pengirim (sender), Penerima (receiver), atau keduanya. Rank From–To bisa dipakai untuk rentang, misal Top 2–3.</div>
+        <div id="rank-prizes">
+            @foreach ($rankPrizes as $i => $row)
+                <div class="prize-row" style="display:grid;grid-template-columns:120px 90px 90px 1.3fr 110px 1.5fr 40px;gap:8px;margin-bottom:8px;align-items:center">
+                    <select class="form-control" name="rank_prizes[{{ $i }}][board]">
+                        <option value="sender" @selected(($row['board'] ?? 'sender') === 'sender')>Pengirim</option>
+                        <option value="receiver" @selected(($row['board'] ?? '') === 'receiver')>Penerima</option>
+                        <option value="both" @selected(($row['board'] ?? '') === 'both')>Keduanya</option>
+                    </select>
+                    <input class="form-control" type="number" min="1" name="rank_prizes[{{ $i }}][rank_from]" value="{{ $row['rank_from'] ?? 1 }}" placeholder="Dari">
+                    <input class="form-control" type="number" min="1" name="rank_prizes[{{ $i }}][rank_to]" value="{{ $row['rank_to'] ?? 1 }}" placeholder="Sampai">
+                    <input class="form-control" name="rank_prizes[{{ $i }}][prize_name]" value="{{ $row['prize_name'] ?? '' }}" placeholder="Nama hadiah, mis. Top 1">
+                    <input class="form-control" type="number" min="0" name="rank_prizes[{{ $i }}][coins]" value="{{ $row['coins'] ?? 0 }}" placeholder="Coins">
+                    <input class="form-control" name="rank_prizes[{{ $i }}][description]" value="{{ $row['description'] ?? '' }}" placeholder="Keterangan (opsional)">
+                    <button type="button" class="pnl-btn pnl-btn--sm" onclick="this.closest('.prize-row').remove()">×</button>
+                </div>
+            @endforeach
+        </div>
+        <button type="button" class="pnl-btn pnl-btn--sm" onclick="addRankRow()">+ Tambah Hadiah Peringkat</button>
+    </div>
+
+    <div class="pnl-card">
+        <h3>Target Pencapaian</h3>
+        <div style="font-size:12px;opacity:.75;margin-bottom:8px">User yang mencapai total nilai gift tertentu (pada board pengirim/penerima) mendapatkan hadiah. Contoh: target 1.000.000 dapat 500 coins.</div>
+        <div id="target-prizes">
+            @foreach ($targetPrizes as $i => $row)
+                <div class="prize-row" style="display:grid;grid-template-columns:120px 140px 1.3fr 110px 1.5fr 40px;gap:8px;margin-bottom:8px;align-items:center">
+                    <select class="form-control" name="target_prizes[{{ $i }}][board]">
+                        <option value="sender" @selected(($row['board'] ?? 'sender') === 'sender')>Pengirim</option>
+                        <option value="receiver" @selected(($row['board'] ?? '') === 'receiver')>Penerima</option>
+                        <option value="both" @selected(($row['board'] ?? '') === 'both')>Keduanya</option>
+                    </select>
+                    <input class="form-control" type="number" min="1" name="target_prizes[{{ $i }}][target_value]" value="{{ $row['target_value'] ?? '' }}" placeholder="Target nilai">
+                    <input class="form-control" name="target_prizes[{{ $i }}][prize_name]" value="{{ $row['prize_name'] ?? '' }}" placeholder="Nama hadiah target">
+                    <input class="form-control" type="number" min="0" name="target_prizes[{{ $i }}][coins]" value="{{ $row['coins'] ?? 0 }}" placeholder="Coins">
+                    <input class="form-control" name="target_prizes[{{ $i }}][description]" value="{{ $row['description'] ?? '' }}" placeholder="Keterangan (opsional)">
+                    <button type="button" class="pnl-btn pnl-btn--sm" onclick="this.closest('.prize-row').remove()">×</button>
+                </div>
+            @endforeach
+        </div>
+        <button type="button" class="pnl-btn pnl-btn--sm" onclick="addTargetRow()">+ Tambah Target Pencapaian</button>
+    </div>
+
+    <div style="display:flex;gap:10px;margin-bottom:30px">
+        <button class="pnl-btn pnl-btn--primary" type="submit">Simpan</button>
+        <a class="pnl-btn" href="{{ route('admin.weekly-star.index') }}">Kembali</a>
+    </div>
+</form>
+
+<script>
+let rankIndex = {{ count($rankPrizes) }};
+let targetIndex = {{ count($targetPrizes) }};
+function addRankRow() {
+    const i = rankIndex++;
+    const html = '<div class="prize-row" style="display:grid;grid-template-columns:120px 90px 90px 1.3fr 110px 1.5fr 40px;gap:8px;margin-bottom:8px;align-items:center">'
+        + '<select class="form-control" name="rank_prizes[' + i + '][board]"><option value="sender">Pengirim</option><option value="receiver">Penerima</option><option value="both">Keduanya</option></select>'
+        + '<input class="form-control" type="number" min="1" name="rank_prizes[' + i + '][rank_from]" value="1" placeholder="Dari">'
+        + '<input class="form-control" type="number" min="1" name="rank_prizes[' + i + '][rank_to]" value="1" placeholder="Sampai">'
+        + '<input class="form-control" name="rank_prizes[' + i + '][prize_name]" placeholder="Nama hadiah">'
+        + '<input class="form-control" type="number" min="0" name="rank_prizes[' + i + '][coins]" value="0" placeholder="Coins">'
+        + '<input class="form-control" name="rank_prizes[' + i + '][description]" placeholder="Keterangan (opsional)">'
+        + '<button type="button" class="pnl-btn pnl-btn--sm" onclick="this.closest(\\'.prize-row\\').remove()">×</button></div>';
+    document.getElementById('rank-prizes').insertAdjacentHTML('beforeend', html);
+}
+function addTargetRow() {
+    const i = targetIndex++;
+    const html = '<div class="prize-row" style="display:grid;grid-template-columns:120px 140px 1.3fr 110px 1.5fr 40px;gap:8px;margin-bottom:8px;align-items:center">'
+        + '<select class="form-control" name="target_prizes[' + i + '][board]"><option value="sender">Pengirim</option><option value="receiver">Penerima</option><option value="both">Keduanya</option></select>'
+        + '<input class="form-control" type="number" min="1" name="target_prizes[' + i + '][target_value]" placeholder="Target nilai">'
+        + '<input class="form-control" name="target_prizes[' + i + '][prize_name]" placeholder="Nama hadiah target">'
+        + '<input class="form-control" type="number" min="0" name="target_prizes[' + i + '][coins]" value="0" placeholder="Coins">'
+        + '<input class="form-control" name="target_prizes[' + i + '][description]" placeholder="Keterangan (opsional)">'
+        + '<button type="button" class="pnl-btn pnl-btn--sm" onclick="this.closest(\\'.prize-row\\').remove()">×</button></div>';
+    document.getElementById('target-prizes').insertAdjacentHTML('beforeend', html);
+}
+</script>
