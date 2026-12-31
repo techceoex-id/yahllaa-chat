@@ -19,7 +19,7 @@
 
 <x-panel.page-head :title="$edition->exists ? 'Edit Edisi Weekly Star' : 'Tambah Edisi Weekly Star'" description="Edisi bisa berupa Weekly Star biasa atau edisi spesial seperti Tahun Baru." />
 
-@if ($errors->any())
+@if (isset($errors) && $errors->any())
     <div class="pnl-card" style="border-left:4px solid #dc2626;color:#991b1b">
         @foreach ($errors->all() as $error)
             <div>{{ $error }}</div>

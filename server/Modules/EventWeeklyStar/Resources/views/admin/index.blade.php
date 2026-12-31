@@ -3,7 +3,7 @@
 @if (session('success'))
     <div class="pnl-card" style="border-left:4px solid #16a34a;color:#166534">{{ session('success') }}</div>
 @endif
-@if ($errors->any())
+@if (isset($errors) && $errors->any())
     <div class="pnl-card" style="border-left:4px solid #dc2626;color:#991b1b">
         @foreach ($errors->all() as $error)
             <div>{{ $error }}</div>
