@@ -336,7 +336,35 @@ class NotificationService {
     Methods.printLog("📥 Foreground push received. Raw data: ${message.data}");
     handlePushKind(message.data);
     PushKinds.notifyForeground(message.data);
+    final payload = PushPayload.normalize(message.data);
+    if (payload['notification_type'] == 'official_announcement' || payload['kind'] == 'official.announcement') {
+      unawaited(_showOfficialForegroundNotification(message, payload));
+      return;
+    }
     _showInAppNotice(message);
+  }
+
+  /// Official announcements show a real high-importance system notification even while the app is open.
+  Future<void> _showOfficialForegroundNotification(RemoteMessage message, Map<String, dynamic> payload) async {
+    final title = (message.notification?.title ?? payload['title'] ?? '').toString().trim();
+    final body = (message.notification?.body ?? payload['body'] ?? '').toString().trim();
+    if (title.isEmpty && body.isEmpty) return;
+    final rawId = int.tryParse('${payload['official_message_id'] ?? ''}');
+    final id = rawId != null ? (1000000000 + rawId) : DateTime.now().millisecondsSinceEpoch.remainder(1000000000);
+    try {
+      await localNotification.show(
+        id,
+        title.isEmpty ? body : title,
+        body,
+        NotificationDetails(
+          android: openDetails(channelDescription: _channelDescription),
+          iOS: const DarwinNotificationDetails(presentAlert: true, presentBadge: true, presentSound: true),
+        ),
+        payload: jsonEncode(message.data),
+      );
+    } catch (error, stack) {
+      Methods.recordNonFatal(error, stack, reason: 'official foreground notification');
+    }
   }
 
   /// The notice over the open app: the picture, the title and the line, and a tap opens the notification itself. A feature whose screen is

@@ -105,6 +105,7 @@ class SendFirebaseNotificationJob implements ShouldQueue
                 'data'         => $dataPayload,
             ];
 
+            $payload = \App\Services\Notifications\FirebaseNotificationService::withHeadsUp($payload);
             $payload = \App\Services\Notifications\FirebaseNotificationService::withImage($payload, $this->data);
             $payload = \App\Services\Notifications\FirebaseNotificationService::withColor($payload, $color);
             $payload = \App\Services\Notifications\FirebaseNotificationService::withTag($payload, $this->data);

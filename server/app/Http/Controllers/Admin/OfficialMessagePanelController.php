@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use Encore\Admin\Layout\Content;
 use Illuminate\Http\Request;
+use App\Models\User;
+use App\Services\Notifications\PushProviders;
+use App\Services\UserCounterServices;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -48,7 +51,7 @@ class OfficialMessagePanelController
             $buttonLabel = 'Update';
         }
 
-        DB::table('official_messages')->insert([
+        $messageId = DB::table('official_messages')->insertGetId([
             'title' => mb_substr($title, 0, 250),
             'title_ar' => mb_substr($title, 0, 250),
             'content' => $body,
@@ -70,6 +73,38 @@ class OfficialMessagePanelController
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+
+        $tokens = User::query()
+            ->when($userId > 0, fn ($q) => $q->where('id', $userId))
+            ->where('is_logout', 0)
+            ->whereNotNull('notification_id')
+            ->where('notification_id', '!=', '')
+            ->pluck('notification_id')
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($tokens !== []) {
+            $pushData = [
+                'official_message_id' => (string) $messageId,
+                'inbox_type' => '1',
+                'notification_type' => 'official_announcement',
+                'kind' => self::KIND,
+                'image' => $image,
+                'url' => $url,
+                'button_label' => $buttonLabel,
+                'action' => $url !== '' ? 'update' : '',
+            ];
+            (new PushProviders())->send($tokens, $title, $body, $pushData, [
+                'messageType' => 'official_announcement',
+                'notification_type' => 'official_announcement',
+            ]);
+        }
+
+        if ($userId > 0) {
+            (new UserCounterServices())->eventUser(User::query()->find($userId), 'official-messages', 1);
+        }
 
         admin_toastr('Pengumuman terkirim ke ' . ($userId > 0 ? ('user #' . $userId) : 'semua user'), 'success');
 

@@ -101,6 +101,21 @@ class FirebaseNotificationService
         return \App\Support\PanelColors::resolved()['light']['primary'];
     }
 
+    /** Android heads-up (floating) notification: high priority, the app's high-importance channel, sound and public visibility. */
+    public static function withHeadsUp(array $payload): array
+    {
+        $payload['android']['priority'] = 'HIGH';
+        $payload['android']['notification'] = array_merge($payload['android']['notification'] ?? [], [
+            'channel_id' => 'default_high_importance',
+            'notification_priority' => 'PRIORITY_HIGH',
+            'sound' => 'default',
+            'visibility' => 'PUBLIC',
+        ]);
+        $payload['apns']['headers']['apns-priority'] = '10';
+
+        return $payload;
+    }
+
     /** The colour of the small icon, on the place FCM v1 reads it (`android.notification.color`); a caller that sends many pushes passes the colour it read once. */
     public static function withColor(array $payload, ?string $color = null): array
     {
@@ -200,6 +215,7 @@ class FirebaseNotificationService
             $payload['data']['user'] = json_encode($userData);
         }
 
+        $payload = self::withHeadsUp($payload);
         $payload = self::withImage($payload, $data);
         $payload = self::withColor($payload);
         $payload = self::withTag($payload, $data);
