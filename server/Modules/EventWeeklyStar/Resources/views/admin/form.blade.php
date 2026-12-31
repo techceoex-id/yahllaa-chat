@@ -21,6 +21,7 @@
     $selectedGifts = array_map('intval', old('gift_ids', $edition->gift_ids ?? []));
     $wareList = $wares ?? [];
     $wareTypes = [4 => 'Frame Avatar', 5 => 'Bubble Chat', 6 => 'Entrance', 28 => 'Profile Frame'];
+    $wareJson = collect($wareList)->map(fn ($w) => ['id' => (int) $w->id, 'name' => (string) $w->name, 'type' => (int) $w->type, 'expire' => (int) $w->expire])->values()->all();
 @endphp
 
 <x-panel.page-head :title="$edition->exists ? 'Edit Edisi Weekly Star' : 'Tambah Edisi Weekly Star'" description="Edisi bisa berupa Weekly Star biasa atau edisi spesial seperti Tahun Baru." />
@@ -176,7 +177,7 @@
 </form>
 
 <script>
-const wareList = @json(collect($wareList)->map(fn ($w) => ['id' => (int) $w->id, 'name' => (string) $w->name, 'type' => (int) $w->type, 'expire' => (int) $w->expire])->values());
+const wareList = {!! json_encode($wareJson) !!};
 const wareTypeLabels = {4: 'Frame Avatar', 5: 'Bubble Chat', 6: 'Entrance', 28: 'Profile Frame'};
 let rankIndex = {{ count($rankPrizes) }};
 let targetIndex = {{ count($targetPrizes) }};
