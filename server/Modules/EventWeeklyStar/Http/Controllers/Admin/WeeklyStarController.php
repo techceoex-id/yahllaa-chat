@@ -49,7 +49,9 @@ class WeeklyStarController extends Controller
         $edition = new WeeklyStarEdition();
         $this->save($request, $edition);
 
-        return redirect()->route('admin.weekly-star.index')->with('success', 'Edisi Weekly Star berhasil dibuat.');
+        admin_toastr('Edisi Weekly Star berhasil dibuat.', 'success');
+
+        return redirect()->route('admin.weekly-star.index');
     }
 
     public function edit($id, Content $content)
@@ -68,7 +70,9 @@ class WeeklyStarController extends Controller
         $edition = WeeklyStarEdition::query()->findOrFail($id);
         $this->save($request, $edition);
 
-        return redirect()->route('admin.weekly-star.index')->with('success', 'Edisi Weekly Star berhasil diperbarui.');
+        admin_toastr('Edisi Weekly Star berhasil diperbarui.', 'success');
+
+        return redirect()->route('admin.weekly-star.index');
     }
 
     public function destroy($id): RedirectResponse
@@ -76,7 +80,9 @@ class WeeklyStarController extends Controller
         $edition = WeeklyStarEdition::query()->findOrFail($id);
         $edition->delete();
 
-        return redirect()->route('admin.weekly-star.index')->with('success', 'Edisi Weekly Star berhasil dihapus.');
+        admin_toastr('Edisi Weekly Star berhasil dihapus.', 'success');
+
+        return redirect()->route('admin.weekly-star.index');
     }
 
     public function settle($id, WeeklyStarService $service): RedirectResponse
@@ -84,10 +90,12 @@ class WeeklyStarController extends Controller
         $edition = WeeklyStarEdition::query()->findOrFail($id);
         $result = $service->settle($edition, true);
 
-        return redirect()->route('admin.weekly-star.awards', $edition->id)->with(
-            'success',
-            sprintf('Settle selesai: %d hadiah dibayar, %d menunggu/manual, %d dilewati.', $result['paid'], $result['pending'], $result['skipped'])
+        admin_toastr(
+            sprintf('Settle selesai: %d hadiah dibayar, %d menunggu/manual, %d dilewati.', $result['paid'], $result['pending'], $result['skipped']),
+            'success'
         );
+
+        return redirect()->route('admin.weekly-star.awards', $edition->id);
     }
 
     public function awards($id, Content $content)
