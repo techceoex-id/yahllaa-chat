@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use Encore\Admin\Layout\Content;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\EventWeeklyStar\Entities\WeeklyStarEdition;
@@ -168,6 +169,8 @@ class WeeklyStarController extends Controller
         ]);
         $edition->save();
 
+        $this->syncHomeCarouselBanner($edition);
+
         $wareNames = [];
         foreach ($this->wareOptions() as $ware) {
             $wareNames[(int) $ware->id] = (string) $ware->name;
@@ -229,6 +232,62 @@ class WeeklyStarController extends Controller
                 'description' => $row['description'] ?? null,
             ]);
         }
+    }
+
+    private function syncHomeCarouselBanner(WeeklyStarEdition $edition): void
+    {
+        if (! class_exists(\Modules\Banners\Entities\HomeCarousel::class)
+            || ! class_exists(\Modules\Banners\Entities\HomeCarouselDisplay::class)
+            || ! $edition->banner_url
+            || $edition->status !== 'active'
+            || ! $edition->end_at
+            || $edition->end_at->isPast()) {
+            return;
+        }
+
+        $img = str_starts_with((string) $edition->banner_url, 'http')
+            ? (string) $edition->banner_url
+            : url((string) $edition->banner_url);
+
+        $carousel = \Modules\Banners\Entities\HomeCarousel::query()
+            ->where('type', 'event')
+            ->where('event_type', 'weekly_star')
+            ->orderByDesc('id')
+            ->first();
+
+        if (! $carousel) {
+            $carousel = new \Modules\Banners\Entities\HomeCarousel();
+            $carousel->type = 'event';
+            $carousel->event_type = 'weekly_star';
+            $carousel->input = 0;
+            $carousel->sort = 0;
+        }
+
+        $carousel->img = $img;
+        $carousel->url = url('/events/weekly-star');
+        $carousel->enable = 1;
+        $carousel->save();
+
+        $display = \Modules\Banners\Entities\HomeCarouselDisplay::query()
+            ->where('home_carousel_id', $carousel->id)
+            ->where('display_type', 'rooms_list')
+            ->first();
+
+        if (! $display) {
+            $display = new \Modules\Banners\Entities\HomeCarouselDisplay();
+            $display->home_carousel_id = $carousel->id;
+            $display->display_type = 'rooms_list';
+            $display->duration = 0;
+            $display->duration_unit = 'lifetime';
+        }
+
+        $display->status = 1;
+        $display->save();
+
+        $display->end_at = $edition->end_at;
+        $display->save();
+
+        Cache::forever('home_carousels_ver', (string) microtime(true));
     }
 
     private function giftOptions(): array

@@ -43,5 +43,15 @@ class EventWeeklyStarServiceProvider extends ServiceProvider
                 static fn (): ?array => WeeklyStarService::cardWindow()
             );
         }
+
+        if (class_exists(\App\Support\BannerEventTargets::class)) {
+            \App\Support\BannerEventTargets::announce(
+                'weekly_star',
+                'events',
+                'eventweeklystar::hub.title',
+                [\App\Support\BannerEventTargets::CAROUSEL, \App\Support\BannerEventTargets::SPLASH],
+                static fn (object $banner): string => url('/events/weekly-star')
+            );
+        }
     }
 }
