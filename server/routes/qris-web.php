@@ -22,6 +22,7 @@ Route::group([
     'middleware' => ['web', 'admin', 'adminIp', 'multiLanguage'],
 ], function () {
     Route::get('dana-orders', [\App\Http\Controllers\DanaAdminController::class, 'index']);
+    Route::get('dana-requests', fn () => redirect('/admin/dana-orders'));
     Route::post('dana-orders/{id}/approve', [\App\Http\Controllers\DanaAdminController::class, 'approve'])->where('id', '[0-9]{1,18}');
     Route::post('dana-orders/{id}/reject', [\App\Http\Controllers\DanaAdminController::class, 'reject'])->where('id', '[0-9]{1,18}');
 });
