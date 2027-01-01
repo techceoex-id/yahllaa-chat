@@ -199,7 +199,7 @@ function addRankRow() {
         + '<select class="form-control" style="flex:2 1 220px" name="rank_prizes[' + i + '][ware_id]">' + wareOptionsHtml() + '</select>'
         + '<input class="form-control" style="flex:1 1 100px" type="number" min="1" name="rank_prizes[' + i + '][ware_days]" placeholder="Hari (opsional)">'
         + '<input class="form-control" style="flex:1 1 160px" name="rank_prizes[' + i + '][description]" placeholder="Keterangan (opsional)">'
-        + '<button type="button" class="pnl-btn pnl-btn--sm" onclick="this.closest(\\'.prize-row\\').remove()">×</button></div>';
+        + '<button type="button" class="pnl-btn pnl-btn--sm" onclick="this.parentNode.remove()">×</button></div>';
     document.getElementById('rank-prizes').insertAdjacentHTML('beforeend', html);
 }
 function addTargetRow() {
@@ -212,7 +212,7 @@ function addTargetRow() {
         + '<select class="form-control" style="flex:2 1 220px" name="target_prizes[' + i + '][ware_id]">' + wareOptionsHtml() + '</select>'
         + '<input class="form-control" style="flex:1 1 100px" type="number" min="1" name="target_prizes[' + i + '][ware_days]" placeholder="Hari (opsional)">'
         + '<input class="form-control" style="flex:1 1 160px" name="target_prizes[' + i + '][description]" placeholder="Keterangan (opsional)">'
-        + '<button type="button" class="pnl-btn pnl-btn--sm" onclick="this.closest(\\'.prize-row\\').remove()">×</button></div>';
+        + '<button type="button" class="pnl-btn pnl-btn--sm" onclick="this.parentNode.remove()">×</button></div>';
     document.getElementById('target-prizes').insertAdjacentHTML('beforeend', html);
 }
 </script>
