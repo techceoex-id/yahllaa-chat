@@ -337,11 +337,13 @@ $t = $labels[$lang] ?? $labels['id'];
         .lb-rank.top3 { background: linear-gradient(180deg, #e5aa72, #a96328); color: #331400; border-color: #ffd2a1; }
         .lb-avatar {
             width: 32px; height: 32px; border-radius: 50%; flex: 0 0 auto;
-            display: grid; place-items: center;
+            display: grid; place-items: center; overflow: hidden;
             font-size: 12px; font-weight: 800; color: #fff4d5;
             background: linear-gradient(135deg, #a92b37, #4e0a14);
             border: 1px solid rgba(255, 225, 160, .35);
         }
+        .lb-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .lb-avatar .lb-initial { display: grid; place-items: center; width: 100%; height: 100%; }
         .lb-main { flex: 1; min-width: 0; }
         .lb-name { font-size: 12px; font-weight: 700; color: #fff4dd; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .lb-uid { font-size: 9px; color: var(--muted); margin-top: 1px; }
@@ -522,12 +524,20 @@ $t = $labels[$lang] ?? $labels['id'];
             <div class="lb-tabs">
                 <button type="button" class="lb-tab active" data-board="sender">{{ $t['sender'] }}</button>
                 <button type="button" class="lb-tab" data-board="receiver">{{ $t['receiver'] }}</button>
+                <button type="button" class="lb-tab" data-board="rules">{{ $t['rules'] }}</button>
             </div>
             <div id="board-sender">
                 @forelse ($sender as $i => $row)
                     <div class="lb-row">
                         <div class="lb-rank {{ $i === 0 ? 'top1' : ($i === 1 ? 'top2' : ($i === 2 ? 'top3' : '')) }}">{{ $i + 1 }}</div>
-                        <div class="lb-avatar">{{ mb_strtoupper(mb_substr((string) $row['name'], 0, 1)) }}</div>
+                        <div class="lb-avatar">
+                            @if (!empty($row['avatar']))
+                                <img src="{{ $row['avatar'] }}" alt="{{ $row['name'] }}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid';">
+                                <span class="lb-initial" style="display:none">{{ mb_strtoupper(mb_substr((string) $row['name'], 0, 1)) }}</span>
+                            @else
+                                <span class="lb-initial">{{ mb_strtoupper(mb_substr((string) $row['name'], 0, 1)) }}</span>
+                            @endif
+                        </div>
                         <div class="lb-main">
                             <div class="lb-name">{{ $row['name'] }}</div>
                             @if (!empty($row['uid']))<div class="lb-uid">UID {{ $row['uid'] }}</div>@endif
@@ -542,7 +552,14 @@ $t = $labels[$lang] ?? $labels['id'];
                 @forelse ($receiver as $i => $row)
                     <div class="lb-row">
                         <div class="lb-rank {{ $i === 0 ? 'top1' : ($i === 1 ? 'top2' : ($i === 2 ? 'top3' : '')) }}">{{ $i + 1 }}</div>
-                        <div class="lb-avatar">{{ mb_strtoupper(mb_substr((string) $row['name'], 0, 1)) }}</div>
+                        <div class="lb-avatar">
+                            @if (!empty($row['avatar']))
+                                <img src="{{ $row['avatar'] }}" alt="{{ $row['name'] }}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid';">
+                                <span class="lb-initial" style="display:none">{{ mb_strtoupper(mb_substr((string) $row['name'], 0, 1)) }}</span>
+                            @else
+                                <span class="lb-initial">{{ mb_strtoupper(mb_substr((string) $row['name'], 0, 1)) }}</span>
+                            @endif
+                        </div>
                         <div class="lb-main">
                             <div class="lb-name">{{ $row['name'] }}</div>
                             @if (!empty($row['uid']))<div class="lb-uid">UID {{ $row['uid'] }}</div>@endif
@@ -552,6 +569,9 @@ $t = $labels[$lang] ?? $labels['id'];
                 @empty
                     <div class="empty">{{ $t['empty_receiver'] }}</div>
                 @endforelse
+            </div>
+            <div id="board-rules" class="hidden">
+                <div class="rules">{{ $rules ?: $t['rules_empty'] }}</div>
             </div>
         </div>
     </section>
@@ -614,6 +634,7 @@ $t = $labels[$lang] ?? $labels['id'];
             const board = btn.getAttribute('data-board');
             document.getElementById('board-sender').classList.toggle('hidden', board !== 'sender');
             document.getElementById('board-receiver').classList.toggle('hidden', board !== 'receiver');
+            document.getElementById('board-rules').classList.toggle('hidden', board !== 'rules');
         });
     });
 })();

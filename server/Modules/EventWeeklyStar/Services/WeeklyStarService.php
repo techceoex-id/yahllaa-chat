@@ -71,10 +71,14 @@ class WeeklyStarService
         return $rows->map(function ($row) use ($users): array {
             $user = $users->get($row->user_id);
 
+            $avatarPath = $user ? \App\Support\Avatar::of($user) : null;
+            $avatarUrl = $avatarPath ? (string) getImagePath($avatarPath) : '';
+
             return [
                 'user_id' => (int) $row->user_id,
                 'name' => (string) ($user->name ?? ('User #' . $row->user_id)),
                 'uid' => (string) ($user->uid ?? ''),
+                'avatar' => $avatarUrl,
                 'total' => (float) $row->total,
             ];
         })->all();
