@@ -33,6 +33,29 @@ String eventPageUrl(String url, {String? baseUrl}) {
   return withAppLook(originalUri.replace(queryParameters: params).toString(), baseUrl: baseUrl);
 }
 
+/// Whether [url] is an event page of this app's own server (`/events` or
+/// `/events/...`): such a link opens inside the app's event webview instead of
+/// the external browser.
+bool isOwnServerEventUrl(String? url, {String? baseUrl}) {
+  final uri = Uri.tryParse(url?.trim() ?? '');
+  if (uri == null || !isOwnServerPage(uri, baseUrl: baseUrl)) return false;
+  final path = uri.path.toLowerCase();
+  return path == '/events' || path.startsWith('/events/');
+}
+
+/// Opens a link that came from an official notification or an inbox message:
+/// an event page on this app's own server opens in the in-app webview with the
+/// session attached, every other link opens in the browser as before.
+void openNotificationLink(BuildContext context, String? url) {
+  final link = url?.trim() ?? '';
+  if (link.isEmpty) return;
+  if (isOwnServerEventUrl(link)) {
+    openEventPage(context, link);
+    return;
+  }
+  Methods.safeLaunchUrl(link);
+}
+
 /// What a winner push does: opens the event page the push carries, and stays
 /// where it is when the push has no link.
 void openEventPush(NavigatorState nav, Map<String, dynamic> data, {String? baseUrl}) {

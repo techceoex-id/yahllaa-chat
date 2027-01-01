@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:general/src/components/web_view/open_event_page.dart';
 import 'package:general/src/core/index.dart';
 import 'package:general/src/features/layout/notifications/system_messages_source.dart';
 
@@ -118,7 +119,7 @@ class _Body extends StatelessWidget {
             SizedBox(height: AppSpace.xl.h),
             AppButton(
               label: StringManager.notificationOpenLink,
-              onPressed: () => Methods.openUrl(line.url),
+              onPressed: () => openNotificationLink(context, line.url),
             ),
           ],
         ],

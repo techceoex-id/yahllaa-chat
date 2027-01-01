@@ -1,3 +1,4 @@
+import 'package:general/src/components/web_view/open_event_page.dart';
 import 'package:general/src/core/index.dart';
 
 class AdminMessageCard extends StatelessWidget {
@@ -23,7 +24,7 @@ class AdminMessageCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: url.trim().isEmpty ? null : () => Methods.safeLaunchUrl(url),
+      onTap: url.trim().isEmpty ? null : () => openNotificationLink(context, url),
       child: Padding(
         padding: context.paddingSymmetric(vertical: AppSpace.xs),
         child: Column(
@@ -143,7 +144,7 @@ class AdminMessageCard extends StatelessWidget {
                                 SizedBox(
                                   width: double.infinity,
                                   child: FilledButton(
-                                    onPressed: () => Methods.safeLaunchUrl(url),
+                                    onPressed: () => openNotificationLink(context, url),
                                     child: Text(buttonLabel.trim().isEmpty ? 'Update' : buttonLabel),
                                   ),
                                 ),
