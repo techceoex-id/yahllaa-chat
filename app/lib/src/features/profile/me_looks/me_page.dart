@@ -103,6 +103,7 @@ class MePage extends StatelessWidget {
                   const FetchMyDataEvent(isLoading: false),
                 );
                 await Places.call('wallet.balance', {'op': 'refresh'}).timeout(const Duration(seconds: 15), onTimeout: () => null);
+                await SellerStatus.instance.refresh();
               },
               child: AppAsyncView(
                 reqState: state.reqState,

@@ -20,6 +20,9 @@ class PaymentGatewaysSeeder extends Seeder
     {
         $validTypes = [
             'strip', 'opay', 'cash_free', 'paypal', 'google_pay', 'codapay', 'nowpayments',
+            // custom/local drivers shipped in this app (QRIS Midtrans, QRIS DANA, manual transfer):
+            // must be listed here or every seeder run closes them by setting status = 0
+            'qris', 'dana', 'manual_transfer',
         ];
 
         // a gateway outside the add-ons' list (its add-on is gone) is CLOSED, never deleted: packs and coin_logs of a running server point at its row
