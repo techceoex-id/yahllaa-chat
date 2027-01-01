@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\EventWeeklyStar\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use Carbon\Carbon;
 use Encore\Admin\Layout\Content;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -34,8 +35,8 @@ class WeeklyStarController extends Controller
         $edition = new WeeklyStarEdition([
             'title' => 'Weekly Star',
             'status' => 'active',
-            'start_at' => now()->startOfWeek(),
-            'end_at' => now()->endOfWeek(),
+            'start_at' => now('Asia/Jakarta')->startOfWeek()->setTimezone(config('app.timezone', 'UTC')),
+            'end_at' => now('Asia/Jakarta')->endOfWeek()->setTimezone(config('app.timezone', 'UTC')),
         ]);
         $gifts = $this->giftOptions();
         $wares = $this->wareOptions();
@@ -155,6 +156,10 @@ class WeeklyStarController extends Controller
             $bannerUrl = '/uploads/weekly-star/' . $name;
         }
 
+        $timezone = config('app.timezone', 'UTC');
+        $startAt = Carbon::parse($data['start_at'], 'Asia/Jakarta')->setTimezone($timezone);
+        $endAt = Carbon::parse($data['end_at'], 'Asia/Jakarta')->setTimezone($timezone);
+
         $edition->fill([
             'title' => $data['title'],
             'subtitle' => $data['subtitle'] ?? null,
@@ -162,8 +167,8 @@ class WeeklyStarController extends Controller
             'rules_id' => $data['rules_id'] ?? null,
             'rules_en' => $data['rules_en'] ?? null,
             'rules_ar' => $data['rules_ar'] ?? null,
-            'start_at' => $data['start_at'],
-            'end_at' => $data['end_at'],
+            'start_at' => $startAt,
+            'end_at' => $endAt,
             'status' => $data['status'],
             'gift_ids' => array_values(array_filter(array_map('intval', $data['gift_ids'] ?? []))),
         ]);

@@ -67,7 +67,7 @@
         <div class="chips">
             <span id="state-chip" class="chip">—</span>
             <span id="countdown-chip" class="chip">—</span>
-            <span class="chip">{{ $edition->start_at ? $edition->start_at->format('d/m/Y H:i') : '-' }} — {{ $edition->end_at ? $edition->end_at->format('d/m/Y H:i') : '-' }}</span>
+            <span class="chip">{{ $edition->start_at ? $edition->start_at->copy()->setTimezone('Asia/Jakarta')->format('d/m/Y H:i') : '-' }} — {{ $edition->end_at ? $edition->end_at->copy()->setTimezone('Asia/Jakarta')->format('d/m/Y H:i') : '-' }} WIB</span>
         </div>
         @if ($viewer)
             <div class="my-box">

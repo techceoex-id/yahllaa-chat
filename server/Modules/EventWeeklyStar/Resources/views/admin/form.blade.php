@@ -56,11 +56,11 @@
                     <option value="inactive" @selected(old('status', $edition->status) === 'inactive')>Nonaktif</option>
                 </select>
             </label>
-            <label>Mulai *
-                <input class="form-control" type="datetime-local" name="start_at" value="{{ old('start_at', $edition->start_at ? $edition->start_at->format('Y-m-d\TH:i') : '') }}" required>
+            <label>Mulai (WIB) *
+                <input class="form-control" type="datetime-local" name="start_at" value="{{ old('start_at', $edition->start_at ? $edition->start_at->copy()->setTimezone('Asia/Jakarta')->format('Y-m-d\TH:i') : '') }}" required>
             </label>
-            <label>Selesai *
-                <input class="form-control" type="datetime-local" name="end_at" value="{{ old('end_at', $edition->end_at ? $edition->end_at->format('Y-m-d\TH:i') : '') }}" required>
+            <label>Selesai (WIB) *
+                <input class="form-control" type="datetime-local" name="end_at" value="{{ old('end_at', $edition->end_at ? $edition->end_at->copy()->setTimezone('Asia/Jakarta')->format('Y-m-d\TH:i') : '') }}" required>
             </label>
             <label>Banner URL
                 <input class="form-control" name="banner_url" value="{{ old('banner_url', $edition->banner_url) }}" maxlength="500" placeholder="https://... atau kosongkan">

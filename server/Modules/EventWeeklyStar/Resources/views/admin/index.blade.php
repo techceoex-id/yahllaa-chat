@@ -43,8 +43,8 @@
                     @endif
                 </td>
                 <td style="font-size:12px">
-                    {{ $edition->start_at ? $edition->start_at->format('d/m/Y H:i') : '-' }}<br>
-                    s/d {{ $edition->end_at ? $edition->end_at->format('d/m/Y H:i') : '-' }}
+                    {{ $edition->start_at ? $edition->start_at->copy()->setTimezone('Asia/Jakarta')->format('d/m/Y H:i') : '-' }}<br>
+                    s/d {{ $edition->end_at ? $edition->end_at->copy()->setTimezone('Asia/Jakarta')->format('d/m/Y H:i') : '-' }}
                 </td>
                 <td>{{ $edition->status === 'active' ? 'Aktif' : 'Nonaktif' }}</td>
                 <td style="font-size:12px">
