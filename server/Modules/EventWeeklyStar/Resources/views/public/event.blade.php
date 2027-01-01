@@ -1,5 +1,55 @@
+@php
+$labels = [
+    'id' => [
+        'prizes' => 'Hadiah', 'rules' => 'Aturan', 'event_gifts' => 'Gift Event',
+        'gift_note' => 'Kirim gift yang dipilih di atas untuk mengumpulkan nilai event.',
+        'gift_empty' => 'Gift event belum diatur.', 'rank_prizes' => 'Hadiah Peringkat',
+        'sender' => 'Pengirim', 'receiver' => 'Penerima', 'coins' => 'Coins',
+        'days' => 'hari', 'prizes_empty' => 'Hadiah peringkat belum diatur.',
+        'target_title' => 'Bonus Pencapaian', 'target' => 'Target', 'coin' => 'coin',
+        'board_both' => 'Pengirim & Penerima', 'leaderboard' => 'Leaderboard',
+        'my_sent' => 'Total Kirim (Anda)', 'my_received' => 'Total Terima (Anda)',
+        'empty_sender' => 'Belum ada data pengirim.', 'empty_receiver' => 'Belum ada data penerima.',
+        'rules_title' => 'Rules', 'rules_empty' => 'Aturan event belum diatur.',
+        'upcoming' => 'Akan Datang', 'starts_in' => 'Mulai', 'live' => 'LIVE',
+        'ends_in' => 'Sisa', 'ended' => 'Selesai', 'ago' => 'lalu',
+        'h' => 'h', 'j' => 'j', 'm' => 'm', 'd' => 'd',
+    ],
+    'en' => [
+        'prizes' => 'Prizes', 'rules' => 'Rules', 'event_gifts' => 'Event Gifts',
+        'gift_note' => 'Send the selected gifts above to earn event points.',
+        'gift_empty' => 'Event gifts are not set yet.', 'rank_prizes' => 'Rank Prizes',
+        'sender' => 'Sender', 'receiver' => 'Receiver', 'coins' => 'Coins',
+        'days' => 'days', 'prizes_empty' => 'Rank prizes are not set yet.',
+        'target_title' => 'Achievement Bonus', 'target' => 'Target', 'coin' => 'coins',
+        'board_both' => 'Sender & Receiver', 'leaderboard' => 'Leaderboard',
+        'my_sent' => 'Your Sent Total', 'my_received' => 'Your Received Total',
+        'empty_sender' => 'No sender data yet.', 'empty_receiver' => 'No receiver data yet.',
+        'rules_title' => 'Rules', 'rules_empty' => 'Event rules are not set yet.',
+        'upcoming' => 'Upcoming', 'starts_in' => 'Starts in', 'live' => 'LIVE',
+        'ends_in' => 'Ends in', 'ended' => 'Ended', 'ago' => 'ago',
+        'h' => 'd', 'j' => 'h', 'm' => 'm', 'd' => 's',
+    ],
+    'ar' => [
+        'prizes' => 'الجوائز', 'rules' => 'الشروط', 'event_gifts' => 'هدايا الحدث',
+        'gift_note' => 'أرسل الهدايا المختارة أعلاه لجمع نقاط الحدث.',
+        'gift_empty' => 'لم يتم إعداد هدايا الحدث بعد.', 'rank_prizes' => 'جوائز الترتيب',
+        'sender' => 'المرسل', 'receiver' => 'المستلم', 'coins' => 'عملة',
+        'days' => 'يوم', 'prizes_empty' => 'لم يتم إعداد جوائز الترتيب بعد.',
+        'target_title' => 'مكافأة الإنجاز', 'target' => 'الهدف', 'coin' => 'عملة',
+        'board_both' => 'المرسل والمستلم', 'leaderboard' => 'لوحة الصدارة',
+        'my_sent' => 'إجمالي الإرسال (أنت)', 'my_received' => 'إجمالي الاستلام (أنت)',
+        'empty_sender' => 'لا توجد بيانات مرسلين بعد.', 'empty_receiver' => 'لا توجد بيانات مستلمين بعد.',
+        'rules_title' => 'الشروط', 'rules_empty' => 'لم يتم إعداد شروط الحدث بعد.',
+        'upcoming' => 'قادم', 'starts_in' => 'يبدأ خلال', 'live' => 'مباشر',
+        'ends_in' => 'ينتهي خلال', 'ended' => 'انتهى', 'ago' => 'مضت',
+        'h' => 'ي', 'j' => 'س', 'm' => 'د', 'd' => 'ث',
+    ],
+];
+$t = $labels[$lang] ?? $labels['id'];
+@endphp
 <!DOCTYPE html>
-<html lang="{{ $lang }}">
+<html lang="{{ $lang }}" dir="{{ $lang === 'ar' ? 'rtl' : 'ltr' }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
@@ -337,8 +387,8 @@
     @endif
 
     <div class="top-tabs">
-        <button type="button" class="tab-btn active" data-tab="prizes">🏆 Prizes</button>
-        <button type="button" class="tab-btn" data-tab="rules">📜 Rules</button>
+        <button type="button" class="tab-btn active" data-tab="prizes">🏆 {{ $t['prizes'] }}</button>
+        <button type="button" class="tab-btn" data-tab="rules">📜 {{ $t['rules'] }}</button>
     </div>
 
     <div class="timer-wrap">
@@ -356,11 +406,11 @@
     @if ($viewer)
         <div class="my-stats">
             <div class="my-stat">
-                <div class="label">Total Kirim (Anda)</div>
+                <div class="label">{{ $t['my_sent'] }}</div>
                 <div class="value">{{ number_format((float) $mySender, 0, ',', '.') }}</div>
             </div>
             <div class="my-stat">
-                <div class="label">Total Terima (Anda)</div>
+                <div class="label">{{ $t['my_received'] }}</div>
                 <div class="value">{{ number_format((float) $myReceiver, 0, ',', '.') }}</div>
             </div>
         </div>
@@ -368,7 +418,7 @@
 
     <section id="tab-prizes">
         <div class="panel">
-            <div class="section-title">Event Gifts</div>
+            <div class="section-title">{{ $t['event_gifts'] }}</div>
             @if (count($gifts) > 0)
                 <div class="gift-grid">
                     @foreach ($gifts as $gift)
@@ -385,16 +435,16 @@
                         </div>
                     @endforeach
                 </div>
-                <div class="gift-note">Kirim gift yang dipilih di atas untuk mengumpulkan nilai event.</div>
+                <div class="gift-note">{{ $t['gift_note'] }}</div>
             @else
-                <div class="empty">Gift event belum diatur.</div>
+                <div class="empty">{{ $t['gift_empty'] }}</div>
             @endif
         </div>
 
         <div class="panel">
-            <div class="section-title">Hadiah Peringkat</div>
+            <div class="section-title">{{ $t['rank_prizes'] }}</div>
             @php $hasPrizes = false; @endphp
-            @foreach (['sender' => 'Pengirim', 'receiver' => 'Penerima'] as $board => $boardLabel)
+            @foreach (['sender' => $t['sender'], 'receiver' => $t['receiver']] as $board => $boardLabel)
                 @if (!empty($prizeGroups[$board]))
                     @php $hasPrizes = true; @endphp
                     <div class="board-block">
@@ -408,7 +458,7 @@
                                             <div class="prize-tile">
                                                 <div class="coin-orb">C</div>
                                                 <div class="tile-value">{{ number_format((int) $group['coins'], 0, ',', '.') }}</div>
-                                                <div class="tile-label">Coins</div>
+                                                <div class="tile-label">{{ $t['coins'] }}</div>
                                             </div>
                                         @endif
                                         @foreach ($group['items'] as $item)
@@ -419,7 +469,7 @@
                                                     <div class="tile-fallback">{{ $item['type_icon'] }}</div>
                                                 @endif
                                                 <div class="tile-value">{{ $item['name'] }}</div>
-                                                <div class="tile-label">{{ $item['type_label'] }}@if ((int) $item['days'] > 0) · {{ (int) $item['days'] }} hari @endif</div>
+                                                <div class="tile-label">{{ $item['type_label'] }}@if ((int) $item['days'] > 0) · {{ (int) $item['days'] }} {{ $t['days'] }} @endif</div>
                                             </div>
                                         @endforeach
                                     </div>
@@ -433,13 +483,13 @@
                 @endif
             @endforeach
             @if (!$hasPrizes)
-                <div class="empty">Hadiah peringkat belum diatur.</div>
+                <div class="empty">{{ $t['prizes_empty'] }}</div>
             @endif
         </div>
 
         @if (count($targets) > 0)
             <div class="panel">
-                <div class="section-title">Bonus Pencapaian</div>
+                <div class="section-title">{{ $t['target_title'] }}</div>
                 @foreach ($targets as $target)
                     <div class="target-card">
                         <div class="target-icon">
@@ -451,16 +501,16 @@
                         </div>
                         <div class="target-main">
                             <div class="target-title">{{ $target['name'] }}</div>
-                            <div class="target-sub">{{ $target['board_label'] }} · Target {{ number_format((int) $target['target_value'], 0, ',', '.') }}</div>
+                            <div class="target-sub">{{ $target['board'] === 'receiver' ? $t['receiver'] : ($target['board'] === 'both' ? $t['board_both'] : $t['sender']) }} · {{ $t['target'] }} {{ number_format((int) $target['target_value'], 0, ',', '.') }}</div>
                             @if ($target['item'])
-                                <div class="target-sub">{{ $target['item']['type_label'] }}@if ((int) $target['item']['days'] > 0) · {{ (int) $target['item']['days'] }} hari @endif</div>
+                                <div class="target-sub">{{ $target['item']['type_label'] }}@if ((int) $target['item']['days'] > 0) · {{ (int) $target['item']['days'] }} {{ $t['days'] }} @endif</div>
                             @endif
                             @if ($target['description'] !== '')
                                 <div class="target-sub">{{ $target['description'] }}</div>
                             @endif
                         </div>
                         @if ($target['coins'] > 0)
-                            <div class="target-coins">{{ number_format((int) $target['coins'], 0, ',', '.') }} coin</div>
+                            <div class="target-coins">{{ number_format((int) $target['coins'], 0, ',', '.') }} {{ $t['coin'] }}</div>
                         @endif
                     </div>
                 @endforeach
@@ -468,10 +518,10 @@
         @endif
 
         <div class="panel">
-            <div class="section-title">Leaderboard</div>
+            <div class="section-title">{{ $t['leaderboard'] }}</div>
             <div class="lb-tabs">
-                <button type="button" class="lb-tab active" data-board="sender">Pengirim</button>
-                <button type="button" class="lb-tab" data-board="receiver">Penerima</button>
+                <button type="button" class="lb-tab active" data-board="sender">{{ $t['sender'] }}</button>
+                <button type="button" class="lb-tab" data-board="receiver">{{ $t['receiver'] }}</button>
             </div>
             <div id="board-sender">
                 @forelse ($sender as $i => $row)
@@ -485,7 +535,7 @@
                         <div class="lb-total">{{ number_format($row['total'], 0, ',', '.') }}</div>
                     </div>
                 @empty
-                    <div class="empty">Belum ada data pengirim.</div>
+                    <div class="empty">{{ $t['empty_sender'] }}</div>
                 @endforelse
             </div>
             <div id="board-receiver" class="hidden">
@@ -500,7 +550,7 @@
                         <div class="lb-total">{{ number_format($row['total'], 0, ',', '.') }}</div>
                     </div>
                 @empty
-                    <div class="empty">Belum ada data penerima.</div>
+                    <div class="empty">{{ $t['empty_receiver'] }}</div>
                 @endforelse
             </div>
         </div>
@@ -508,8 +558,8 @@
 
     <section id="tab-rules" class="hidden">
         <div class="panel">
-            <div class="section-title">Rules</div>
-            <div class="rules">{{ $rules ?: 'Aturan event belum diatur.' }}</div>
+            <div class="section-title">{{ $t['rules_title'] }}</div>
+            <div class="rules">{{ $rules ?: $t['rules_empty'] }}</div>
         </div>
     </section>
 </div>
@@ -521,6 +571,7 @@
     const stateChip = document.getElementById('state-chip');
     const countdownChip = document.getElementById('countdown-chip');
 
+    const T = @json($t);
     function fmt(ms) {
         if (ms < 0) ms = 0;
         const s = Math.floor(ms / 1000);
@@ -528,19 +579,19 @@
         const h = Math.floor((s % 86400) / 3600);
         const m = Math.floor((s % 3600) / 60);
         const sec = s % 60;
-        return (d > 0 ? d + 'h ' : '') + h + 'j ' + m + 'm ' + sec + 'd';
+        return (d > 0 ? d + T.h + ' ' : '') + h + T.j + ' ' + m + T.m + ' ' + sec + T.d;
     }
     function tick() {
         const now = Date.now();
         if (now < start) {
-            stateChip.textContent = 'Akan Datang';
-            countdownChip.textContent = 'Mulai ' + fmt(start - now);
+            stateChip.textContent = T.upcoming;
+            countdownChip.textContent = T.starts_in + ' ' + fmt(start - now);
         } else if (now < end) {
-            stateChip.textContent = 'LIVE';
-            countdownChip.textContent = 'Sisa ' + fmt(end - now);
+            stateChip.textContent = T.live;
+            countdownChip.textContent = T.ends_in + ' ' + fmt(end - now);
         } else {
-            stateChip.textContent = 'Selesai';
-            countdownChip.textContent = fmt(now - end) + ' lalu';
+            stateChip.textContent = T.ended;
+            countdownChip.textContent = fmt(now - end) + ' ' + T.ago;
         }
     }
     tick();
