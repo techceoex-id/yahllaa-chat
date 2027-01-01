@@ -23,7 +23,7 @@ if [ "$MODE" = "publish" ]; then
   if docker inspect appgo-mysql-1 >/dev/null 2>&1; then
     TITLE="New update app"
     CONTENT="Versi ${VERSI:-$BUILD} (build ${BUILD}) sudah tersedia. Ketuk Update untuk mengunduh dan memasang aplikasi terbaru."
-    URL="https://api.yahllaachat.my.id/unduh/yahllaa-chat-universal.apk"
+    URL="https://www.yahllaaachat.my.id/download/"
     IMG="https://api.yahllaachat.my.id/unduh/logo.png"
     cat > /tmp/update_notif.sql <<SQL
 INSERT INTO official_messages (title, title_ar, content, img, url, user_id, type, kind, data, created_at, updated_at)
