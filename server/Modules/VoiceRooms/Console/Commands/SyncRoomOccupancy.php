@@ -77,7 +77,20 @@ class SyncRoomOccupancy extends Command
 
     private function livekitEnabled(): bool
     {
-        return (string) env('LIVEKIT_API_KEY', '') !== '' && (string) env('LIVEKIT_API_SECRET', '') !== '';
+        // config() first: env() is empty once the config is cached (which it is in production), and an empty
+        // key here silently dropped this command onto the UTD Stream path, where an empty room list wiped
+        // room_visitors every 30s -- the visitor count on every room card read 0 while people were inside.
+        return $this->livekitKey() !== '' && $this->livekitSecret() !== '';
+    }
+
+    private function livekitKey(): string
+    {
+        return (string) (config('livekit.api_key') ?: env('LIVEKIT_API_KEY', ''));
+    }
+
+    private function livekitSecret(): string
+    {
+        return (string) (config('livekit.api_secret') ?: env('LIVEKIT_API_SECRET', ''));
     }
 
     /**
@@ -170,7 +183,7 @@ class SyncRoomOccupancy extends Command
 
     private function livekitBase(): string
     {
-        $u = (string) env('LIVEKIT_INTERNAL_URL', '');
+        $u = (string) (config('livekit.internal_url') ?: env('LIVEKIT_INTERNAL_URL', ''));
         if ($u === '') {
             $u = 'http://livekit:7880';
         }
@@ -180,8 +193,8 @@ class SyncRoomOccupancy extends Command
 
     private function livekitJwt(array $video): string
     {
-        $key = (string) env('LIVEKIT_API_KEY', '');
-        $sec = (string) env('LIVEKIT_API_SECRET', '');
+        $key = $this->livekitKey();
+        $sec = $this->livekitSecret();
         $b64u = fn ($s) => rtrim(strtr(base64_encode($s), '+/', '-_'), '=');
         $h = $b64u(json_encode(['alg' => 'HS256', 'typ' => 'JWT']));
         $p = $b64u(json_encode(['iss' => $key, 'nbf' => time() - 10, 'exp' => time() + 60, 'video' => $video]));
@@ -229,9 +242,22 @@ class SyncRoomOccupancy extends Command
                     return null;
                 }
                 foreach ($pr['participants'] as $p) {
-                    $id = $p['identity'] ?? null;
-                    if ($id !== null && $id !== '') {
-                        $identities[] = (string) $id;
+                    // The app mints with the display name as the LiveKit identity and the user id in
+                    // metadata, so metadata is the id; a numeric identity (older mints) is one too.
+                    $id = null;
+                    $meta = $p['metadata'] ?? '';
+                    if (is_string($meta) && $meta !== '') {
+                        $decoded = json_decode($meta, true);
+                        if (is_array($decoded) && isset($decoded['user_id']) && (int) $decoded['user_id'] > 0) {
+                            $id = (int) $decoded['user_id'];
+                        }
+                    }
+                    if ($id === null) {
+                        $raw = (string) ($p['identity'] ?? '');
+                        $id = ctype_digit($raw) && (int) $raw > 0 ? (int) $raw : null;
+                    }
+                    if ($id !== null) {
+                        $identities[] = $id;
                     }
                 }
             }
