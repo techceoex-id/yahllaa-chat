@@ -5,6 +5,7 @@ import 'package:general/src/components/partial_ban/partial_ban_module.dart';
 import 'package:general/src/components/web_view/web_view_module.dart';
 import 'package:general/src/features/advanced_login/advanced_login_module.dart';
 import 'package:general/src/features/agency/agency_module.dart';
+import 'package:general/src/features/cp/cp_module.dart';
 import 'package:general/src/features/animated_media/animation_player_module.dart';
 import 'package:general/src/features/animated_media/pag/pag_module.dart';
 import 'package:general/src/features/auth/auth_module.dart';
@@ -40,6 +41,7 @@ import 'package:general/src/features/wallet/wallet_module.dart';
 /// never a feature directly. A feature is wired in by listing its module here;
 /// a feature that is not listed is not part of the app.
 final List<FeatureModule> appModules = [
+  CpModule(),
   AuthModule(),
   AdvancedLoginModule(),
   ProfileModule(),
