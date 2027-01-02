@@ -87,7 +87,12 @@ class _CpCenterPageState extends State<CpCenterPage> with SingleTickerProviderSt
     );
     if (ok != true) return;
     try {
-      await _remote.buy((card['id'] as num).toInt());
+      final id = ((card['id'] ?? card['card_id']) as num?)?.toInt() ?? 0;
+      if (id <= 0) {
+        _toast('Kartu ini tidak dikenali, muat ulang halaman.');
+        return;
+      }
+      await _remote.buy(id);
       _toast('Card added to your bag');
       await _load();
       if (mounted) _tabs.animateTo(2);
@@ -105,7 +110,13 @@ class _CpCenterPageState extends State<CpCenterPage> with SingleTickerProviderSt
     );
     if (friend == null) return;
     try {
-      await _remote.sendRequest((card['id'] as num).toInt(), (friend['id'] as num).toInt());
+      final cardId = ((card['id'] ?? card['card_id']) as num?)?.toInt() ?? 0;
+      final friendId = (friend['id'] as num?)?.toInt() ?? 0;
+      if (cardId <= 0 || friendId <= 0) {
+        _toast('Kartu atau teman tidak dikenali, muat ulang halaman.');
+        return;
+      }
+      await _remote.sendRequest(cardId, friendId);
       _toast('Request sent');
       await _load();
     } catch (e) {
@@ -318,9 +329,10 @@ class _CpCenterPageState extends State<CpCenterPage> with SingleTickerProviderSt
       itemCount: cards.length,
       itemBuilder: (context, i) {
         final c = cards[i];
-        final count = (c['qty'] as num?)?.toInt() ?? 0;
+        final count = ((c['qty'] ?? c['quantity']) as num?)?.toInt() ?? 0;
         final price = (c['price'] as num?)?.toInt() ?? 0;
         final limit = (c['relations_number'] as num?)?.toInt() ?? 0;
+        final cardId = ((c['id'] ?? c['card_id']) as num?)?.toInt() ?? 0;
         return Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
