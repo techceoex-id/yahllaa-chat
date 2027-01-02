@@ -77,6 +77,18 @@ class RoomService
 
     public function seatCount(object $room): int
     {
+        // The mode the room is in decides the grid (16 / 12 / 10 / 9 seats). rooms.microphone is a legacy CSV of the
+        // mic rows and begins with an empty field, so casting it to int gave 0 and EVERY room reported 9 seats: a
+        // 16-seat layout then had seats the server did not know, and a move onto one of them was refused while the
+        // phone had already drawn it (the host was dropped off the seat and out of the room).
+        $mode = (string) ($room->mode ?? '');
+        if ($mode !== '') {
+            $seats = \Modules\VoiceRooms\Services\RoomModeService::seats($mode);
+            if ($seats !== null && (int) $seats > 0) {
+                return (int) $seats;
+            }
+        }
+
         $count = (int) ($room->microphone ?? 0);
 
         return $count > 0 ? $count : 9;

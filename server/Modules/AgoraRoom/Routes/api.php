@@ -200,7 +200,7 @@ Route::middleware(['api'])->prefix('api/v1/rooms')->group(function () {
         $grid = [
             'seat_count' => $count,
             'seat_mode' => 'free',
-            'mode_id' => null,
+            'mode_id' => ((string) ($room->mode ?? '')) ?: null,
             'seats' => $seats,
             'requests' => [],
             'rev' => $rev,
@@ -381,9 +381,6 @@ Route::middleware(['api'])->prefix('api/v1/rooms')->group(function () {
         $uid = (int) explode('-', (string) ($r->input('identity') ?: ($r->user()->id ?? 0)))[0];
         $db = \Illuminate\Support\Facades\DB::table('room_microphones');
         $mine = (clone $db)->where('room_id', $roomId)->where('user_id', $uid)->first();
-        if (! $mine) {
-            return response()->json(['message' => 'Belum duduk di kursi.'], 409);
-        }
         $lockedSeats = (array) \Illuminate\Support\Facades\Cache::get('agora_room_locked_' . $roomId, []);
         if (in_array($to, $lockedSeats, true)) {
             return response()->json(['message' => 'Kursi itu dikunci.'], 409);
@@ -392,7 +389,13 @@ Route::middleware(['api'])->prefix('api/v1/rooms')->group(function () {
         if ($holder && (int) $holder->user_id !== $uid) {
             return response()->json(['message' => 'Kursi itu sudah dipakai.'], 409);
         }
-        (clone $db)->where('id', $mine->id)->update(['position' => $to, 'status' => 1, 'updated_at' => now()]);
+        if ($mine) {
+            (clone $db)->where('id', $mine->id)->update(['position' => $to, 'status' => 1, 'updated_at' => now()]);
+        } else {
+            // Belum duduk: pindah kursi berarti duduk di kursi tujuan, bukan galat 409. Galat di sini membuat
+            // kit menganggap kursinya dicabut dan pemakainya terpental keluar room.
+            (clone $db)->insert(['room_id' => $roomId, 'user_id' => $uid, 'position' => $to, 'status' => 1, 'created_at' => now(), 'updated_at' => now()]);
+        }
         return $mutated($roomId, $snapshot);
     });
 
@@ -421,10 +424,62 @@ Route::middleware(['api'])->prefix('api/v1/rooms')->group(function () {
     Route::post('{room}/seats/unlock-all', function ($room) use ($setLocked) {
         return $setLocked((int) $room, fn ($l) => []);
     });
-    foreach (['reassert', 'setup'] as $noop) {
+    foreach (['reassert'] as $noop) {
         Route::post('{room}/seats/' . $noop, function ($room) use ($snapshot) { return $snapshot((int) $room); });
         Route::post('{room}/seats/{seat}/' . $noop, function ($room) use ($snapshot) { return $snapshot((int) $room); });
     }
+    // Ganti jumlah kursi / mode mic dari pemilih di aplikasi. Kit memanggil
+    // POST /api/v1/rooms/:id/seats/setup {identity, seat_count, seat_mode, mode_id, occupant_policy}; dulu ini noop,
+    // sehingga pilihan 16 / 12 / 10 kursi tidak pernah sampai ke server dan room tetap 9 kursi.
+    Route::post('{room}/seats/setup', function (\Illuminate\Http\Request $r, $room) use ($snapshot, $mutated) {
+        $roomId = (int) $room;
+        $uid = (int) explode('-', (string) ($r->input('identity') ?: ($r->user()->id ?? '0')))[0];
+        $row = \Illuminate\Support\Facades\DB::table('rooms')->where('id', $roomId)->first();
+        if (! $row) {
+            return response()->json(['message' => 'Room tidak ada.'], 404);
+        }
+        $owner = (int) $row->uid === $uid;
+        $admin = \Illuminate\Support\Facades\DB::table('room_administrators')
+            ->where('room_id', $roomId)->where('user_id', $uid)->exists();
+        if ($uid <= 0 || (! $owner && ! $admin)) {
+            return response()->json(['message' => 'Hanya pemilik atau admin room yang bisa mengganti mode mic.'], 403);
+        }
+
+        $count = (int) $r->input('seat_count', 0);
+        $modeId = (string) ($r->input('mode_id') ?? '');
+        // Tanpa mode_id, jumlah kursinya yang menentukan mode (16 / 12 / 10 / 9).
+        if ($modeId === '') {
+            $modeId = (string) (['16' => '1', '12' => '2', '10' => '13', '9' => '3'][(string) $count] ?? '');
+        }
+        if ($modeId !== '') {
+            $modeSeats = \Modules\VoiceRooms\Services\RoomModeService::seats($modeId);
+            if ($modeSeats !== null && (int) $modeSeats > 0) {
+                $count = (int) $modeSeats;
+            }
+        }
+        if ($count < 2 || $count > 40) {
+            return response()->json(['message' => 'Jumlah kursi di luar jangkauan.'], 422);
+        }
+
+        $policy = (string) ($r->input('occupant_policy') ?: 'retain');
+        \Illuminate\Support\Facades\DB::transaction(function () use ($roomId, $count, $modeId, $policy) {
+            $upd = ['updated_at' => now()];
+            if ($modeId !== '') {
+                $upd['mode'] = $modeId;
+            }
+            \Illuminate\Support\Facades\DB::table('rooms')->where('id', $roomId)->update($upd);
+            if ($policy === 'clear') {
+                \Illuminate\Support\Facades\DB::table('room_microphones')->where('room_id', $roomId)->delete();
+            } else {
+                // Hanya kursi yang tidak ada lagi di layout baru yang dilepas; yang lain tetap duduk.
+                \Illuminate\Support\Facades\DB::table('room_microphones')
+                    ->where('room_id', $roomId)->where('position', '>=', $count)->delete();
+            }
+        });
+
+        return $mutated($roomId, $snapshot);
+    });
+
     // ── Role (admin) & speaker (invite mic) ────────────────────────────────
     $uidOf = function (\Illuminate\Http\Request $r, $key = 'identity') {
         $v = (string) ($r->input($key) ?: ($r->user()->id ?? 0));
