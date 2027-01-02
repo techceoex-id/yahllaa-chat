@@ -72,28 +72,17 @@ class GiftFrames {
     // A frame that carries no gift and no running total (a lucky one that only brings a new rank) has nothing to queue; one that
     // carries the total goes in as it always did (the total of the broadcast's header follows the queue).
     final drawsAGift = (data['showGift']?.toString() ?? '').isNotEmpty || data.containsKey('gift_price');
-    // A lucky gift (the khasbck round) is drawn even for a viewer who blocked
-    // gift effects: the owner wants a lucky round visible on every device, and
-    // the block exists to spare ordinary gift animations, not to hide a win.
-    final isLucky = _isLuckyFrame(data);
-    if (animate && drawsAGift && (GiftHost.showGiftEffects || isLucky)) {
-      _gifts.showGifts(result, force: isLucky);
+    // Every gift animation, the lucky (khasbck) round included, follows the viewer's "Block gift's effects" switch:
+    // with it off nothing is drawn, which is exactly what the owner wants. The coins, the running total and the win
+    // banner are announced above and by their own frames, so the round is still readable without the animation.
+    if (animate && drawsAGift && GiftHost.showGiftEffects) {
+      _gifts.showGifts(result);
     }
   }
 
   /// The expensive-gift banner over the data channel, shown unless the user
   /// EXPLICITLY disabled banners (`!= false`: a user who never toggled it on
   /// still sees it, and the out-of-session copy is suppressed in a session).
-  /// Is this gift frame a lucky gift (khasbck)? The backend marks its in-room
-  /// `showGifts` frame with `is_lucky` for a gift filed in the lucky category,
-  /// which is what lets the animation through when the viewer blocked the
-  /// ordinary gift effects.
-  static bool _isLuckyFrame(Map<String, dynamic> data) {
-    final flag = data['is_lucky'];
-    if (flag == true || flag == 1 || flag == '1' || flag == 'true') return true;
-    return (data['type']?.toString() ?? '') == 'lucky_gift';
-  }
-
   void showBannerFrame(Map<String, dynamic> data) {
     final banner = data['gift'];
     if (banner is Map &&
