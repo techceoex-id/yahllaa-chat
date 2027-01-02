@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'package:general/src/core/base/places.dart';
+import 'package:general/src/core/entities/user_entity.dart';
+import 'package:general/src/core/utils/methods.dart';
 import 'package:general/src/core/index.dart';
 import 'package:general/src/core/widgets/user_image.dart';
 import 'package:general/src/features/cp/cp_remote.dart';
@@ -53,13 +55,17 @@ class _CpProfileBadgeState extends State<CpProfileBadge> {
   }
 
   void _openPartner(BuildContext context, String partnerId) {
-    Places.call('user.open', {
-      'context': context,
-      'userId': partnerId,
-      'user': null,
-      'replace': false,
-      'extras': const <String, Object?>{},
-    });
+    // the same way the room sheet opens a profile: close whatever sheet is open, then push the profile page
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isFirst && route.settings.name == null) {
+      Navigator.of(context).pop();
+    }
+    Methods().userProfileNavigator(
+      context: context,
+      user_: const UserEntity(),
+      extras: const {'from_room': true},
+      userId: partnerId,
+    );
   }
 
   @override

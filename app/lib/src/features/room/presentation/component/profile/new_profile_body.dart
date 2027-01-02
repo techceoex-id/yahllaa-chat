@@ -1,5 +1,6 @@
 import 'package:general/src/core/base/place_actions.dart';
 import 'package:general/src/core/base/places.dart';
+import 'package:general/src/features/cp/cp_profile_badge.dart';
 import 'package:general/src/features/room/room_strings.dart';
 import 'package:general/src/features/room/room_assets.dart';
 import 'package:general/src/features/room/engine/room_message_boards.dart';
@@ -192,6 +193,11 @@ class _NewProfileBodyState extends State<NewProfileBody> {
                             overlaySize: 125,
                           ),
                         ),
+                        // the CP badge: the partner's face and the card's ring beside this user's avatar, when they have a partner
+                        if ((widget.userData.id ?? 0) != 0) ...[
+                          AppSpace.xs.hBox,
+                          Center(child: CpProfileBadge(userId: '${widget.userData.id}', compact: true)),
+                        ],
                         AppSpace.md.hBox,
                         GradientNameText(
                           width: 150.w,
