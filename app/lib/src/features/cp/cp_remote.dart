@@ -27,6 +27,15 @@ class CpRemote {
     return _data(r.data);
   }
 
+  /// The CP board: `{user, top, other}` in the same shape the wealth board sends.
+  Future<Map<String, dynamic>> ranking({int type = 0, bool isHome = false}) async {
+    final r = await _dio.post(
+      CpEndPoints.ranking,
+      data: {'class': 'cp', 'type': '$type', 'is_home': '$isHome'},
+    );
+    return _data(r.data);
+  }
+
   Future<Map<String, dynamic>> requests() async {
     final r = await _dio.get(CpEndPoints.requests);
     return _data(r.data);

@@ -18,4 +18,5 @@ class CpEndPoints {
   static String primary(int id) => '${EndPoints.baseURL}/v1/cp/cp/$id/primary';
 
   static String get partner => '${EndPoints.baseURL}/v1/cp/cp-partner';
+  static String get ranking => '${EndPoints.baseURL}/v1/cp/cp-ranking';
 }

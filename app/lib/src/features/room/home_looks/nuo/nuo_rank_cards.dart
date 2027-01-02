@@ -81,7 +81,7 @@ class _NuoRankCardsState extends State<NuoRankCards> {
   Widget build(BuildContext context) {
     final cards = <Widget>[
       _Square(key: const ValueKey('nuo_card_wealth'), picture: RoomAssets.naddyCardWealth, title: HomeLooksStrings.nuoCardWealth, faces: _single(_faces['wealth']), onTap: _ranked ? () => _open(1) : null),
-      _Square(key: const ValueKey('nuo_card_cp'), picture: RoomAssets.naddyCardCp, title: HomeLooksStrings.nuoCardCp, faces: _couples, onTap: null),
+      _Square(key: const ValueKey('nuo_card_cp'), picture: RoomAssets.naddyCardCp, title: HomeLooksStrings.nuoCardCp, faces: _couples, onTap: _ranked ? () => _open(7) : null),
       _Square(key: const ValueKey('nuo_card_games'), picture: RoomAssets.naddyCardGames, title: HomeLooksStrings.nuoCardGames, faces: _single(_faces['games']), onTap: _ranked ? () => _open(3) : null),
     ];
     return Padding(

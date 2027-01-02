@@ -54,6 +54,7 @@ List<RankBoard> resolveRankBoards({bool withShared = true}) {
     }
   }
 
+  addShared('cp', 7);
   addShared('agency', 4);
   if (withShared) {
     for (final tab in visible.values) {

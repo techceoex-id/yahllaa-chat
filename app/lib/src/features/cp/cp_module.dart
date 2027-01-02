@@ -7,6 +7,7 @@ import 'package:general/src/core/index.dart';
 import 'package:general/src/features/cp/cp_center_page.dart';
 import 'package:general/src/core/base/places.dart';
 import 'package:general/src/features/cp/cp_profile_badge.dart';
+import 'package:general/src/features/cp/cp_rank_board.dart';
 import 'package:general/src/features/cp/cp_remote.dart';
 
 /// Plugs the CP (Couples) feature in: its remote and its row in the profile menu.
@@ -17,6 +18,8 @@ class CpModule implements FeatureModule {
     profileMenuEntries.register(cpMenuEntry);
     // the partner's face and the card's ring beside the avatar on a profile
     Places.register('profile.avatar_mark', cpAvatarMarkEntry);
+    // the CP board of the rankings screen (Party tab), drawn with the panel's look
+    Places.register('ranking.tab', cpRankingTab);
   }
 
   @override
