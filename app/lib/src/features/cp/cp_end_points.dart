@@ -16,4 +16,6 @@ class CpEndPoints {
   static String cancel(int id) => '${EndPoints.baseURL}/v1/cp/cp/$id/cancel';
   static String unbind(int id) => '${EndPoints.baseURL}/v1/cp/cp/$id/unbind';
   static String primary(int id) => '${EndPoints.baseURL}/v1/cp/cp/$id/primary';
+
+  static String get partner => '${EndPoints.baseURL}/v1/cp/cp-partner';
 }

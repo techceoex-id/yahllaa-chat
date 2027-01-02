@@ -42,6 +42,17 @@ class CpRemote {
     return const <Map<String, dynamic>>[];
   }
 
+  /// The live CP partner of [userId] for the profile badge, or null when the user has none.
+  /// Never throws for an empty answer: a profile must open whether or not the user has a partner.
+  Future<Map<String, dynamic>?> partner(String userId) async {
+    final r = await _dio.get('${CpEndPoints.partner}/$userId');
+    final d = _data(r.data);
+    // the server answers {partner: {cp_id, level, card, partner: {id, name, image}}} or {partner: null}
+    final whole = d['partner'];
+    if (whole is! Map || whole['partner'] is! Map) return null;
+    return Map<String, dynamic>.from(whole);
+  }
+
   /// Buys [qty] of [cardId]. Throws [CpRefused] with the server's own words.
   Future<void> buy(int cardId, {int qty = 1}) async {
     final r = await _dio.post(CpEndPoints.buy, data: {'card_id': cardId, 'qty': qty});
