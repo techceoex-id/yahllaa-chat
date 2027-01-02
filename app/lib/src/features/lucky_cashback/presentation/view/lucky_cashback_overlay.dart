@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:general/src/core/app.dart' show NavObserver;
+import 'package:general/src/components/utd_stream/viewer_effects.dart';
 import 'package:general/src/core/base/places.dart';
 import 'package:general/src/features/lucky_cashback/domain/lucky_cashback_outcome.dart';
 import 'package:general/src/features/lucky_cashback/presentation/lucky_cashback_controller.dart';
@@ -48,6 +49,10 @@ class LuckyCashbackOverlay extends StatelessWidget {
 
   Widget _layer(BuildContext context) {
     final media = MediaQuery.of(context);
+    // The viewer's "Block gift's effects" switch covers the khasbck layer too (owner 2027-01-02): with it off nothing of the
+    // win banner, the multiplier ball or the combo strip is drawn. The x50 notice in the typing area is NOT a gift animation,
+    // it stays so a big win is still readable.
+    final showEffects = ViewerEffects.showGift();
     return IgnorePointer(
       child: Stack(
         children: [
@@ -59,7 +64,7 @@ class LuckyCashbackOverlay extends StatelessWidget {
               valueListenable: controller.banner,
               builder: (_, outcome, __) => AnimatedSwitcher(
                 duration: const Duration(milliseconds: 250),
-                child: outcome == null
+                child: outcome == null || !showEffects
                     ? const SizedBox.shrink()
                     : LuckyWinBanner(key: ValueKey('banner_${outcome.roundId}'), outcome: outcome),
               ),
@@ -69,7 +74,7 @@ class LuckyCashbackOverlay extends StatelessWidget {
             alignment: const Alignment(0, -0.12),
             child: ValueListenableBuilder<LuckyCashbackOutcome?>(
               valueListenable: controller.ball,
-              builder: (_, outcome, __) => outcome == null
+              builder: (_, outcome, __) => outcome == null || !showEffects
                   ? const SizedBox.shrink()
                   : LuckyWinOrb(key: ValueKey('ball_${outcome.roundId}'), outcome: outcome, onDone: controller.ballDone),
             ),
@@ -82,7 +87,9 @@ class LuckyCashbackOverlay extends StatelessWidget {
             bottom: media.size.height * 0.36,
             child: ValueListenableBuilder<List<LuckyCashbackOutcome>>(
               valueListenable: controller.strips,
-              builder: (_, rows, __) => Column(
+              builder: (_, rows, __) => !showEffects
+                  ? const SizedBox.shrink()
+                  : Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
