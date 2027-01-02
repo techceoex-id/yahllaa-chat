@@ -60,8 +60,8 @@ Route::middleware(['api', 'auth:sanctum'])->prefix('api/livekit')->group(functio
         $user = $r->user();
         $uid  = (int) ($user->id ?? 0);
         $name = (string) ($r->input('name') ?: ('user'.$uid));
-        $key  = (string) env('LIVEKIT_API_KEY', '');
-        $sec  = (string) env('LIVEKIT_API_SECRET', '');
+        $key  = (string) (config('livekit.api_key') ?: env('LIVEKIT_API_KEY', ''));
+        $sec  = (string) (config('livekit.api_secret') ?: env('LIVEKIT_API_SECRET', ''));
         if ($key === '' || $sec === '') {
             return response()->json(['success' => false, 'message' => 'LiveKit belum disetel'], 503);
         }
@@ -77,7 +77,7 @@ Route::middleware(['api', 'auth:sanctum'])->prefix('api/livekit')->group(functio
         $pl = $b64($payload);
         $sig = rtrim(strtr(base64_encode(hash_hmac('sha256', $h.'.'.$pl, $sec, true)), '+/', '-_'), '=');
         return response()->json(['success' => true, 'data' => [
-            'url' => (string) env('LIVEKIT_URL', 'wss://livekit.yahllaachat.my.id'),
+            'url' => (string) (config('livekit.url') ?: env('LIVEKIT_URL', 'wss://livekit.yahllaachat.my.id')),
             'token' => $h.'.'.$pl.'.'.$sig,
             'room' => $room,
         ]]);
@@ -112,8 +112,8 @@ Route::middleware(['api', 'auth:sanctum'])->post('api/utd/token', function (\Ill
     } catch (\Throwable $e) {
         // kehadiran tidak boleh menggagalkan token
     }
-    $key  = (string) env('LIVEKIT_API_KEY', '');
-    $sec  = (string) env('LIVEKIT_API_SECRET', '');
+    $key  = (string) (config('livekit.api_key') ?: env('LIVEKIT_API_KEY', ''));
+    $sec  = (string) (config('livekit.api_secret') ?: env('LIVEKIT_API_SECRET', ''));
     if ($key === '' || $sec === '') {
         return response()->json(['message' => 'LiveKit belum disetel'], 503);
     }
@@ -133,8 +133,8 @@ Route::middleware(['api', 'auth:sanctum'])->post('api/utd/token', function (\Ill
     $sig = rtrim(strtr(base64_encode(hash_hmac('sha256', $h.'.'.$pl, $sec, true)), '+/', '-_'), '=');
     return response()->json([
         'token' => $h.'.'.$pl.'.'.$sig,
-        'url' => (string) env('LIVEKIT_URL', 'wss://livekit.yahllaachat.my.id'),
-        'ws_url' => (string) env('LIVEKIT_URL', 'wss://livekit.yahllaachat.my.id'),
+        'url' => (string) (config('livekit.url') ?: env('LIVEKIT_URL', 'wss://livekit.yahllaachat.my.id')),
+        'ws_url' => (string) (config('livekit.url') ?: env('LIVEKIT_URL', 'wss://livekit.yahllaachat.my.id')),
         'room_name' => $room,
         // Bearer untuk panggilan API kit (/api/v1/rooms/...): harus token Sanctum
         // yang dikenal middleware auth:sanctum, bukan hash. Dipakai kit untuk
@@ -211,9 +211,9 @@ Route::middleware(['api'])->prefix('api/v1/rooms')->group(function () {
     // Kirim pesan data LiveKit (mis. _seat_update) ke semua penghuni room.
     $pushLiveKit = function (int $roomId, array $payload, ?array $to = null): void {
         try {
-            $key = (string) env('LIVEKIT_API_KEY', '');
-            $sec = (string) env('LIVEKIT_API_SECRET', '');
-            $base = rtrim((string) env('LIVEKIT_INTERNAL_URL', 'http://livekit:7880'), '/');
+            $key = (string) (config('livekit.api_key') ?: env('LIVEKIT_API_KEY', ''));
+            $sec = (string) (config('livekit.api_secret') ?: env('LIVEKIT_API_SECRET', ''));
+            $base = rtrim((string) (config('livekit.internal_url') ?: env('LIVEKIT_INTERNAL_URL', 'http://livekit:7880')), '/');
             if ($key === '' || $sec === '') return;
             $roomName = 'room_' . $roomId;
             $b64 = fn ($d) => rtrim(strtr(base64_encode(json_encode($d)), '+/', '-_'), '=');
@@ -248,8 +248,8 @@ Route::middleware(['api'])->prefix('api/v1/rooms')->group(function () {
     // kursi miknya dikosongkan. Tanpa ini baris room_microphones tetap menempel ("kursi kosong tapi
     // diklik ada user"). LiveKit menandatangani webhook dengan JWT HS256 memakai API secret kita.
     Route::post('livekit/webhook', function (\Illuminate\Http\Request $r) use ($snapshot, $pushLiveKit) {
-        $key = (string) env('LIVEKIT_API_KEY', '');
-        $sec = (string) env('LIVEKIT_API_SECRET', '');
+        $key = (string) (config('livekit.api_key') ?: env('LIVEKIT_API_KEY', ''));
+        $sec = (string) (config('livekit.api_secret') ?: env('LIVEKIT_API_SECRET', ''));
         $tok = trim((string) preg_replace('/^Bearer\s+/i', '', (string) $r->header('Authorization', '')));
         $parts = explode('.', $tok);
         if (count($parts) !== 3 || $key === '' || $sec === '') {
@@ -359,8 +359,8 @@ Route::middleware(['api'])->prefix('api/v1/rooms')->group(function () {
             // putuskan dari room LiveKit bila masih terhubung.
             $pushLiveKit($roomId, ['type' => '_removed', 'identity' => (string) $uid, 'reason' => 'kicked'], [(string) $uid]);
             try {
-                $key = (string) env('LIVEKIT_API_KEY', ''); $sec = (string) env('LIVEKIT_API_SECRET', '');
-                $base = rtrim((string) env('LIVEKIT_INTERNAL_URL', 'http://livekit:7880'), '/');
+                $key = (string) (config('livekit.api_key') ?: env('LIVEKIT_API_KEY', '')); $sec = (string) (config('livekit.api_secret') ?: env('LIVEKIT_API_SECRET', ''));
+                $base = rtrim((string) (config('livekit.internal_url') ?: env('LIVEKIT_INTERNAL_URL', 'http://livekit:7880')), '/');
                 if ($key !== '' && $sec !== '') {
                     $b64 = fn ($d) => rtrim(strtr(base64_encode(json_encode($d)), '+/', '-_'), '=');
                     $now = time();
@@ -689,8 +689,8 @@ Route::middleware(['api', 'auth:sanctum'])->group(function () {
 Route::middleware(['api', 'auth:sanctum'])->prefix('api/rooms')->group(function () {
     $lk = function (int $roomId, array $payload, ?array $to = null): void {
         try {
-            $key = (string) env('LIVEKIT_API_KEY', ''); $sec = (string) env('LIVEKIT_API_SECRET', '');
-            $base = rtrim((string) env('LIVEKIT_INTERNAL_URL', 'http://livekit:7880'), '/');
+            $key = (string) (config('livekit.api_key') ?: env('LIVEKIT_API_KEY', '')); $sec = (string) (config('livekit.api_secret') ?: env('LIVEKIT_API_SECRET', ''));
+            $base = rtrim((string) (config('livekit.internal_url') ?: env('LIVEKIT_INTERNAL_URL', 'http://livekit:7880')), '/');
             if ($key === '' || $sec === '') return;
             $b64 = fn ($d) => rtrim(strtr(base64_encode(json_encode($d)), '+/', '-_'), '=');
             $now = time();

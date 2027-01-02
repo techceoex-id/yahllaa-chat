@@ -339,8 +339,8 @@ final class UtdStreamEngine implements \Modules\VoiceRooms\Contracts\StreamEngin
         // effects, moderation lines, ...) go to the LiveKit room instead of the
         // old UTD Stream engine. The client contract is unchanged: the frame
         // envelope is sent as-is and reaches the app as a server frame.
-        $lkKey = (string) env('LIVEKIT_API_KEY', '');
-        $lkSec = (string) env('LIVEKIT_API_SECRET', '');
+        $lkKey = (string) (config('livekit.api_key') ?: env('LIVEKIT_API_KEY', ''));
+        $lkSec = (string) (config('livekit.api_secret') ?: env('LIVEKIT_API_SECRET', ''));
         if ($lkKey !== '' && $lkSec !== '') {
             if (is_array($data)) {
                 $data = json_encode($data, JSON_UNESCAPED_UNICODE);
@@ -378,7 +378,7 @@ final class UtdStreamEngine implements \Modules\VoiceRooms\Contracts\StreamEngin
     private function livekitSendData(string $roomName, string $data, $destinationIdentities = null): bool
     {
         try {
-            $base = rtrim((string) env('LIVEKIT_INTERNAL_URL', 'http://livekit:7880'), '/');
+            $base = rtrim((string) (config('livekit.internal_url') ?: env('LIVEKIT_INTERNAL_URL', 'http://livekit:7880')), '/');
 
             $name = $this->livekitRoomName($roomName);
             if ($name === '') {
@@ -447,8 +447,8 @@ final class UtdStreamEngine implements \Modules\VoiceRooms\Contracts\StreamEngin
     /** One LiveKit Twirp call with a short-lived server JWT. Returns decoded JSON or null. */
     private function livekitTwirp(string $base, string $method, $body, array $video, int $timeout = 2): ?array
     {
-        $key = (string) env('LIVEKIT_API_KEY', '');
-        $sec = (string) env('LIVEKIT_API_SECRET', '');
+        $key = (string) (config('livekit.api_key') ?: env('LIVEKIT_API_KEY', ''));
+        $sec = (string) (config('livekit.api_secret') ?: env('LIVEKIT_API_SECRET', ''));
         if ($key === '' || $sec === '') {
             return null;
         }
