@@ -392,6 +392,9 @@ class GiftLogService
                     'userGiftTP'  => (int) $totalPriceForOnlyReceiver,
                     'giftImg'     => $gift->img,
                     'gift_id'     => $gift->id,
+                    // A gift filed in the lucky category is a khasbck round: the app draws its animation even for a viewer who
+                    // blocked the ordinary gift effects, so a lucky round is seen on every device.
+                    'is_lucky'    => ($gift->type === 'lucky_gift'),
                     'num_gift'    => $number,
                     'plural'      => is_array($receiversIds) && count($receiversIds) > 1,
                     // Server-authoritative cumulative room charisma per receiver

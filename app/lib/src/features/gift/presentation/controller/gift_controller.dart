@@ -209,8 +209,11 @@ class GiftController {
     bool isFamousGift = false,
     String accumulatedPrice = '',
     String? nonce,
+    bool force = false,
   }) {
-    if (!GiftHost.showGiftEffects) return;
+    // `force` is the lucky (khasbck) round: it plays for a viewer who blocked
+    // the ordinary gift effects, because the owner wants a lucky round seen.
+    if (!force && !GiftHost.showGiftEffects) return;
 
     final id = _queueManager.generateUniqueId();
     if (nonce != null) {
@@ -256,7 +259,7 @@ class GiftController {
   /// the sender's balance, the PK bars, the guest counter, charisma — is
   /// applied by GiftMessageHandler before this is called, because those must
   /// land whether or not this client is drawing the gift.
-  void showGifts(Map<String, dynamic> result) {
+  void showGifts(Map<String, dynamic> result, {bool force = false}) {
     try {
       Methods.printLog('ShowGifts: ShowGifts called with result = $result');
 
@@ -266,6 +269,7 @@ class GiftController {
         giftType: result[_messageContent]['type'].toString(),
         accumulatedPrice:
             result[_messageContent][_giftsPriceKey]?.toString() ?? '',
+        force: force,
       );
     } catch (e, stack) {
       Methods.printLog('ShowGifts: ERROR in ShowGifts: $e');
