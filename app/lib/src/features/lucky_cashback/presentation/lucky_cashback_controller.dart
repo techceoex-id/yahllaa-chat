@@ -127,6 +127,19 @@ class LuckyCashbackController {
   /// The newest round drawn (kept for what reads one round); [strips] holds every sender on screen.
   final ValueNotifier<LuckyCashbackOutcome?> strip = ValueNotifier<LuckyCashbackOutcome?>(null);
 
+  /// The last round big enough for the notice under the chat: a lucky send that hit
+  /// [noticeMultiplier] (x50) or more. Shown in the typing area, on every phone in the
+  /// room, whether or not the viewer muted the gift effects.
+  final ValueNotifier<LuckyCashbackOutcome?> notice = ValueNotifier<LuckyCashbackOutcome?>(null);
+
+  /// The smallest multiplier the under-chat notice is drawn for.
+  static const int noticeMultiplier = 50;
+
+  /// How long the notice stays before it leaves on its own.
+  static const Duration noticeTime = Duration(seconds: 8);
+
+  Timer? _noticeTimer;
+
   /// Up to [maxStrips] rows, one per sender, in the order they started: whoever sent first is the top row, the second sender's the
   /// next, and so on. A sender's row is refreshed in place by each of their rounds and leaves [stripTime] after their last one.
   static const int maxStrips = 3;
@@ -249,6 +262,17 @@ class LuckyCashbackController {
     // so the room is not the top route and the guard would otherwise drop the sender's own strip.
     strip.value = outcome;
     _putStrip(outcome);
+
+    // The under-chat notice is announced here, ahead of the mute guard: a round of x50 or more is
+    // the one thing the owner wants seen on every phone, even with the gift effects switched off.
+    if (outcome.multiplier >= noticeMultiplier) {
+      notice.value = outcome;
+      _noticeTimer?.cancel();
+      _noticeTimer = Timer(noticeTime, () {
+        if (notice.value?.roundId == outcome.roundId) notice.value = null;
+      });
+    }
+
     if (_effectsMuted) return;
 
     if (outcome.hitMultiplier) {
@@ -309,6 +333,8 @@ class LuckyCashbackController {
     _combo.end();
     _balls.clear();
     _bannerTimer?.cancel();
+    _noticeTimer?.cancel();
+    notice.value = null;
     _stripTimer?.cancel();
     for (final t in _stripTimers.values) {
       t.cancel();

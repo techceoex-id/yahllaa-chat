@@ -4,6 +4,7 @@ import 'package:general/src/core/base/places.dart';
 import 'package:general/src/features/lucky_cashback/domain/lucky_cashback_outcome.dart';
 import 'package:general/src/features/lucky_cashback/presentation/lucky_cashback_controller.dart';
 import 'package:general/src/features/lucky_cashback/presentation/view/widgets/lucky_combo_strip.dart';
+import 'package:general/src/features/lucky_cashback/presentation/view/widgets/lucky_high_win_notice.dart';
 import 'package:general/src/features/lucky_cashback/presentation/view/widgets/lucky_win_banner.dart';
 import 'package:general/src/features/lucky_cashback/presentation/view/widgets/lucky_win_orb.dart';
 
@@ -96,6 +97,29 @@ class LuckyCashbackOverlay extends StatelessWidget {
                       ),
                     ),
                 ],
+              ),
+            ),
+          ),
+          // The notice in the typing area: a round of x50 or more, in the shape the add-on
+          // announces a finished combo with, just above the input bar.
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: media.padding.bottom + 62,
+            child: ValueListenableBuilder<LuckyCashbackOutcome?>(
+              valueListenable: controller.notice,
+              builder: (_, outcome, __) => AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: animation,
+                  child: SlideTransition(
+                    position: Tween<Offset>(begin: const Offset(0, 0.25), end: Offset.zero).animate(animation),
+                    child: child,
+                  ),
+                ),
+                child: outcome == null
+                    ? const SizedBox.shrink()
+                    : LuckyHighWinNotice(key: ValueKey('high_win_${outcome.roundId}'), outcome: outcome),
               ),
             ),
           ),
