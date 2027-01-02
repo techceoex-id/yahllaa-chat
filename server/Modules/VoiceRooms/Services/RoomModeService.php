@@ -68,6 +68,10 @@ class RoomModeService
         '10' => ['name' => 'star20',   'seats' => 20, 'layout' => true,  'label' => '20 Seats',                   'switch' => true],
         '11' => ['name' => 'star30',   'seats' => 30, 'layout' => true,  'label' => '30 Seats',                   'switch' => true],
         '12' => ['name' => 'star40',   'seats' => 40, 'layout' => true,  'label' => '40 Seats',                   'switch' => true],
+        // Seat-count layouts the owner picks in the room (16 / 12 / 10). No add-on owns them:
+        // they are plain arrangements of the room, so they exist on every install. 16 and 12
+        // are modes 1 and 2, opened here by dropping their add-on owner (see ADDON below).
+        '13' => ['name' => 'seats10',   'seats' => 10, 'layout' => true,  'label' => '10 Seats',                   'switch' => true],
     ];
 
     /**
@@ -75,8 +79,6 @@ class RoomModeService
      * calls register() at boot. The default layout ('3') is the feature's own and is always there.
      */
     public const ADDON = [
-        '1' => 'room_mode_party',
-        '2' => 'room_mode_12',
         '5' => 'room_cinema',
         '6' => 'room_mode_date',
         '7' => 'room_mode_22',
@@ -118,6 +120,7 @@ class RoomModeService
             '10' => 'star20',
             '11' => 'star30',
             '12' => 'star40',
+            '13' => 'seats10',
             default => 'topCenter',
         };
     }
@@ -288,7 +291,7 @@ class RoomModeService
     public const MAX_GUEST_MIC_POSITION = [
         '0' => 8, '1' => 15, '2' => 11, '3' => 8, '4' => 3,
         '5' => 7, '6' => 1, '7' => 21, '8' => 7, '9' => 7,
-        '10' => 19, '11' => 29, '12' => 39,
+        '10' => 19, '11' => 29, '12' => 39, '13' => 9,
     ];
 
     public static function maxGuestMicPosition(int|string|null $mode): int
