@@ -24,15 +24,20 @@ Future<void> openBannerChatLink(BuildContext context, String url) async {
   }
 }
 
-/// What a tap on a banner does, for every placement: a link opens in the web view (a chat link in its app),
-/// an event opens its page, a plain banner does nothing.
+/// What a tap on a banner does, for every placement: a link we paste opens outside the app in the phone's
+/// browser (the same route a notification's link takes, so a download or an install page is never trapped
+/// inside the in-app web view), a chat link opens in its app, an event opens its page in the web view,
+/// and a plain banner does nothing.
 Future<void> openBanner(BuildContext context, CarouselEntity item) async {
   switch (item.type) {
     case 'link':
       final uri = safeBannerUri(item.url);
       if (uri == null) return;
       if (isBannerChatLink(uri)) return openBannerChatLink(context, uri.toString());
-      if (context.mounted) {
+      // The phone's browser first; the web view only as a fallback when no
+      // browser answers the link.
+      final opened = await Methods.safeLaunchUrl(uri.toString(), mode: LaunchMode.externalApplication);
+      if (!opened && context.mounted) {
         Navigator.pushNamed(context, WebViewRoutes.page, arguments: {'url': uri.toString(), 'type': 'events'});
       }
     case 'event':
