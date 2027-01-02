@@ -430,67 +430,6 @@ class RoomScreenState extends State<RoomScreen> with TickerProviderStateMixin {
     ExitSidePanelOverlay.show(context);
   }
 
-  /// The seat-count layouts the room offers beside the default 9-seat one: 16, 12 and 10 seats, the
-/// counts the panel's Room Modes page names. Every row's highest index is seatCount - 1, so the grid
-/// the kit draws and the seat grid the engine is asked for never disagree.
-class RoomSeatCountLayout {
-  const RoomSeatCountLayout({
-    required this.id,
-    required this.label,
-    required this.rows,
-  });
-
-  /// The mode id as the server stores it in `rooms.mode`.
-  final String id;
-
-  /// Shown on the picker card until the owner types a name in the panel.
-  final String label;
-
-  final List<List<int>> rows;
-
-  int get seatCount => rows.fold<int>(0, (sum, row) => sum + row.length);
-
-  UTDRoomMode build(RoomSeatModeKit kit) => UTDRoomMode(
-        id: id,
-        displayName: label,
-        seatCount: seatCount,
-        rows: rows,
-        containerBuilder: kit.rowsContainer(rows),
-      );
-}
-
-/// 16, 12 and 10 seats: host seat on top, guests in even rows under it.
-const List<RoomSeatCountLayout> roomSeatCountLayouts = [
-  RoomSeatCountLayout(
-    id: '1',
-    label: '16 Seats',
-    rows: [
-      [0],
-      [1, 2, 3, 4, 5],
-      [6, 7, 8, 9, 10],
-      [11, 12, 13, 14, 15],
-    ],
-  ),
-  RoomSeatCountLayout(
-    id: '2',
-    label: '12 Seats',
-    rows: [
-      [0],
-      [1, 2, 3, 4, 5],
-      [6, 7, 8, 9, 10, 11],
-    ],
-  ),
-  RoomSeatCountLayout(
-    id: '13',
-    label: '10 Seats',
-    rows: [
-      [0],
-      [1, 2, 3, 4],
-      [5, 6, 7, 8, 9],
-    ],
-  ),
-];
-
 /// Public for tests: pins how each mode is registered (e.g. mode 8 seat size).
   static List<UTDRoomMode> buildRoomModes() {
     const kit = RoomSeatModeKit();
@@ -978,3 +917,64 @@ const List<RoomSeatCountLayout> roomSeatCountLayouts = [
     );
   }
 }
+
+/// The seat-count layouts the room offers beside the default 9-seat one: 16, 12 and 10 seats, the
+/// counts the panel's Room Modes page names. Every row's highest index is seatCount - 1, so the grid
+/// the kit draws and the seat grid the engine is asked for never disagree.
+class RoomSeatCountLayout {
+const RoomSeatCountLayout({
+  required this.id,
+  required this.label,
+  required this.rows,
+});
+
+/// The mode id as the server stores it in `rooms.mode`.
+final String id;
+
+/// Shown on the picker card until the owner types a name in the panel.
+final String label;
+
+final List<List<int>> rows;
+
+int get seatCount => rows.fold<int>(0, (sum, row) => sum + row.length);
+
+UTDRoomMode build(RoomSeatModeKit kit) => UTDRoomMode(
+      id: id,
+      displayName: label,
+      seatCount: seatCount,
+      rows: rows,
+      containerBuilder: kit.rowsContainer(rows),
+    );
+}
+
+/// 16, 12 and 10 seats: host seat on top, guests in even rows under it.
+const List<RoomSeatCountLayout> roomSeatCountLayouts = [
+RoomSeatCountLayout(
+  id: '1',
+  label: '16 Seats',
+  rows: [
+    [0],
+    [1, 2, 3, 4, 5],
+    [6, 7, 8, 9, 10],
+    [11, 12, 13, 14, 15],
+  ],
+),
+RoomSeatCountLayout(
+  id: '2',
+  label: '12 Seats',
+  rows: [
+    [0],
+    [1, 2, 3, 4, 5],
+    [6, 7, 8, 9, 10, 11],
+  ],
+),
+RoomSeatCountLayout(
+  id: '13',
+  label: '10 Seats',
+  rows: [
+    [0],
+    [1, 2, 3, 4],
+    [5, 6, 7, 8, 9],
+  ],
+),
+];
